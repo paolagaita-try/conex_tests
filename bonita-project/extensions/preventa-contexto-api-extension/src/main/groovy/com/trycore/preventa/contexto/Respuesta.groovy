@@ -12,6 +12,9 @@ class Respuesta {
 
     static Respuesta peticionInvalida() { new Respuesta(400, [motivo: "ticketId-requerido"]) }
 
+    /** 403: la persona de la sesión no tiene pendiente la tarea de validación de ese ticket. */
+    static Respuesta prohibido() { new Respuesta(403, [motivo: "sin-tarea-de-validacion"]) }
+
     static Respuesta noEncontrado() { new Respuesta(404, [motivo: "ticket-no-encontrado"]) }
 
     static Respuesta sinToken() { new Respuesta(500, [motivo: "configuracion-incompleta"]) }

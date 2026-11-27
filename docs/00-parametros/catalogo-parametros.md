@@ -1,12 +1,12 @@
 ---
-actualizado: 2026-11-26
+actualizado: 2026-11-27
 track: proceso-bpms
-total_parametros: 16
+total_parametros: 17
 ---
 
 # Catálogo de Parámetros y Catálogos — Gestión de Preventa
 
-> Transversal. Todo `param_*` citado en `docs/07-bonita/` tiene una fila aquí. Los dieciséis son **técnicos por entorno** (parámetros de proceso de `GestionPreventa`); no hay listas de negocio en el módulo de parámetros. El token de la Private App de HubSpot **no es un parámetro**: vive solo en la variable de entorno `HUBSPOT_PRIVATE_APP_TOKEN`.
+> Transversal. Todo `param_*` citado en `docs/07-bonita/` tiene una fila aquí. Los diecisiete son **técnicos por entorno** (parámetros de proceso de `GestionPreventa`); no hay listas de negocio en el módulo de parámetros. El token de la Private App de HubSpot **no es un parámetro**: vive solo en la variable de entorno `HUBSPOT_PRIVATE_APP_TOKEN`.
 
 ## Convenciones
 
@@ -21,8 +21,9 @@ total_parametros: 16
 |---|---|---|---|---|---|---|---|
 | `param_hubspotUrlBase` | Dirección base de la API de HubSpot | valor | `https://api.hubapi.com` (Local: doble de pruebas `http://localhost:8099/hubspot`) | Equipo de operación (configuración del entorno) | no | Integración con HubSpot: cambia por entorno (en Local no se llama a HubSpot real) | `conn_hubspotLeer`, `conn_hubspotCarga`, `conn_hubspotActualizar` |
 | `param_hubspotRutaTickets` | Ruta de tickets de la API de HubSpot | valor | `/crm/v3/objects/tickets` (lectura y búsqueda verificadas en vivo el 2026-11-12; la escritura no) | Equipo de operación (configuración del entorno) | no | HubSpot versiona su API por fecha: la ruta debe poder cambiarse sin tocar el proceso | `conn_hubspotLeer`, `conn_hubspotCarga`, `conn_hubspotActualizar` |
-| `param_stageEnValidacion` | `stageId` del stage «En validación» | valor | `2` | Equipo de operación (configuración del entorno) | no | Stage que recibe el ticket al asignarse, y uno de los dos que miden la carga de cada consultor | `6_actualizarTicket`, `4_verificarDisponibilidad` |
-| `param_stageEnDiseno` | `stageId` del stage «Asignado/En diseño» | valor | `3` | Equipo de operación (configuración del entorno) | no | El otro stage que mide la carga de cada consultor; Bonita lo escribe al validar «viable» (v2) | `4_verificarDisponibilidad`, `11_pasarADiseno` |
+| `param_stageRecibido` | `stageId` del stage «Solicitud recibida» | valor | `1` | Equipo de operación (configuración del entorno) | no | Stage en que nace el ticket y en el que sigue tras asignarse la consultora, hasta que ella abre la tarea (decisión de la usuaria, 2026-11-27); uno de los tres que miden la carga de cada consultor | `4_verificarDisponibilidad`; REST API extension `preventaContexto` (`POST preventa/enValidacion`, su propia configuración) |
+| `param_stageEnValidacion` | `stageId` del stage «En validación» | valor | `2` | Equipo de operación (configuración del entorno) | no | Stage que recibe el ticket cuando la consultora abre la tarea «Validar la solicitud» (desde la versión 1.6; antes, al asignarse), y uno de los tres que miden la carga de cada consultor | `4_verificarDisponibilidad`; REST API extension `preventaContexto` (`POST preventa/enValidacion`) |
+| `param_stageEnDiseno` | `stageId` del stage «Asignado/En diseño» | valor | `3` | Equipo de operación (configuración del entorno) | no | Otro de los stages que miden la carga de cada consultor; Bonita lo escribe al validar «viable» (v2) | `4_verificarDisponibilidad`, `11_pasarADiseno` |
 | `param_stageEntregado` | `stageId` del stage «Entregado a ventas» | valor | `1425810258` | Equipo de operación (configuración del entorno) | no | Stage que recibe el ticket al terminar la consultora el diseño de la propuesta | `40_entregarAVentas` |
 | `param_stageEnEspera` | `stageId` del stage «En espera información del lead» | valor | `1425810257` | Equipo de operación (configuración del entorno) | no | Stage que recibe el ticket cuando la validación queda bloqueada por falta de información del lead (v2) | `12_pasarAEnEspera` |
 | `param_stageCerrado` | `stageId` del stage «Closed» | valor | `4` | Equipo de operación (configuración del entorno) | no | Stage que recibe el ticket cuando la validación concluye «no viable»: cerrado por viabilidad (decisión de la usuaria, 2026-11-24) | `13_registrarNoViable` |

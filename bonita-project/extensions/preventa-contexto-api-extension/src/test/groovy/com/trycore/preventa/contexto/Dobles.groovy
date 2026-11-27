@@ -26,6 +26,15 @@ class Dobles {
             "/crm/v3/objects/tickets/102"  : [id: "102", properties: [subject: "Sin negocio", hubspot_owner_id: "88449388"],
                                               associations: asociacion("companies", "301") + asociacion("contacts", "402")],
             "/crm/v3/objects/tickets/103"  : [id: "103", properties: [subject: "Solo ticket"]],
+            // versión 1.6: estado con etiqueta del pipeline y comercial creador con nombre
+            "/crm/v3/objects/tickets/104"  : [id: "104", properties: [subject: "Con estado", hs_pipeline: "0", hs_pipeline_stage: "1",
+                                                                      comercial_creador: "502"]],
+            "/crm/v3/pipelines/tickets/0"  : [id: "0", label: "Mesa de preventa",
+                                              stages: [[id: "1", label: "Solicitud recibida"], [id: "2", label: "En validación"]]],
+            "/crm/v3/owners/502"           : [id: "502", firstName: "Andrés", lastName: "Gómez", email: "a@trycore.test"],
+            // stage fuera del pipeline conocido y comercial creador que no es un owner
+            "/crm/v3/objects/tickets/105"  : [id: "105", properties: [subject: "Sin datos", hs_pipeline: "9", hs_pipeline_stage: "7",
+                                                                      comercial_creador: "999"]],
     ]
 
     /** El cliente en memoria; `llamadas` guarda las rutas completas pedidas. `falla` = ruta → código de error a lanzar. */
@@ -39,6 +48,17 @@ class Dobles {
             String sinConsulta = ruta.split("\\?")[0]
             if (falla.containsKey(sinConsulta)) throw new FalloHubspot(falla[sinConsulta], "HubSpot respondió " + falla[sinConsulta])
             HUBSPOT[sinConsulta]
+        }
+
+        /** PATCH: se registra (ruta y cuerpo) y responde vacío; `falla` también aplica. */
+        List<Map> actualizaciones = []
+
+        @Override
+        Map actualizar(String ruta, Map cuerpo) {
+            String sinConsulta = ruta.split("[?]")[0]
+            if (falla.containsKey(sinConsulta)) throw new FalloHubspot(falla[sinConsulta], "HubSpot respondió " + falla[sinConsulta])
+            actualizaciones << [ruta: ruta, cuerpo: cuerpo]
+            [:]
         }
     }
 

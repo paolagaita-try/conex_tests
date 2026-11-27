@@ -82,7 +82,8 @@
         "GET|bpm/case",
         "GET|system/session",
         "GET|extension/consultas",
-        "GET|extension/preventa/contexto"
+        "GET|extension/preventa/contexto",
+        "POST|extension/preventa/enValidacion"
       ]
     },
     {
