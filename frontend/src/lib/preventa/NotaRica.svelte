@@ -9,8 +9,23 @@
     valor: string;
     error?: string;
     maximo?: number;
+    /** Texto de ejemplo dentro del área (rediseño de frm20, 1.5.1). */
+    placeholder?: string;
+    /** Marca «· Opcional» junto a la etiqueta. */
+    opcional?: boolean;
   }
-  let { id, testid, etiqueta, ayuda = '', requerido = false, valor = $bindable(''), error, maximo = 4000 }: Props = $props();
+  let {
+    id,
+    testid,
+    etiqueta,
+    ayuda = '',
+    requerido = false,
+    valor = $bindable(''),
+    error,
+    maximo = 4000,
+    placeholder = undefined,
+    opcional = false,
+  }: Props = $props();
   let area: HTMLTextAreaElement | undefined = $state();
 
   function envolver(antes: string, despues = antes): void {
@@ -29,7 +44,7 @@
 </script>
 
 <div class="tc-campo" data-testid={testid}>
-  <label for={id}>{etiqueta}{#if requerido}<span class="tc-requerido" aria-hidden="true">*</span>{/if}</label>
+  <label for={id}>{etiqueta}{#if requerido}<span class="tc-requerido" aria-hidden="true">*</span>{/if}{#if opcional}<span class="opcional"> · Opcional</span>{/if}</label>
   {#if ayuda}<p class="tc-ayuda" id={`${id}-ayuda`}>{ayuda}</p>{/if}
   <div class="marco" class:invalido={!!error}>
     <div class="barra" role="toolbar" aria-label={`Formato de ${etiqueta}`}>
@@ -44,6 +59,7 @@
       bind:value={valor}
       rows="6"
       maxlength={maximo}
+      {placeholder}
       aria-required={requerido}
       aria-invalid={!!error}
       aria-describedby={[ayuda ? `${id}-ayuda` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined}
@@ -97,6 +113,11 @@
     resize: vertical;
     min-block-size: 8rem;
     outline: none;
+  }
+  .opcional {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--tc-texto-suave);
   }
   .pie {
     text-align: end;

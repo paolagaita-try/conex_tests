@@ -109,3 +109,86 @@ describe('Frm20DisenarPropuesta: sin tarea que trabajar (demo v1.5)', () => {
     expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
   });
 });
+
+describe('Frm20DisenarPropuesta: rediseño 1.5.1', () => {
+  it('cabecera: migas, asunto del ticket, etapa y las cuatro tarjetas de resumen', async () => {
+    const { container } = await pintar();
+    expect(screen.getByRole('navigation', { name: 'Ruta' })).toHaveTextContent('Preventa/Diseñar la propuesta');
+    expect(screen.getByText('Diseño de la propuesta')).toBeInTheDocument();
+    const resumen = screen.getByRole('list', { name: 'Resumen del ticket' });
+    expect(resumen).toHaveTextContent('#4821');
+    expect(resumen).toHaveTextContent('Alta');
+    expect(resumen).toHaveTextContent('laura.preventa');
+    expect(resumen).toHaveTextContent('Validada');
+    expect(container.querySelector('[data-prioridad="HIGH"]')).not.toBeNull();
+  });
+
+  it('resultado de la validación: sello «Viable» y concepto, nota y supuestos de la validación previa', async () => {
+    await pintar();
+    const tarjeta = screen.getByRole('region', { name: 'Resultado de la validación' });
+    expect(tarjeta).toHaveTextContent('Viable');
+    expect(tarjeta).toHaveTextContent('Aprobado (Viable)');
+    expect(tarjeta).toHaveTextContent('Supuestos');
+  });
+
+  it('con «Aprobado con Condiciones» la fila se titula «Condiciones»', async () => {
+    const conCondiciones = async () => ({
+      caso: { ...CASO_EJEMPLO, conceptoViabilidad: 'Aprobado con Condiciones' },
+      hubspot: CONTEXTO_EJEMPLO,
+    });
+    render(Frm20DisenarPropuesta, { props: { enviar: vi.fn(), cargar: conCondiciones, subir } });
+    const tarjeta = await screen.findByRole('region', { name: 'Resultado de la validación' });
+    expect(tarjeta).toHaveTextContent('Condiciones');
+    expect(tarjeta).not.toHaveTextContent('Supuestos');
+  });
+
+  it('el contador «N de 3 enlaces» cuenta solo los enlaces válidos', async () => {
+    await pintar();
+    expect(screen.getByText('0 de 3 enlaces')).toBeInTheDocument();
+    await fireEvent.input(screen.getByLabelText(/Valoración de operaciones/), { target: { value: 'https://docs.example/v' } });
+    await fireEvent.input(screen.getByLabelText(/URL propuesta/), { target: { value: 'sin protocolo' } });
+    expect(screen.getByText('1 de 3 enlaces')).toBeInTheDocument();
+    await llenar();
+    expect(screen.getByText('3 de 3 enlaces')).toBeInTheDocument();
+  });
+
+  it('información del caso: etiquetas en español, banda del Negocio con el monto y enlaces cortos que abren aparte', async () => {
+    const conEnlace = async () => ({
+      caso: CASO_EJEMPLO,
+      hubspot: {
+        ...CONTEXTO_EJEMPLO,
+        deal: {
+          ...CONTEXTO_EJEMPLO.deal!,
+          properties: { ...CONTEXTO_EJEMPLO.deal!.properties, valoracion_operaciones: 'https://docs.example/spreadsheets/d/abcdefghijklmnop/edit' },
+        },
+      },
+    });
+    const { container } = render(Frm20DisenarPropuesta, { props: { enviar: vi.fn(), cargar: conEnlace, subir } });
+    await screen.findByRole('heading', { level: 1, name: /Automatizar la radicación/ });
+    const negocio = container.querySelector('[data-panel="negocio"]')!;
+    expect(negocio.querySelector('.banda')).toHaveTextContent('Acme · Facturas digitales');
+    expect(negocio.querySelector('.banda')).toHaveTextContent('85.000.000');
+    expect(negocio).toHaveTextContent('Tipo de negocio');
+    expect(negocio).toHaveTextContent('Negocio nuevo');
+    const enlace = screen.getByRole('link', { name: /docs\.example\/spreadsheets/ });
+    expect(enlace).toHaveAttribute('target', '_blank');
+    expect(enlace).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(enlace.textContent).toContain('...');
+  });
+
+  it('adjuntos: «elija archivos» abre el selector', async () => {
+    const { container } = await pintar();
+    const selector = container.querySelector('#campo-adjuntos') as HTMLInputElement;
+    const clic = vi.spyOn(selector, 'click');
+    await fireEvent.click(screen.getByRole('button', { name: 'elija archivos' }));
+    expect(clic).toHaveBeenCalledOnce();
+  });
+
+  it('axe: sin infracciones con errores visibles y con enlaces válidos', async () => {
+    const { container } = await pintar();
+    await fireEvent.click(screen.getByRole('button', BOTON));
+    expect(await infraccionesAxe(container)).toEqual([]);
+    await llenar();
+    expect(await infraccionesAxe(container)).toEqual([]);
+  }, 15_000);
+});

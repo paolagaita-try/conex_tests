@@ -8,7 +8,7 @@ Bonita. Los formularios muestran toda la información de HubSpot (solo lectura) 
 | Pantalla | Contrato | Editable | Solo lectura |
 |---|---|---|---|
 | `frm10ValidarSolicitud` | `ctr_10_validarSolicitud` | resultado (viable / bloqueado / no viable, con lo que pasa en cada caso), concepto de viabilidad (solo con viable: «Aprobado (Viable)» o «Aprobado con Condiciones»; con bloqueado / no viable lo fija el proceso y se muestra de solo lectura), nota (con barra de formato), supuestos (se titulan «Condiciones» y son obligatorios con «Aprobado con Condiciones») | encabezado del ticket + paneles Ticket, Negocio, Empresa, Contactos, Comercial |
-| `frm20DisenarPropuesta` | `ctr_20_disenarPropuesta` | valoración de operaciones, URL de la presentación y enlace al repositorio (URL http/https validada), nota, adjuntos múltiples (arrastrar-y-soltar o selector, lista con quitar) | resultado de la validación previa + los mismos paneles |
+| `frm20DisenarPropuesta` | `ctr_20_disenarPropuesta` | valoración de operaciones, URL de la presentación y enlace al repositorio (URL http/https validada, contador «N de 3 enlaces»), nota opcional, adjuntos múltiples (arrastrar-y-soltar o «elija archivos», lista con quitar) | cabecera propia (migas, asunto, etapa y 4 tarjetas: ticket, prioridad, consultora, estado), resultado de la validación previa + «Información del caso» (`InformacionDelCaso`) |
 | `frmOverview` | — | — | línea de tiempo del caso (creación, asignación, validación, diseño) + paneles |
 
 Estados en todas: carga (esqueleto animado), error de lectura (no deja enviar), enviando (spinner), éxito (aviso
@@ -75,9 +75,36 @@ Salieron al recorrer el proceso en local con HubSpot real y una consultora real 
 | La dirección general de la aplicación abre el formulario vacío con «No se pudo cargar la información de HubSpot» | La página de inicio de la aplicación es `frm10ValidarSolicitud` y sin `id` no hay tarea | `EstadoDeEntrada` «Abre la tarea desde el correo o desde tu lista de tareas» con enlace a la lista de tareas | `entrada.test.ts`, `pantalla.test.ts` |
 | Al reabrir una tarea enviada: «Sin los datos del caso no se puede enviar» | `humanTask/{id}` responde 404 con la tarea archivada | `EstadoDeEntrada` «Esta tarea ya se completó», sin formulario | `entrada.test.ts`, `pantalla.test.ts` |
 | El segundo correo («Diseñar la propuesta») es igual al primero | Un solo párrafo para toda tarea | `PlantillaCorreoTarea.segunTarea`: párrafo y fila «Estado» por tarea («En validación» / «Asignado / En diseño»), también en el texto plano | `PlantillaCorreoTareaSpec` (2 casos) |
+| Primera apertura tras arrancar Bonita: «Sin respuesta de la API de Bonita en /extension/consultas/caso» | En el arranque en frío las extensiones REST tardan en cargarse y la lectura agota su tiempo máximo | `precargar` reintenta **una vez**, tras 1,5 s, una lectura de carga (`consultas/caso`, `preventa/contexto`) que falló sin respuesta o con 5xx; un 4xx no se reintenta (`conReintento`, `lib/preventa/contexto.ts`) | `entrada.test.ts` (4 casos) |
+| En esa misma carga, «no se pudo aplicar la semilla de «GestionPreventa» versión 1.5; se reintentará» | Las 7 lecturas paralelas de `marca_*` llamaban a la vez a `ServicioDeSemillas.asegurar()`, que no estaba serializado: las 8 aplicaban la semilla en paralelo y chocaban | Cerrojo con doble comprobación en `asegurar()` y en el `aplicar` de la superadministración (`parametros-core`) | `ServicioDeSemillasCasos` › «concurrencia» (8 hilos a la vez: una sola aplicación, una sola conexión) |
 
 **Propuesta, sin hacer** (toca `docs/07-bonita/matriz-formularios.md`, fuente aprobada): que la página de inicio de la
 aplicación `hubspotBonita` sea una bandeja de tareas de la consultora y no `frm10ValidarSolicitud`.
+
+## Rediseño de «Diseñar la propuesta» (1.5.1)
+
+Diseño de la usuaria (capturas fuera del repositorio). Solo cambia la presentación de `frm20DisenarPropuesta`; el
+contrato y sus entradas son los mismos.
+
+- **Tipografía y color**: Poppins (con caída a Inter y la del sistema), marino `#0C1652`, turquesa `#00CCC0` (para
+  texto sobre blanco, `#00756E`, AA), fondo gris claro `#F3F4F7`, tarjetas blancas de radio 6 px. Variables `--d-*`
+  locales a la pantalla: `frm10` y el resto no cambian.
+- **Cabecera**: migas «Preventa / Diseñar la propuesta», asunto del ticket como título y la etapa «Diseño de la
+  propuesta»; cuatro tarjetas: ticket (`#id`), prioridad con punto de color (urgente y alta en rojo, media en ámbar,
+  baja en gris), consultora y estado «Validada».
+- **Columna izquierda**: «Resultado de la validación» (sello «✓ Viable»; concepto, nota y supuestos, que se titulan
+  «Condiciones» con «Aprobado con Condiciones») e «Información del caso» (`lib/preventa/InformacionDelCaso.svelte`):
+  secciones plegables con icono (Ticket y Negocio abiertas; Empresa, Contactos y Comercial cerradas), rejilla de dos
+  columnas con las propiedades estándar de HubSpot en español (`ETIQUETAS_HUBSPOT`, `valorDe`), enlaces cortos que
+  abren en otra pestaña y, en el Negocio, la banda marino con el nombre y el monto.
+- **Columna derecha**: «Artefactos de la propuesta» con el contador «N de 3 enlaces» válidos, los tres enlaces con
+  icono, la nota «· Opcional» (`NotaRica` admite ahora `placeholder` y `opcional`), los adjuntos (zona punteada,
+  «elija archivos» y arrastrar-y-soltar) y el pie gris con «Enviar propuesta».
+- Una columna por debajo de 52 rem; las tarjetas de resumen pasan a 2 y luego a 1.
+- **Propuesta, sin hacer**: el círculo con las iniciales de la usuaria en la barra superior (VV para
+  `viviana.velasquez`, LL para `linda.lozano`, sacadas del `userName` y no de `firstName`+`lastName`, que daría «VC»).
+  La barra es del layout de la plataforma y el tema `custompage_temaTrycore` es solo CSS: no puede calcular iniciales.
+  Hace falta un layout propio o un script en el tema; queda para decidir.
 
 ## Excepción: permiso `extension/preventa/contexto` (opción B, temporal)
 
