@@ -5,7 +5,7 @@ entra en él: cuando un comercial crea un ticket de preventa, Bonita abre un cas
 carga, le avisa por correo y le presenta formularios con la información del CRM ya cargada. Todo lo que la consultora
 registra, Bonita lo escribe por detrás en HubSpot.
 
-Versión vigente del proceso: **`GestionPreventa` 1.5** (Bonita 2026.2 Community).
+Versión vigente del proceso: **`GestionPreventa` 1.6** (Bonita 2026.2 Community).
 
 ## Qué hace, de punta a punta
 
@@ -19,9 +19,10 @@ Bonita, tareas automáticas:
    3  lee el ticket y su Negocio asociado
    4  reparte: elige la consultora con menor carga ponderada por prioridad
    5  guarda la consultora en el caso
-   6  pasa el ticket a «En validación» y le pone la consultora como propietaria
+   6  le pone la consultora como propietaria; el ticket sigue en «Solicitud recibida»
    ▼
 Consultora — correo «Nueva tarea de Preventa» + formulario «Validar la solicitud» (CRM precargado)
+   │  al abrir la tarea: ticket a «En validación» (solo si sigue en «Solicitud recibida»)
    ├─ viable     → ticket a «Asignado/En diseño» y concepto de viabilidad en el Negocio
    ├─ bloqueado  → ticket a «En espera información del lead»; vuelve a validar (con un correo nuevo)
    └─ no viable  → ticket cerrado por viabilidad (fin)
@@ -31,10 +32,14 @@ Consultora — correo + formulario «Diseñar la propuesta»: artefactos del Neg
 Bonita: sube los adjuntos al Negocio y pasa el ticket a «Entregado a ventas» (fin)
 ```
 
-- **Reparto**: suma los tickets abiertos de cada consultora pesados por prioridad (urgente 4, alta 3, media 2,
-  baja 1); en empate alterna. Toda la regla vive en un conector, con sus pruebas.
+- **Reparto**: suma los tickets abiertos de cada consultora («Solicitud recibida», «En validación» y «Asignado/En
+  diseño») pesados por prioridad (urgente 4, alta 3, media 2, baja 1); en empate alterna. Toda la regla vive en un conector, con sus pruebas.
 - **Formularios con precarga**: los formularios leen el ticket, el Negocio, la empresa, los contactos y el comercial
   en vivo desde HubSpot por una REST API extension del servidor; el token nunca llega al navegador.
+- **Estados del ticket** (desde la 1.6): al asignarse queda con propietaria en «Solicitud recibida»; pasa a «En
+  validación» cuando la consultora abre la tarea, a «Asignado/En diseño» al enviar la validación viable y a «Entregado
+  a ventas» al enviar los artefactos. Los formularios muestran el estado real del ticket y el nombre del comercial que
+  lo creó.
 - **Escrituras en HubSpot**: stage y propietario del ticket, notas en ticket y Negocio, propiedades del Negocio y
   adjuntos. La etapa del Negocio no se toca.
 - **Avisos por correo** (desde la 1.5): cada vez que se crea una tarea para una consultora (validar, diseñar y el

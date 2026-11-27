@@ -22,7 +22,9 @@ Permiso: `preventa_contexto_lectura` (page.properties).
 
 ```json
 {
-  "ticket":   {"id": "...", "properties": {...}},
+  "ticket":   {"id": "...", "properties": {...},
+               "estado": {"id": "<stage>", "etiqueta": "<nombre del stage>" | null} | null,
+               "comercialCreadorNombre": "Nombre Apellido" | null},
   "deal":     {"id": "...", "properties": {...}} | null,
   "company":  {"id": "...", "properties": {...}} | null,
   "contacts": [{"id": "...", "properties": {...}}],
@@ -35,6 +37,29 @@ inexistente o bot (88449388, Trynion: no es consultor) → `owner: null`. La emp
 lo hay; si no, de las asociaciones directas del ticket. Con varias asociaciones se toma la primaria (etiqueta no
 `unlabeled`) y, si no, la primera.
 
+Desde la versión 1.6 el ticket trae además `estado` (el stage y su etiqueta, leída de
+`/crm/v3/pipelines/tickets/{hs_pipeline}`) y `comercialCreadorNombre` (nombre del owner cuyo id está en
+`comercial_creador`, por `/crm/v3/owners/{id}`). Son de apoyo: si HubSpot no los da o falla al leerlos, salen como
+`etiqueta: null` / `null` y el contexto se responde igual (sin 502).
+
+## `POST preventa/enValidacion` (versión 1.6)
+
+`POST /bonita/API/extension/preventa/enValidacion` con cuerpo `{"ticketId": "<id>"}`. Permiso:
+`preventa_en_validacion`. Lo llama `frm10ValidarSolicitud` al abrir una tarea pendiente: el ticket pasa de «Solicitud
+recibida» (`stage.recibido`) a «En validación» (`stage.enValidacion`) — decisión de la usuaria del 2026-11-27.
+
+| Código | Cuándo | Cuerpo |
+|---|---|---|
+| 200 | stage leído; cambiado solo si era `stage.recibido` | `{stage: "<stage resultante>", cambiado: true\|false}` |
+| 400 | cuerpo sin `ticketId` válido (`[A-Za-z0-9-]{1,40}`) | `{motivo: "ticketId-requerido"}` |
+| 403 | la persona de la sesión no tiene pendiente (asignada o por tomar) la tarea `tarea.validacion` de un caso cuyo objeto `caso.variable` lleva ese `ticketId`; también si el motor falla al comprobarlo (fallo cerrado) | `{motivo: "sin-tarea-de-validacion"}` |
+| 404 | HubSpot no tiene ese ticket | `{motivo: "ticket-no-encontrado"}` |
+| 500 | falta el token en el servidor, o error inesperado | `{motivo: ...}` |
+| 502 | HubSpot falla al leer o al hacer el PATCH | `{motivo: "hubspot-no-disponible", estadoHubspot?}` |
+
+Idempotente: en cualquier stage distinto de «Solicitud recibida» (ya en validación, en diseño, en espera del lead,
+entregado, cerrado) no toca nada. El PATCH envía solo `hs_pipeline_stage`.
+
 ## Configuración
 
 - `HUBSPOT_PRIVATE_APP_TOKEN` (variable de entorno del servidor Bonita): obligatoria. Nunca en el repo ni en la respuesta.
@@ -42,6 +67,9 @@ lo hay; si no, de las asociaciones directas del ticket. Con varias asociaciones 
   de entorno `HUBSPOT_BASE_URL`, si existe, gana. Para el journey se apunta al mock del arnés, que sirve bajo
   `/hubspot` (p. ej. `http://localhost:<puerto>/hubspot`).
 - `hubspot.timeoutMs` (10000), `owners.excluidos` (`88449388`), `contactos.maximo` (20).
+- Versión 1.6: `stage.recibido` (1), `stage.enValidacion` (2), `tarea.validacion` («Validar la solicitud»),
+  `caso.variable` (`preventa`). Los stages tienen los mismos valores que `param_stageRecibido` y
+  `param_stageEnValidacion` del proceso.
 
 ## Versión de la API de HubSpot
 
@@ -74,7 +102,8 @@ esquema real (`GET /crm/v3/properties/{objeto}`, 2026-11-24):
 ## Scopes de HubSpot
 
 `tickets`, `crm.objects.deals.read`, `crm.objects.companies.read`, `crm.objects.contacts.read`,
-`crm.objects.owners.read`. (Los `crm.schemas.*.read` solo hicieron falta para leer el esquema al elegir propiedades.)
+`crm.objects.owners.read`. El scope `tickets` cubre también la lectura del pipeline de tickets y el PATCH del stage
+(versión 1.6). (Los `crm.schemas.*.read` solo hicieron falta para leer el esquema al elegir propiedades.)
 
 ## Despliegue (pendiente)
 

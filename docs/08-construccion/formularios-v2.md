@@ -108,7 +108,8 @@ contrato y sus entradas son los mismos.
 
 ## Estado real del ticket y «En validación» al abrir (frontend 1.6)
 
-Contrato con el backend (rama `feature/v1.6-estados`, que se construye encima de esta): `GET preventa/contexto` añade
+Contrato con el backend (rama `feature/v1.6-estados`, encima de esta; implementado en la REST API extension
+`preventaContexto`, clases `ContextoPreventa` y `PasoAEnValidacion`, con sus pruebas Spock): `GET preventa/contexto` añade
 `ticket.estado` = `{id, etiqueta}` (el nombre real del stage en HubSpot) y `ticket.comercialCreadorNombre`; el nuevo
 `POST preventa/enValidacion` con `{ticketId}` responde `{stage, cambiado}` (403 si la sesión no tiene la tarea).
 
@@ -122,13 +123,15 @@ Contrato con el backend (rama `feature/v1.6-estados`, que se construye encima de
   Con la tarea ya completada o sin tarea no se llama.
 - **Correo**: en «Validar la solicitud» la fila Estado dice «Solicitud recibida» (el ticket ya no pasa a «En
   validación» al asignarse); en «Diseñar la propuesta», «Asignado / En diseño».
-- Pruebas (con dobles; el endpoint no existe aún en esta rama): `pantalla.test.ts` de frm10 (6 casos) y frm20 (1),
+- Pruebas del frontend (con dobles del endpoint): `pantalla.test.ts` de frm10 (6 casos) y frm20 (1),
   `PlantillaCorreoTareaSpec`.
 
 ## Excepción: permiso `extension/preventa/contexto` (opción B, temporal)
 
 - **Qué**: las entradas `frm10ValidarSolicitud`, `frm20DisenarPropuesta` y `frmOverview` de
-  `frontend/forms.manifest.json` llevan además el permiso `GET|extension/preventa/contexto`.
+  `frontend/forms.manifest.json` llevan además el permiso `GET|extension/preventa/contexto`, y desde la 1.6
+  `frm10ValidarSolicitud` también `POST|extension/preventa/enValidacion` (el paso a «En validación» al abrir la tarea;
+  su permiso de perfil es `preventa_en_validacion`, en la línea `profile|User` de `custom-permissions-mapping.properties`).
 - **Por qué**: las tres pantallas precargan el contexto del caso con la REST API extension propia `preventaContexto`
   (`/API/extension/preventa/contexto`). El generador del arnés solo escribe los permisos de sus extensiones
   (`consultas`, `parametros`).
