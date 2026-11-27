@@ -56,13 +56,60 @@ export function valor(v: unknown): string {
   return String(v);
 }
 
-/** Etiqueta legible de una clave de HubSpot (`hs_ticket_priority` → «Ticket priority»). */
+/** Nombres en español de las propiedades estándar de HubSpot (las propias del portal ya vienen legibles). */
+export const ETIQUETAS_HUBSPOT: Readonly<Record<string, string>> = {
+  createdate: 'Fecha de creación',
+  hs_lastmodifieddate: 'Última modificación',
+  hs_object_id: 'ID del objeto',
+  hubspot_owner_id: 'ID del propietario en HubSpot',
+  hs_ticket_priority: 'Prioridad del ticket',
+  hs_ticket_category: 'Categoría',
+  hs_pipeline: 'Pipeline',
+  hs_pipeline_stage: 'Etapa del ticket',
+  source_type: 'Origen',
+  content: 'Descripción',
+  closed_date: 'Fecha de cierre',
+  closedate: 'Fecha de cierre',
+  dealstage: 'Etapa del negocio',
+  dealtype: 'Tipo de negocio',
+  description: 'Descripción',
+  pipeline: 'Pipeline',
+  hs_priority: 'Prioridad',
+  hs_next_step: 'Siguiente paso',
+  amount: 'Monto',
+  concepto_viabilidad: 'Concepto viabilidad',
+  valoracion_operaciones: 'Valoración de operaciones',
+  url_ppta_preventa: 'URL propuesta',
+  link_repo_preventa: 'Link repositorio preventa',
+};
+
+/** Valores codificados de HubSpot que se leen mejor traducidos. */
+const VALORES_HUBSPOT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  dealtype: { newbusiness: 'Negocio nuevo', existingbusiness: 'Negocio existente' },
+  hs_priority: { urgent: 'Urgente', high: 'Alta', medium: 'Media', low: 'Baja' },
+  hs_ticket_priority: { urgent: 'Urgente', high: 'Alta', medium: 'Media', low: 'Baja' },
+};
+
+/** El valor de una propiedad para mostrarlo: traducido si es un código conocido, fecha local si es ISO. */
+export function valorDe(clave: string, v: unknown): string {
+  const traducido = typeof v === 'string' ? VALORES_HUBSPOT[clave]?.[v.toLowerCase()] : undefined;
+  return traducido ?? fecha(v);
+}
+
+/** Texto corto de un enlace (sin protocolo ni `www.`, recortado) para mostrarlo en una rejilla estrecha. */
+export function enlaceCorto(url: string, maximo = 28): string {
+  const sin = url.replace(/^https?:\/\//, '').replace(/^www\./, '');
+  return sin.length > maximo ? `${sin.slice(0, maximo - 3)}...` : sin;
+}
+
+/** Etiqueta legible de una clave de HubSpot (`hs_ticket_priority` → «Prioridad del ticket»; sin traducción, «Mi campo»). */
 export function etiquetaDe(clave: string): string {
+  if (ETIQUETAS_HUBSPOT[clave]) return ETIQUETAS_HUBSPOT[clave];
   const limpia = clave.replace(/^hs_/, '').replace(/_/g, ' ').trim();
   return limpia.charAt(0).toUpperCase() + limpia.slice(1);
 }
 
-export const PRIORIDADES: Readonly<Record<string, string>> = { HIGH: 'Alta', MEDIUM: 'Media', LOW: 'Baja' };
+export const PRIORIDADES: Readonly<Record<string, string>> = { URGENT: 'Urgente', HIGH: 'Alta', MEDIUM: 'Media', LOW: 'Baja' };
 
 /** Nombre completo del owner o del contacto. */
 export function nombreDe(p: { firstName?: string | null; lastName?: string | null } | null): string {
@@ -125,11 +172,36 @@ export async function comprobarEntrada(contexto: ContextoBonita): Promise<Contex
   return { ...contexto, idCaso: contexto.idCaso ?? String(tarea.caseId) };
 }
 
+/** Espera antes del único reintento de una lectura de carga. */
+export const ESPERA_REINTENTO_MS = 1500;
+
+/** Un fallo que suele pasar solo: sin respuesta (tiempo agotado, estado 0) o error del servidor (5xx). */
+function esTransitorio(e: unknown): boolean {
+  return e instanceof ErrorDeBonita && (e.estado === 0 || e.estado >= 500);
+}
+
+/**
+ * Reintenta UNA vez, tras una espera corta, una lectura que falló de forma transitoria. En el arranque en frío de
+ * Bonita la primera lectura de `consultas/caso` agotaba el tiempo mientras las extensiones REST se cargaban (demo
+ * v1.5: «Sin respuesta de la API de Bonita en /extension/consultas/caso»); al reintentar respondía en un segundo.
+ * Un 4xx no se reintenta: no se arregla solo.
+ */
+export async function conReintento<T>(leer: () => Promise<T>, espera = ESPERA_REINTENTO_MS): Promise<T> {
+  try {
+    return await leer();
+  } catch (e) {
+    if (!esTransitorio(e)) throw e;
+    await new Promise((r) => setTimeout(r, espera));
+    return leer();
+  }
+}
+
 /** El objeto `Preventa` del caso y, con su `ticketId`, la precarga de HubSpot. */
-export async function precargar(contexto: ContextoBonita): Promise<Precarga> {
-  const caso = await leerPreventa(await comprobarEntrada(contexto));
+export async function precargar(contexto: ContextoBonita, espera = ESPERA_REINTENTO_MS): Promise<Precarga> {
+  const entrada = await comprobarEntrada(contexto);
+  const caso = await conReintento(() => leerPreventa(entrada), espera);
   const ticketId = typeof caso.ticketId === 'string' ? caso.ticketId : String(caso.ticketId ?? '');
-  return { caso, hubspot: await cargarContexto(ticketId) };
+  return { caso, hubspot: await conReintento(() => cargarContexto(ticketId), espera) };
 }
 
 /** Una URL http(s) bien formada. */

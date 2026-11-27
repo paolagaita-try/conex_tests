@@ -64,6 +64,41 @@ abstract class ServicioDeSemillasCasos extends Specification {
         aperturas == trasLaPrimera
     }
 
+    def "concurrencia: la primera carga de un formulario dispara varias lecturas a la vez y la semilla se aplica una sola vez"() {
+        given: "un servicio recién desplegado y 8 peticiones que llegan juntas (las 7 lecturas de marca_* de la demo v1.5)"
+        def abiertas = Collections.synchronizedList([])
+        def s = servicio(["becas.json": JsonOutput.toJson(AplicarSemillaCasos.contenido())], {
+            Thread.sleep(50) // ensancha la ventana de carrera: sin cerrojo, todas entran a aplicar
+            abiertas << Thread.currentThread().name
+            BdPrueba.conectar(motor())
+        } as Conexiones)
+        def salida = new java.util.concurrent.CountDownLatch(1)
+        def errores = Collections.synchronizedList([])
+        def hilos = (1..8).collect { int i ->
+            Thread.start("lectura-$i") {
+                salida.await()
+                try {
+                    s.asegurar()
+                } catch (Throwable t) {
+                    errores << t
+                }
+            }
+        }
+
+        when:
+        salida.countDown()
+        hilos*.join(30_000)
+
+        then: "una sola aplicación en la traza, ninguna petición la intenta en paralelo y nada lanza"
+        errores.isEmpty()
+        semillasEnLaTraza().size() == 1
+        abiertas.size() == 1
+
+        and: "después, ya no vuelve a la base de datos"
+        s.asegurar()
+        abiertas.size() == 1
+    }
+
     def "caso normal: tras un redespliegue (servicio nuevo) se comprueba otra vez, pero no se reaplica"() {
         given:
         servicio().asegurar()
