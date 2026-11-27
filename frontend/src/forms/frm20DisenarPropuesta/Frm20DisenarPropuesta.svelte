@@ -8,7 +8,7 @@
   import { subirArchivo, type ArchivoSubido } from '$lib/bonita/archivos';
   import InformacionDelCaso from '$lib/preventa/InformacionDelCaso.svelte';
   import NotaRica from '$lib/preventa/NotaRica.svelte';
-  import { esUrl, precargar, valor, PRIORIDADES, SinTarea, TareaCompletada, type Precarga } from '$lib/preventa/contexto';
+  import { esUrl, estadoMostrado, precargar, valor, PRIORIDADES, SinTarea, TareaCompletada, type Precarga } from '$lib/preventa/contexto';
   import EstadoDeEntrada from '$lib/preventa/EstadoDeEntrada.svelte';
   import AcuseFlotante from '$lib/preventa/AcuseFlotante.svelte';
   import { CAMPOS, ENTRADAS, type CuerpoDelContrato } from './generado/contrato';
@@ -148,7 +148,7 @@
       <li><span>Ticket</span><strong>#{ticket?.id ?? (datos?.caso.ticketId as string | undefined) ?? '—'}</strong></li>
       <li data-prioridad={codigoPrioridad}><span>Prioridad</span><strong><i class="punto" aria-hidden="true"></i>{prioridad}</strong></li>
       <li><span>Consultora</span><strong>{valor(datos?.caso.consultor)}</strong></li>
-      <li class="validada"><span>Estado</span><strong><i class="punto" aria-hidden="true"></i>Validada</strong></li>
+      <li class="validada" data-testid="estado-ticket"><span>Estado</span><strong><i class="punto" aria-hidden="true"></i>{estadoMostrado(datos?.hubspot, 'Validada')}</strong></li>
     </ul>
 
     <div class="rejilla">

@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Paneles de SOLO LECTURA con todo lo que trae `preventa/contexto`, en secciones plegables. */
-  import { etiquetaDe, fecha, nombreDe, valor, type ContextoPreventa, type ObjetoHubspot } from './contexto';
+  import { etiquetaDe, fecha, nombreDe, ticketParaMostrar, valor, type ContextoPreventa, type ObjetoHubspot } from './contexto';
 
   interface Props {
     hubspot: ContextoPreventa | null;
@@ -38,7 +38,7 @@
       <summary>Ticket</summary>
       {#if hubspot.ticket.properties.content}<p class="descripcion">{hubspot.ticket.properties.content}</p>{/if}
       <dl>
-        {#each filas(hubspot.ticket, ['subject', 'content']) as [k, v] (k)}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}
+        {#each filas(ticketParaMostrar(hubspot.ticket), ['subject', 'content']) as [k, v] (k)}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}
       </dl>
     </details>
     <details open data-panel="negocio">

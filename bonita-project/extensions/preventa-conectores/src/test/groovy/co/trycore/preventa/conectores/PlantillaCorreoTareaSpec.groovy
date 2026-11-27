@@ -58,9 +58,10 @@ class PlantillaCorreoTareaSpec extends Specification {
         def hDisenar = PlantillaCorreoTarea.html(disenar)
         def tDisenar = PlantillaCorreoTarea.texto(disenar)
 
-        then: 'el primer aviso conserva el párrafo aprobado y el estado «En validación»'
+        then: 'el primer aviso conserva el párrafo aprobado y el estado «Solicitud recibida» (1.6: el ticket aún no está en validación)'
         hValidar.contains(PlantillaCorreoTarea.INTRO_VALIDAR)
-        hValidar.contains('>Estado<') && hValidar.contains('>En validación<')
+        hValidar.contains('>Estado<') && hValidar.contains('>Solicitud recibida<')
+        !hValidar.contains('>En validación<')
 
         and: 'el segundo dice que la solicitud fue validada y que el ticket está en diseño'
         hDisenar.contains('La solicitud fue validada como viable. Ahora te toca diseñar la propuesta: ' +

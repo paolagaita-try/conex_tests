@@ -27,10 +27,11 @@ class PlantillaCorreoTarea {
 
     /**
      * Lo que cambia de un aviso a otro, por tarea (su nombre visible en el proceso): el párrafo de introducción y el
-     * estado del ticket en HubSpot cuando la tarea llega. Así el segundo aviso dice que la solicitud avanzó.
+     * estado del ticket en HubSpot cuando la tarea llega (1.6: al asignarse sigue «Solicitud recibida»; pasa a «En
+     * validación» cuando la consultora abre la tarea). Así el segundo aviso dice que la solicitud avanzó.
      */
     static final Map<String, Map<String, String>> POR_TAREA = [
-            'validar la solicitud' : [introduccion: INTRO_VALIDAR, estado: 'En validación'],
+            'validar la solicitud' : [introduccion: INTRO_VALIDAR, estado: 'Solicitud recibida'],
             'diseñar la propuesta': [introduccion: INTRO_DISENAR, estado: 'Asignado / En diseño']
     ]
 

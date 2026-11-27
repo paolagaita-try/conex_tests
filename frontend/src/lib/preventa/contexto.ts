@@ -21,8 +21,21 @@ export interface OwnerHubspot {
   readonly userId?: number | string | null;
 }
 
+/** Estado real del ticket en HubSpot: id y nombre del stage (lo añade `preventa/contexto` desde la 1.6). */
+export interface EstadoTicket {
+  readonly id: string;
+  readonly etiqueta: string;
+}
+
+/** El ticket con lo que `preventa/contexto` resuelve además de sus propiedades (1.6). */
+export interface TicketHubspot extends ObjetoHubspot {
+  readonly estado?: EstadoTicket | null;
+  /** Nombre del comercial creador (`comercial_creador` trae su id de owner); `null` si no se pudo resolver. */
+  readonly comercialCreadorNombre?: string | null;
+}
+
 export interface ContextoPreventa {
-  readonly ticket: ObjetoHubspot;
+  readonly ticket: TicketHubspot;
   readonly deal: ObjetoHubspot | null;
   readonly company: ObjetoHubspot | null;
   readonly contacts: readonly ObjetoHubspot[];
@@ -170,6 +183,49 @@ export async function comprobarEntrada(contexto: ContextoBonita): Promise<Contex
   }
   if (ESTADOS_TERMINADOS.has(String(tarea.state).toLowerCase())) throw new TareaCompletada();
   return { ...contexto, idCaso: contexto.idCaso ?? String(tarea.caseId) };
+}
+
+/**
+ * Nombres de los stages del pipeline de Preventa, solo como respaldo cuando la respuesta trae el id del stage y no su
+ * nombre (`POST enValidacion`). Lo que manda es `ticket.estado.etiqueta`, que viene de HubSpot.
+ */
+export const ETAPAS_TICKET: Readonly<Record<string, string>> = {
+  '1': 'Solicitud recibida',
+  '2': 'En validación',
+  '3': 'Asignado / En diseño',
+  '1425810257': 'En espera información del lead',
+  '1425810258': 'Entregado a ventas',
+  '4': 'Cerrado',
+};
+
+/** El estado que se muestra: el real del ticket en HubSpot y, si no llegó, el respaldo de la pantalla. */
+export function estadoMostrado(hubspot: ContextoPreventa | null | undefined, respaldo: string): string {
+  const etiqueta = hubspot?.ticket.estado?.etiqueta;
+  return etiqueta && etiqueta.trim() !== '' ? etiqueta : respaldo;
+}
+
+/**
+ * El ticket para pintar sus propiedades: `comercial_creador` (un id de owner) se sustituye por el nombre que resolvió
+ * `preventa/contexto`; sin nombre, se queda el id como hasta ahora.
+ */
+export function ticketParaMostrar(ticket: TicketHubspot): ObjetoHubspot {
+  const nombre = ticket.comercialCreadorNombre;
+  if (!nombre || !('comercial_creador' in ticket.properties)) return ticket;
+  return { ...ticket, properties: { ...ticket.properties, comercial_creador: nombre } };
+}
+
+/** Respuesta de `POST preventa/enValidacion`: el stage en que quedó el ticket y si hubo que moverlo. */
+export interface RespuestaEnValidacion {
+  readonly stage: string;
+  readonly cambiado: boolean;
+}
+
+/**
+ * Al abrir «Validar la solicitud» con la tarea pendiente, el ticket pasa a «En validación» (regla 1.6: ya no pasa al
+ * asignarse). Es una escritura: lleva el token CSRF y se recupera de un token viejo como las demás (`peticion`).
+ */
+export function marcarEnValidacion(ticketId: string): Promise<RespuestaEnValidacion> {
+  return peticion<RespuestaEnValidacion>('/extension/preventa/enValidacion', { metodo: 'POST', cuerpo: { ticketId } });
 }
 
 /** Espera antes del único reintento de una lectura de carga. */

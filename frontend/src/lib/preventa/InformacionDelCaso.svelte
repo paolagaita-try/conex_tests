@@ -4,7 +4,17 @@
    * etiqueta/valor de dos columnas, enlaces cortos con icono de enlace externo y, en el Negocio, la banda marino con el
    * nombre y el monto. Todo de SOLO LECTURA: la consultora no edita HubSpot aquí.
    */
-  import { enlaceCorto, esUrl, etiquetaDe, nombreDe, valor, valorDe, type ContextoPreventa, type ObjetoHubspot } from './contexto';
+  import {
+    enlaceCorto,
+    esUrl,
+    etiquetaDe,
+    nombreDe,
+    ticketParaMostrar,
+    valor,
+    valorDe,
+    type ContextoPreventa,
+    type ObjetoHubspot,
+  } from './contexto';
 
   interface Props {
     hubspot: ContextoPreventa | null;
@@ -76,7 +86,7 @@
       </summary>
       <div class="contenido">
         {#if hubspot.ticket.properties.content}<p class="descripcion">{hubspot.ticket.properties.content}</p>{/if}
-        {@render rejilla(filas(hubspot.ticket, ['subject', 'content']))}
+        {@render rejilla(filas(ticketParaMostrar(hubspot.ticket), ['subject', 'content']))}
       </div>
     </details>
     <details open data-panel="negocio">

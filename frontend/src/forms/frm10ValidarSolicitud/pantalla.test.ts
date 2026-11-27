@@ -226,3 +226,99 @@ describe('Frm10ValidarSolicitud: sin tarea que trabajar (demo v1.5)', () => {
     expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
   });
 });
+
+describe('Frm10ValidarSolicitud: estado real del ticket y «En validación» al abrir (1.6)', () => {
+  const conEstado = (estado: { id: string; etiqueta: string } | null, comercialCreadorNombre: string | null = null) =>
+    vi.fn(async () => ({
+      caso: CASO_EJEMPLO,
+      hubspot: {
+        ...CONTEXTO_EJEMPLO,
+        ticket: {
+          ...CONTEXTO_EJEMPLO.ticket,
+          properties: { ...CONTEXTO_EJEMPLO.ticket.properties, comercial_creador: '89450376' },
+          estado,
+          comercialCreadorNombre,
+        },
+      },
+    }));
+
+  it('ESTADO muestra el estado real del ticket en HubSpot y «Comercial creador» su nombre', async () => {
+    const marcar = vi.fn(() => new Promise<never>(() => undefined)); // aún sin respuesta
+    render(Frm10ValidarSolicitud, {
+      props: { enviar: vi.fn(), cargar: conEstado({ id: '1', etiqueta: 'Solicitud recibida' }, 'Andrea Comercial'), marcar },
+    });
+    expect(await screen.findByTestId('estado-ticket')).toHaveTextContent('Solicitud recibida');
+    expect(screen.getByText('Andrea Comercial')).toBeInTheDocument();
+    expect(screen.queryByText('89450376')).toBeNull();
+  });
+
+  it('sin estado ni nombre en la respuesta, se queda el respaldo de siempre y el id del comercial', async () => {
+    const marcar = vi.fn(() => new Promise<never>(() => undefined));
+    render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: conEstado(null, null), marcar } });
+    expect(await screen.findByTestId('estado-ticket')).toHaveTextContent(String(CASO_EJEMPLO.estado));
+    expect(screen.getByText('89450376')).toBeInTheDocument();
+  });
+
+  it('al abrir la tarea llama UNA vez a enValidacion con el ticket y refresca el estado con la respuesta', async () => {
+    const marcar = vi.fn(async (_id: string) => ({ stage: '2', cambiado: true }));
+    render(Frm10ValidarSolicitud, {
+      props: { enviar: vi.fn(), cargar: conEstado({ id: '1', etiqueta: 'Solicitud recibida' }), marcar },
+    });
+    await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En validación'));
+    expect(marcar).toHaveBeenCalledTimes(1);
+    expect(marcar).toHaveBeenCalledWith('4821');
+  });
+
+  it('si enValidacion falla (p. ej. 403), la pantalla sigue usable con el estado que trajo HubSpot', async () => {
+    const marcar = vi.fn(async () => {
+      throw new Error('La API de Bonita respondió 403');
+    });
+    render(Frm10ValidarSolicitud, {
+      props: { enviar: vi.fn(), cargar: conEstado({ id: '1', etiqueta: 'Solicitud recibida' }), marcar },
+    });
+    await waitFor(() => expect(marcar).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Solicitud recibida');
+    expect(screen.getByRole('button', { name: 'Enviar validación' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('sin tarea pendiente (ya completada) no llama a enValidacion', async () => {
+    const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
+    render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: () => Promise.reject(new TareaCompletada()), marcar } });
+    await screen.findByRole('heading', { name: 'Esta tarea ya se completó' });
+    expect(marcar).not.toHaveBeenCalled();
+  });
+});
+
+describe('marcarEnValidacion (1.6)', () => {
+  it('es un POST con el ticket y el token CSRF, y se recupera de un token viejo (401 → token fresco)', async () => {
+    const { marcarEnValidacion } = await import('$lib/preventa/contexto');
+    const { olvidarToken } = await import('$lib/bonita/cliente');
+    olvidarToken();
+    Object.defineProperty(document, 'cookie', { get: () => 'X-Bonita-API-Token=viejo', set: () => undefined, configurable: true });
+    const llamadas: { url: string; metodo?: string; token?: string; cuerpo?: string }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const token = (init?.headers as Record<string, string> | undefined)?.['X-Bonita-API-Token'];
+        llamadas.push({ url, metodo: init?.method, token, cuerpo: init?.body as string | undefined });
+        if (url.endsWith('/system/session/unusedId')) return new Response('{}', { status: 200, headers: { 'X-Bonita-API-Token': 'fresco' } });
+        if (token !== 'fresco') return new Response('{}', { status: 401 });
+        return new Response(JSON.stringify({ stage: '2', cambiado: true }), { status: 200 });
+      }),
+    );
+    try {
+      await expect(marcarEnValidacion('4821')).resolves.toEqual({ stage: '2', cambiado: true });
+      const posts = llamadas.filter((l) => l.url.includes('/extension/preventa/enValidacion'));
+      expect(posts.map((l) => [l.metodo, l.token])).toEqual([
+        ['POST', 'viejo'],
+        ['POST', 'fresco'],
+      ]);
+      expect(JSON.parse(posts[0].cuerpo!)).toEqual({ ticketId: '4821' });
+    } finally {
+      vi.unstubAllGlobals();
+      delete (document as unknown as Record<string, unknown>).cookie;
+      olvidarToken();
+    }
+  });
+});

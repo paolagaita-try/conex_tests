@@ -74,7 +74,7 @@ Salieron al recorrer el proceso en local con HubSpot real y una consultora real 
 | «No se pudo enviar», 401 | El navegador guardaba una cookie `X-Bonita-API-Token` vieja (otra sesión, ruta más específica) y la pantalla tomaba la primera | Con dos o más cookies del token se pide el de la sesión (`/system/session/unusedId`); ante un 401 en una escritura, token fresco y **un** reintento (`cliente.ts`, `archivos.ts`) | `token.test.ts` (4 casos) |
 | La dirección general de la aplicación abre el formulario vacío con «No se pudo cargar la información de HubSpot» | La página de inicio de la aplicación es `frm10ValidarSolicitud` y sin `id` no hay tarea | `EstadoDeEntrada` «Abre la tarea desde el correo o desde tu lista de tareas» con enlace a la lista de tareas | `entrada.test.ts`, `pantalla.test.ts` |
 | Al reabrir una tarea enviada: «Sin los datos del caso no se puede enviar» | `humanTask/{id}` responde 404 con la tarea archivada | `EstadoDeEntrada` «Esta tarea ya se completó», sin formulario | `entrada.test.ts`, `pantalla.test.ts` |
-| El segundo correo («Diseñar la propuesta») es igual al primero | Un solo párrafo para toda tarea | `PlantillaCorreoTarea.segunTarea`: párrafo y fila «Estado» por tarea («En validación» / «Asignado / En diseño»), también en el texto plano | `PlantillaCorreoTareaSpec` (2 casos) |
+| El segundo correo («Diseñar la propuesta») es igual al primero | Un solo párrafo para toda tarea | `PlantillaCorreoTarea.segunTarea`: párrafo y fila «Estado» por tarea («Solicitud recibida» desde 1.6 / «Asignado / En diseño»), también en el texto plano | `PlantillaCorreoTareaSpec` (2 casos) |
 | Primera apertura tras arrancar Bonita: «Sin respuesta de la API de Bonita en /extension/consultas/caso» | En el arranque en frío las extensiones REST tardan en cargarse y la lectura agota su tiempo máximo | `precargar` reintenta **una vez**, tras 1,5 s, una lectura de carga (`consultas/caso`, `preventa/contexto`) que falló sin respuesta o con 5xx; un 4xx no se reintenta (`conReintento`, `lib/preventa/contexto.ts`) | `entrada.test.ts` (4 casos) |
 | En esa misma carga, «no se pudo aplicar la semilla de «GestionPreventa» versión 1.5; se reintentará» | Las 7 lecturas paralelas de `marca_*` llamaban a la vez a `ServicioDeSemillas.asegurar()`, que no estaba serializado: las 8 aplicaban la semilla en paralelo y chocaban | Cerrojo con doble comprobación en `asegurar()` y en el `aplicar` de la superadministración (`parametros-core`) | `ServicioDeSemillasCasos` › «concurrencia» (8 hilos a la vez: una sola aplicación, una sola conexión) |
 
@@ -105,6 +105,25 @@ contrato y sus entradas son los mismos.
   `viviana.velasquez`, LL para `linda.lozano`, sacadas del `userName` y no de `firstName`+`lastName`, que daría «VC»).
   La barra es del layout de la plataforma y el tema `custompage_temaTrycore` es solo CSS: no puede calcular iniciales.
   Hace falta un layout propio o un script en el tema; queda para decidir.
+
+## Estado real del ticket y «En validación» al abrir (frontend 1.6)
+
+Contrato con el backend (rama `feature/v1.6-estados`, que se construye encima de esta): `GET preventa/contexto` añade
+`ticket.estado` = `{id, etiqueta}` (el nombre real del stage en HubSpot) y `ticket.comercialCreadorNombre`; el nuevo
+`POST preventa/enValidacion` con `{ticketId}` responde `{stage, cambiado}` (403 si la sesión no tiene la tarea).
+
+- **ESTADO** (frm10 en el encabezado, frm20 en su tarjeta) muestra `ticket.estado.etiqueta`; si no llega, el texto de
+  antes (frm10: el estado del caso o la etapa; frm20: «Validada») (`estadoMostrado`).
+- **Comercial creador** muestra `comercialCreadorNombre`; si es `null`, el id del owner como hasta ahora
+  (`ticketParaMostrar`, en `PanelesContexto` y en `InformacionDelCaso`).
+- **frm10, al abrir la tarea pendiente**, llama una sola vez a `POST enValidacion` (`marcarEnValidacion`: lleva el
+  token CSRF y se recupera de un token viejo como toda escritura) y refresca ESTADO con la respuesta (la etiqueta
+  real si el stage coincide, si no `ETAPAS_TICKET`). Si falla, no bloquea: la pantalla sigue con el estado de HubSpot.
+  Con la tarea ya completada o sin tarea no se llama.
+- **Correo**: en «Validar la solicitud» la fila Estado dice «Solicitud recibida» (el ticket ya no pasa a «En
+  validación» al asignarse); en «Diseñar la propuesta», «Asignado / En diseño».
+- Pruebas (con dobles; el endpoint no existe aún en esta rama): `pantalla.test.ts` de frm10 (6 casos) y frm20 (1),
+  `PlantillaCorreoTareaSpec`.
 
 ## Excepción: permiso `extension/preventa/contexto` (opción B, temporal)
 

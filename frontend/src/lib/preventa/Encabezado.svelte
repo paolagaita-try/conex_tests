@@ -1,14 +1,16 @@
 <script lang="ts">
   import logo from './trycore-logo.png';
-  import { PRIORIDADES, valor, type ContextoPreventa, type DatosDelCaso } from './contexto';
+  import { estadoMostrado, PRIORIDADES, valor, type ContextoPreventa, type DatosDelCaso } from './contexto';
 
   interface Props {
     titulo: string;
     etapa: string;
     hubspot: ContextoPreventa | null;
     caso: DatosDelCaso | null;
+    /** Estado ya refrescado por la pantalla (p. ej. tras `enValidacion`); si no, el real del ticket. */
+    estado?: string | null;
   }
-  const { titulo, etapa, hubspot, caso }: Props = $props();
+  const { titulo, etapa, hubspot, caso, estado = null }: Props = $props();
 
   const p = $derived(hubspot?.ticket.properties ?? {});
   const prioridad = $derived(p.hs_ticket_priority ? (PRIORIDADES[p.hs_ticket_priority] ?? p.hs_ticket_priority) : '—');
@@ -26,7 +28,7 @@
       <li><span>Ticket</span><strong>#{hubspot?.ticket.id ?? (caso?.ticketId as string | undefined) ?? '—'}</strong></li>
       <li data-prioridad={p.hs_ticket_priority ?? ''}><span>Prioridad</span><strong>{prioridad}</strong></li>
       <li><span>Consultora</span><strong>{valor(caso?.consultor)}</strong></li>
-      <li><span>Estado</span><strong>{valor(caso?.estado ?? etapa)}</strong></li>
+      <li data-testid="estado-ticket"><span>Estado</span><strong>{estado ?? estadoMostrado(hubspot, valor(caso?.estado ?? etapa))}</strong></li>
     </ul>
   </div>
 </header>

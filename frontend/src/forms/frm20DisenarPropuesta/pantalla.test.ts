@@ -192,3 +192,27 @@ describe('Frm20DisenarPropuesta: rediseño 1.5.1', () => {
     expect(await infraccionesAxe(container)).toEqual([]);
   }, 15_000);
 });
+
+describe('Frm20DisenarPropuesta: estado real del ticket y comercial creador (1.6)', () => {
+  it('ESTADO muestra el estado real del ticket; sin él, «Validada»', async () => {
+    const conEstado = async () => ({
+      caso: CASO_EJEMPLO,
+      hubspot: {
+        ...CONTEXTO_EJEMPLO,
+        ticket: {
+          ...CONTEXTO_EJEMPLO.ticket,
+          properties: { ...CONTEXTO_EJEMPLO.ticket.properties, comercial_creador: '89450376' },
+          estado: { id: '3', etiqueta: 'Asignado/En diseño' },
+          comercialCreadorNombre: 'Andrea Comercial',
+        },
+      },
+    });
+    const { unmount } = render(Frm20DisenarPropuesta, { props: { enviar: vi.fn(), cargar: conEstado, subir } });
+    expect(await screen.findByTestId('estado-ticket')).toHaveTextContent('Asignado/En diseño');
+    expect(screen.getByText('Andrea Comercial')).toBeInTheDocument();
+    unmount();
+
+    await pintar();
+    expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Validada');
+  });
+});
