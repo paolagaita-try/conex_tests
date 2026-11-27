@@ -45,6 +45,8 @@
   let falloLectura = $state<string | null>(null);
   /** Sin tarea que trabajar (dirección general) o tarea ya enviada: no es un error, se explica y se guía. */
   let entrada = $state<'sinTarea' | 'completada' | null>(null);
+  /** Stage al que lleva el proceso el ticket tras enviar cada resultado (bpmn.md: 11, 12 y 13). */
+  const ETAPA_TRAS_ENVIAR: Record<string, string> = { viable: '3', bloqueado: '1425810257', no_viable: '4' };
   /** Estado refrescado tras `enValidacion`; `null` mientras tanto (se muestra el real del ticket). */
   let estadoRefrescado = $state<string | null>(null);
 
@@ -129,6 +131,8 @@
     try {
       await enviar(c);
       estado = 'enviado';
+      // El proceso mueve el ticket según el resultado: ESTADO no se queda en «En validación».
+      estadoRefrescado = ETAPAS_TICKET[ETAPA_TRAS_ENVIAR[c.resultado ?? ''] ?? ''] ?? estadoRefrescado;
     } catch (e) {
       estado = 'error';
       fallo = e instanceof Error ? e.message : TEXTOS.errorGenerico;

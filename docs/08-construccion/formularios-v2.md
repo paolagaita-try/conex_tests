@@ -126,6 +126,17 @@ Contrato con el backend (rama `feature/v1.6-estados`, encima de esta; implementa
 - Pruebas del frontend (con dobles del endpoint): `pantalla.test.ts` de frm10 (6 casos) y frm20 (1),
   `PlantillaCorreoTareaSpec`.
 
+## Ajustes de la prueba en vivo de la 1.6
+
+- **frm20 sin cabecera dentro de la aplicación**: `tokens.css` (arnés) oculta `[data-en-marco] header.cabecera` para que una
+  pantalla embebida en una bandeja no repita su cabecera; la del rediseño se llamaba justo `header.cabecera`. Ahora es
+  `header.encabezado-diseno` (no se tocó el arnés): se ven las migas, el asunto y la etapa también en `/bonita/apps/…`.
+- **frm10 tras enviar**: ESTADO pasa al stage al que el proceso lleva el ticket según el resultado (viable → «Asignado / En
+  diseño», bloqueado → «En espera información del lead», no viable → «Cerrado»), en vez de quedarse en «En validación».
+- **Valores traducidos en «Información del caso»** (también en `PanelesContexto` de frm10): «Etapa del ticket» con el
+  nombre del stage (`ticket.estado.etiqueta` si es el mismo id; si no, `ETAPAS_TICKET`), prioridades (HIGH → Alta,
+  low → Baja) y tipo de negocio (newbusiness → Negocio nuevo).
+
 ## Excepción: permiso `extension/preventa/contexto` (opción B, temporal)
 
 - **Qué**: las entradas `frm10ValidarSolicitud`, `frm20DisenarPropuesta` y `frmOverview` de

@@ -20,7 +20,7 @@ async function pintar(enviar = vi.fn(async (_c: unknown) => undefined)) {
 describe('pantalla frm_10_validarSolicitud', () => {
   it('pinta el encabezado y los paneles de solo lectura con la precarga', async () => {
     const { container } = await pintar();
-    expect(screen.getByText('Alta')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Resumen del ticket' })).toHaveTextContent('Alta');
     expect(screen.getByText('laura.preventa')).toBeInTheDocument();
     for (const p of ['ticket', 'negocio', 'empresa', 'contactos', 'comercial']) {
       expect(container.querySelector(`[data-panel="${p}"]`), p).not.toBeNull();
@@ -320,5 +320,61 @@ describe('marcarEnValidacion (1.6)', () => {
       delete (document as unknown as Record<string, unknown>).cookie;
       olvidarToken();
     }
+  });
+});
+
+describe('Frm10ValidarSolicitud: ajustes de la prueba en vivo de la 1.6', () => {
+  const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
+
+  async function enviarCon(resultado: 'Viable' | 'Bloqueado' | 'No viable') {
+    const enviar = vi.fn(async (_c: unknown) => undefined);
+    render(Frm10ValidarSolicitud, { props: { enviar, cargar, marcar } });
+    await screen.findByRole('heading', { level: 1, name: /Automatizar la radicación/ });
+    await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En validación'));
+    await fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${resultado}`) }));
+    if (resultado === 'Viable') {
+      await fireEvent.change(await screen.findByRole('combobox', { name: /Concepto de viabilidad/ }), {
+        target: { value: 'Aprobado (Viable)' },
+      });
+    }
+    await fireEvent.input(screen.getByRole('textbox', { name: /Nota de validación/ }), { target: { value: 'ok' } });
+    await fireEvent.click(screen.getByRole('button', BOTON));
+    await waitFor(() => expect(enviar).toHaveBeenCalledOnce());
+  }
+
+  it.each([
+    ['Viable', 'Asignado / En diseño'],
+    ['Bloqueado', 'En espera información del lead'],
+    ['No viable', 'Cerrado'],
+  ] as const)('tras enviar «%s», ESTADO deja «En validación» y muestra «%s»', async (resultado, esperado) => {
+    await enviarCon(resultado);
+    await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent(esperado));
+  });
+
+  it('en Información del caso los valores codificados salen traducidos', async () => {
+    const conCodigos = async () => ({
+      caso: CASO_EJEMPLO,
+      hubspot: {
+        ...CONTEXTO_EJEMPLO,
+        ticket: {
+          ...CONTEXTO_EJEMPLO.ticket,
+          properties: { ...CONTEXTO_EJEMPLO.ticket.properties, hs_pipeline_stage: '1', hs_ticket_priority: 'HIGH' },
+          estado: { id: '1', etiqueta: 'Nueva solicitud' },
+        },
+        deal: { ...CONTEXTO_EJEMPLO.deal!, properties: { ...CONTEXTO_EJEMPLO.deal!.properties, dealtype: 'newbusiness', hs_priority: 'low' } },
+      },
+    });
+    const { container } = render(Frm10ValidarSolicitud, {
+      props: { enviar: vi.fn(), cargar: conCodigos, marcar: vi.fn(() => new Promise<never>(() => undefined)) },
+    });
+    await screen.findByRole('heading', { level: 1, name: /Automatizar la radicación/ });
+    const ticket = container.querySelector('[data-panel="ticket"]')!;
+    expect(ticket).toHaveTextContent(/Etapa del ticket\s*Nueva solicitud/);
+    expect(ticket).toHaveTextContent(/Prioridad del ticket\s*Alta/);
+    expect(ticket).not.toHaveTextContent('HIGH');
+    const negocio = container.querySelector('[data-panel="negocio"]')!;
+    expect(negocio).toHaveTextContent('Negocio nuevo');
+    expect(negocio).toHaveTextContent(/Prioridad\s*Baja/);
+    expect(negocio).not.toHaveTextContent('newbusiness');
   });
 });

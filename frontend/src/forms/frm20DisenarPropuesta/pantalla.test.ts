@@ -216,3 +216,43 @@ describe('Frm20DisenarPropuesta: estado real del ticket y comercial creador (1.6
     expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Validada');
   });
 });
+
+describe('Frm20DisenarPropuesta: ajustes de la prueba en vivo de la 1.6', () => {
+  it('la cabecera del diseño se ve también dentro de la aplicación (no es `header.cabecera`, que el arnés oculta en un marco)', async () => {
+    document.documentElement.dataset.enMarco = '';
+    // La regla del arnés (tokens.css) que la ocultaba, aplicada aquí tal cual.
+    const regla = document.createElement('style');
+    regla.textContent = '[data-en-marco] header.cabecera { display: none; }';
+    document.head.append(regla);
+    try {
+      await pintar();
+      const cabecera = screen.getByTestId('encabezado-diseno');
+      expect(cabecera.matches('header.cabecera')).toBe(false);
+      expect(getComputedStyle(cabecera).display).not.toBe('none');
+      expect(cabecera).toHaveTextContent('Diseño de la propuesta');
+      expect(screen.getByRole('navigation', { name: 'Ruta' })).toBeVisible();
+    } finally {
+      regla.remove();
+      delete document.documentElement.dataset.enMarco;
+    }
+  });
+
+  it('Etapa del ticket sale con su nombre y la prioridad traducida', async () => {
+    const conCodigos = async () => ({
+      caso: CASO_EJEMPLO,
+      hubspot: {
+        ...CONTEXTO_EJEMPLO,
+        ticket: {
+          ...CONTEXTO_EJEMPLO.ticket,
+          properties: { ...CONTEXTO_EJEMPLO.ticket.properties, hs_pipeline_stage: '3', hs_ticket_priority: 'HIGH' },
+          estado: null,
+        },
+      },
+    });
+    const { container } = render(Frm20DisenarPropuesta, { props: { enviar: vi.fn(), cargar: conCodigos, subir } });
+    await screen.findByRole('heading', { level: 1, name: /Automatizar la radicación/ });
+    const ticket = container.querySelector('[data-panel="ticket"]')!;
+    expect(ticket).toHaveTextContent(/Etapa del ticket\s*Asignado \/ En diseño/);
+    expect(ticket).toHaveTextContent(/Prioridad del ticket\s*Alta/);
+  });
+});

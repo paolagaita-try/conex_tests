@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Paneles de SOLO LECTURA con todo lo que trae `preventa/contexto`, en secciones plegables. */
-  import { etiquetaDe, fecha, nombreDe, ticketParaMostrar, valor, type ContextoPreventa, type ObjetoHubspot } from './contexto';
+  import { etiquetaDe, nombreDe, ticketParaMostrar, valor, valorDe, type ContextoPreventa, type ObjetoHubspot } from './contexto';
 
   interface Props {
     hubspot: ContextoPreventa | null;
@@ -12,7 +12,7 @@
     if (!o) return [];
     return Object.entries(o.properties)
       .filter(([k, v]) => !ocultar.includes(k) && v !== null && v !== '')
-      .map(([k, v]) => [etiquetaDe(k), fecha(v)]);
+      .map(([k, v]) => [etiquetaDe(k), valorDe(k, v)]);
   }
   function monto(o: ObjetoHubspot | null): string {
     const a = o?.properties.amount;

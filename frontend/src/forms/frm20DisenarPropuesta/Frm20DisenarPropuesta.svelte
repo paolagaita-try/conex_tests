@@ -136,7 +136,8 @@
   {#if entrada}
     <EstadoDeEntrada motivo={entrada} />
   {:else}
-    <header class="cabecera">
+    <!-- No es `header.cabecera`: tokens.css (arnés) oculta esa cabecera dentro de un marco, y aquí es parte del diseño. -->
+    <header class="encabezado-diseno" data-testid="encabezado-diseno">
       <div>
         <nav class="migas" aria-label="Ruta"><span>Preventa</span><span aria-hidden="true">/</span><span aria-current="page">{TEXTOS.titulo}</span></nav>
         <h1>{ticket ? valor(ticket.properties.subject) : 'Cargando el ticket…'}</h1>
@@ -315,7 +316,7 @@
     max-inline-size: 56rem;
     margin-inline: auto;
   }
-  .cabecera {
+  .encabezado-diseno {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
@@ -702,7 +703,7 @@
     }
   }
   @media (max-width: 30rem) {
-    .cabecera {
+    .encabezado-diseno {
       flex-direction: column;
       align-items: flex-start;
     }

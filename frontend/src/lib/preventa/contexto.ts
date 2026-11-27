@@ -105,6 +105,7 @@ const VALORES_HUBSPOT: Readonly<Record<string, Readonly<Record<string, string>>>
 
 /** El valor de una propiedad para mostrarlo: traducido si es un código conocido, fecha local si es ISO. */
 export function valorDe(clave: string, v: unknown): string {
+  if (clave === 'hs_pipeline_stage' && typeof v === 'string' && ETAPAS_TICKET[v]) return ETAPAS_TICKET[v];
   const traducido = typeof v === 'string' ? VALORES_HUBSPOT[clave]?.[v.toLowerCase()] : undefined;
   return traducido ?? fecha(v);
 }
@@ -209,9 +210,13 @@ export function estadoMostrado(hubspot: ContextoPreventa | null | undefined, res
  * `preventa/contexto`; sin nombre, se queda el id como hasta ahora.
  */
 export function ticketParaMostrar(ticket: TicketHubspot): ObjetoHubspot {
+  const propiedades: Record<string, string | null> = { ...ticket.properties };
   const nombre = ticket.comercialCreadorNombre;
-  if (!nombre || !('comercial_creador' in ticket.properties)) return ticket;
-  return { ...ticket, properties: { ...ticket.properties, comercial_creador: nombre } };
+  if (nombre && 'comercial_creador' in propiedades) propiedades.comercial_creador = nombre;
+  // La etapa: el nombre real del stage cuando `preventa/contexto` lo trae para ese mismo id (si no, `valorDe` usa el mapa).
+  const estado = ticket.estado;
+  if (estado?.etiqueta && propiedades.hs_pipeline_stage === estado.id) propiedades.hs_pipeline_stage = estado.etiqueta;
+  return { ...ticket, properties: propiedades };
 }
 
 /** Respuesta de `POST preventa/enValidacion`: el stage en que quedó el ticket y si hubo que moverlo. */
