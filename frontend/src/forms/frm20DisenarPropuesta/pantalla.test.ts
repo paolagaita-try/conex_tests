@@ -5,6 +5,7 @@ import Frm20DisenarPropuesta from './Frm20DisenarPropuesta.svelte';
 import { ENTRADAS } from './generado/contrato';
 import { CASO_EJEMPLO, CONTEXTO_EJEMPLO } from '$lib/preventa/ejemplo';
 import { infraccionesAxe } from '$pruebas/axe';
+import { SinTarea, TareaCompletada } from '$lib/preventa/contexto';
 
 const cargar = async () => ({ caso: CASO_EJEMPLO, hubspot: CONTEXTO_EJEMPLO });
 const subir = vi.fn(async (f: File) => ({ filename: f.name, tempPath: `tmp_${f.name}`, contentType: 'application/pdf' }));
@@ -63,7 +64,13 @@ describe('pantalla frm_20_disenarPropuesta', () => {
     ]);
     expect(cuerpo.urlPptaPreventa).toBe('https://slides.example/p1');
     expect(cuerpo.valoracionOperaciones).toBe('https://docs.example/valoracion');
-    expect(await screen.findByText('Propuesta enviada')).toBeInTheDocument();
+    // El acuse es un aviso flotante visible, anunciado y con el foco (demo v1.5: «después de enviar no sale nada»).
+    const acuse = await screen.findByTestId('acuse-flotante');
+    expect(acuse).toHaveAttribute('role', 'status');
+    expect(acuse).toHaveTextContent('Propuesta enviada');
+    await waitFor(() => expect(acuse).toHaveFocus());
+    expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/userAppBonita/task-list/');
+    expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
   });
 
   it('sin adjuntos envía una lista vacía y muestra errores del motor', async () => {
@@ -80,5 +87,25 @@ describe('pantalla frm_20_disenarPropuesta', () => {
   it('axe: sin infracciones de accesibilidad', async () => {
     const { container } = await pintar();
     expect(await infraccionesAxe(container)).toEqual([]);
+  });
+});
+
+describe('Frm20DisenarPropuesta: sin tarea que trabajar (demo v1.5)', () => {
+  it('abierta por la dirección general (sin id): guía a la lista de tareas en vez de un error de HubSpot', async () => {
+    const { container } = render(Frm20DisenarPropuesta, { props: { enviar: vi.fn(), cargar: () => Promise.reject(new SinTarea()) } });
+    expect(
+      await screen.findByRole('heading', { name: 'Abre la tarea desde el correo o desde tu lista de tareas' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('target', '_top');
+    expect(screen.queryByText(/No se pudo cargar la información de HubSpot/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
+    expect(await infraccionesAxe(container)).toEqual([]);
+  });
+
+  it('tarea ya enviada: dice «Esta tarea ya se completó» y no ofrece el formulario', async () => {
+    render(Frm20DisenarPropuesta, { props: { enviar: vi.fn(), cargar: () => Promise.reject(new TareaCompletada()) } });
+    expect(await screen.findByRole('heading', { name: 'Esta tarea ya se completó' })).toBeInTheDocument();
+    expect(screen.queryByText(/Sin los datos del caso no se puede enviar/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
   });
 });

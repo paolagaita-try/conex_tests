@@ -3,7 +3,8 @@
  * preventa-contexto-api-extension) devuelve `{ticket, deal, company, contacts, owner}` leídos de HubSpot.
  * Del proyecto (no generado).
  */
-import { peticion } from '$lib/bonita/cliente';
+import { peticion, tareaHumana } from '$lib/bonita/cliente';
+import { ErrorDeBonita } from '$lib/bonita/tipos';
 import { idCasoDe, leerCaso } from '$lib/bonita/caso';
 import type { ContextoBonita } from '$lib/bonita/tipos';
 
@@ -83,9 +84,50 @@ export interface Precarga {
   readonly hubspot: ContextoPreventa;
 }
 
+/** Dirección de la lista de tareas de la consultora (aplicación de usuario de la plataforma, `userAppBonita`). */
+export const URL_LISTA_DE_TAREAS = '/bonita/apps/userAppBonita/task-list/';
+
+/** La pantalla se abrió sin tarea ni caso (p. ej. por la dirección general de la aplicación). */
+export class SinTarea extends Error {
+  constructor() {
+    super('La pantalla se abrió sin una tarea.');
+    this.name = 'SinTarea';
+  }
+}
+
+/** La tarea ya se envió: la plataforma ya no la tiene activa (404) o la da por completada. */
+export class TareaCompletada extends Error {
+  constructor() {
+    super('Esta tarea ya se completó.');
+    this.name = 'TareaCompletada';
+  }
+}
+
+/** Estados de una tarea humana que ya no admiten envío. */
+const ESTADOS_TERMINADOS = new Set(['completed', 'aborted', 'cancelled', 'skipped']);
+
+/**
+ * Antes de leer nada, comprueba que hay una tarea abierta: sin `id` lanza `SinTarea`; con una tarea que la
+ * plataforma ya no tiene activa (404 de `humanTask`, que es como responde a una tarea archivada) o terminada, lanza
+ * `TareaCompletada`. Devuelve el contexto con el `caseId` ya resuelto, para no volver a pedir la tarea.
+ */
+export async function comprobarEntrada(contexto: ContextoBonita): Promise<ContextoBonita> {
+  if (!contexto.idTarea && !contexto.idCaso) throw new SinTarea();
+  if (!contexto.idTarea) return contexto;
+  let tarea;
+  try {
+    tarea = await tareaHumana(contexto.idTarea);
+  } catch (e) {
+    if (e instanceof ErrorDeBonita && e.estado === 404) throw new TareaCompletada();
+    throw e;
+  }
+  if (ESTADOS_TERMINADOS.has(String(tarea.state).toLowerCase())) throw new TareaCompletada();
+  return { ...contexto, idCaso: contexto.idCaso ?? String(tarea.caseId) };
+}
+
 /** El objeto `Preventa` del caso y, con su `ticketId`, la precarga de HubSpot. */
 export async function precargar(contexto: ContextoBonita): Promise<Precarga> {
-  const caso = await leerPreventa(contexto);
+  const caso = await leerPreventa(await comprobarEntrada(contexto));
   const ticketId = typeof caso.ticketId === 'string' ? caso.ticketId : String(caso.ticketId ?? '');
   return { caso, hubspot: await cargarContexto(ticketId) };
 }

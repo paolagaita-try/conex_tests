@@ -8,7 +8,9 @@
   import Encabezado from '$lib/preventa/Encabezado.svelte';
   import PanelesContexto from '$lib/preventa/PanelesContexto.svelte';
   import NotaRica from '$lib/preventa/NotaRica.svelte';
-  import { precargar, type Precarga } from '$lib/preventa/contexto';
+  import { precargar, SinTarea, TareaCompletada, type Precarga } from '$lib/preventa/contexto';
+  import EstadoDeEntrada from '$lib/preventa/EstadoDeEntrada.svelte';
+  import AcuseFlotante from '$lib/preventa/AcuseFlotante.svelte';
   import { CAMPOS, ENTRADAS, type CuerpoDelContrato } from './generado/contrato';
   import { TEXTOS } from './textos';
   import { CONCEPTOS_VIABLE, CONCEPTO_CON_CONDICIONES, CONCEPTO_FIJADO, erroresDePantalla } from './validacion';
@@ -31,9 +33,15 @@
 
   let datos = $state<Precarga | null>(null);
   let falloLectura = $state<string | null>(null);
+  /** Sin tarea que trabajar (dirección general) o tarea ya enviada: no es un error, se explica y se guía. */
+  let entrada = $state<'sinTarea' | 'completada' | null>(null);
   cargar().then(
     (d) => (datos = d),
-    (e: unknown) => (falloLectura = e instanceof Error ? e.message : TEXTOS.errorGenerico),
+    (e: unknown) => {
+      if (e instanceof SinTarea) entrada = 'sinTarea';
+      else if (e instanceof TareaCompletada) entrada = 'completada';
+      else falloLectura = e instanceof Error ? e.message : TEXTOS.errorGenerico;
+    },
   );
 
   const OPCIONES = [
@@ -97,6 +105,9 @@
 </script>
 
 <main class="tc-pagina" data-formulario="tarea" data-entradas={ENTRADAS.join(',')}>
+  {#if entrada}
+    <EstadoDeEntrada motivo={entrada} />
+  {:else}
   <Encabezado titulo={TEXTOS.titulo} etapa="Validación" hubspot={datos?.hubspot ?? null} caso={datos?.caso ?? null} />
 
   <div class="tc-rejilla">
@@ -105,7 +116,8 @@
     <section class="tc-tarjeta" aria-labelledby="titulo-validacion">
       <h2 id="titulo-validacion">Validación de la solicitud</h2>
       {#if estado === 'enviado'}
-        <div class="tc-aviso tc-aviso--exito" role="status">
+        <AcuseFlotante titulo="Validación enviada" detalle={OPCIONES.find((o) => o.valor === resultado)?.explica} />
+        <div class="tc-aviso tc-aviso--exito">
           <strong>Validación enviada</strong>
           {OPCIONES.find((o) => o.valor === resultado)?.explica}
         </div>
@@ -213,6 +225,7 @@
       {/if}
     </section>
   </div>
+  {/if}
 </main>
 
 <style>

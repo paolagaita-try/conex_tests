@@ -9,7 +9,9 @@
   import Encabezado from '$lib/preventa/Encabezado.svelte';
   import PanelesContexto from '$lib/preventa/PanelesContexto.svelte';
   import NotaRica from '$lib/preventa/NotaRica.svelte';
-  import { esUrl, precargar, valor, type Precarga } from '$lib/preventa/contexto';
+  import { esUrl, precargar, valor, SinTarea, TareaCompletada, type Precarga } from '$lib/preventa/contexto';
+  import EstadoDeEntrada from '$lib/preventa/EstadoDeEntrada.svelte';
+  import AcuseFlotante from '$lib/preventa/AcuseFlotante.svelte';
   import { CAMPOS, ENTRADAS, type CuerpoDelContrato } from './generado/contrato';
   import { TEXTOS } from './textos';
   import { erroresDePantalla } from './validacion';
@@ -38,9 +40,15 @@
 
   let datos = $state<Precarga | null>(null);
   let falloLectura = $state<string | null>(null);
+  /** Sin tarea que trabajar (dirección general) o tarea ya enviada: no es un error, se explica y se guía. */
+  let entrada = $state<'sinTarea' | 'completada' | null>(null);
   cargar().then(
     (d) => (datos = d),
-    (e: unknown) => (falloLectura = e instanceof Error ? e.message : TEXTOS.errorGenerico),
+    (e: unknown) => {
+      if (e instanceof SinTarea) entrada = 'sinTarea';
+      else if (e instanceof TareaCompletada) entrada = 'completada';
+      else falloLectura = e instanceof Error ? e.message : TEXTOS.errorGenerico;
+    },
   );
 
   let valoracionOperaciones = $state('');
@@ -111,6 +119,9 @@
 </script>
 
 <main class="tc-pagina" data-formulario="tarea" data-entradas={ENTRADAS.join(',')}>
+  {#if entrada}
+    <EstadoDeEntrada motivo={entrada} />
+  {:else}
   <Encabezado titulo={TEXTOS.titulo} etapa="Diseño de la propuesta" hubspot={datos?.hubspot ?? null} caso={datos?.caso ?? null} />
 
   <div class="tc-rejilla">
@@ -132,7 +143,11 @@
     <section class="tc-tarjeta" aria-labelledby="titulo-propuesta">
       <h2 id="titulo-propuesta">Artefactos de la propuesta</h2>
       {#if estado === 'enviado'}
-        <div class="tc-aviso tc-aviso--exito" role="status">
+        <AcuseFlotante
+          titulo="Propuesta enviada"
+          detalle="Los artefactos quedaron en el caso y el ticket pasó a «Entregado a ventas» en HubSpot."
+        />
+        <div class="tc-aviso tc-aviso--exito">
           <strong>Propuesta enviada</strong>Los artefactos quedaron en el caso y se reflejan en el Negocio de HubSpot.
         </div>
       {:else}
@@ -227,6 +242,7 @@
       {/if}
     </section>
   </div>
+  {/if}
 </main>
 
 <style>

@@ -35,7 +35,7 @@
     <span style="display:inline-block;background:#e2f7f5;color:#0b8f88;border-radius:999px;padding:5px 12px;font-size:10px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;">Nueva tarea asignada</span>
     <h1 style="margin:16px 0 10px 0;font-size:24px;line-height:30px;font-weight:600;color:#0c1652;">Hola, {{nombre}}</h1>
     <p style="margin:0 0 22px 0;font-size:14px;line-height:22px;color:#2b3245;">
-      Se te asignó una tarea en Bonita. Puedes abrirla directamente desde aquí; el formulario ya trae cargada la información del ticket, el Negocio y el cliente.
+      {{introduccion}}
     </p>
 
     <!-- Tarjeta de la tarea -->
@@ -65,7 +65,11 @@
             </td>
           </tr>
           <tr>
-            <td colspan="2" style="vertical-align:top;">
+            <td width="50%" style="vertical-align:top;padding:0 12px 0 0;">
+              <div style="font-size:10px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:#7a8196;">Estado</div>
+              <div style="margin-top:6px;font-size:13px;line-height:19px;color:#1f2537;">{{estado}}</div>
+            </td>
+            <td width="50%" style="vertical-align:top;">
               <div style="font-size:10px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:#7a8196;">Asignada</div>
               <div style="margin-top:6px;font-size:13px;line-height:19px;color:#1f2537;">{{asignada}}</div>
             </td>

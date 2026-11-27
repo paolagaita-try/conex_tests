@@ -11,7 +11,9 @@ Bonita. Los formularios muestran toda la información de HubSpot (solo lectura) 
 | `frm20DisenarPropuesta` | `ctr_20_disenarPropuesta` | valoración de operaciones, URL de la presentación y enlace al repositorio (URL http/https validada), nota, adjuntos múltiples (arrastrar-y-soltar o selector, lista con quitar) | resultado de la validación previa + los mismos paneles |
 | `frmOverview` | — | — | línea de tiempo del caso (creación, asignación, validación, diseño) + paneles |
 
-Estados en todas: carga (esqueleto animado), error de lectura (no deja enviar), enviando (spinner), éxito, error del motor.
+Estados en todas: carga (esqueleto animado), error de lectura (no deja enviar), enviando (spinner), éxito (aviso
+flotante con el foco, desde 1.5.1), error del motor, **sin tarea** (abierta sin `id`) y **tarea ya completada** (desde
+1.5.1, ver abajo).
 
 ## Diseño (tema Trycore)
 
@@ -31,7 +33,11 @@ Estados en todas: carga (esqueleto animado), error de lectura (no deja enviar), 
 - `tema.css`: tokens y clases `tc-*`; se importa en el `main.ts` de cada pantalla, después de los tokens del arnés.
 - `contexto.ts`: tipos de `preventa/contexto`, `cargarContexto(ticketId)` (`GET ../API/extension/preventa/contexto`),
   `leerPreventa` (objeto `Preventa` por la extensión de lecturas del caso, nunca por la API del BDM), `precargar`, `esUrl`.
+- `contexto.ts` (1.5.1): `comprobarEntrada` (antes de leer HubSpot: sin `id` → `SinTarea`; `humanTask` 404 o estado
+  terminado → `TareaCompletada`) y `URL_LISTA_DE_TAREAS` (`/bonita/apps/userAppBonita/task-list/`).
 - `Encabezado.svelte`, `PanelesContexto.svelte` (secciones `<details>` plegables), `NotaRica.svelte`.
+- `AcuseFlotante.svelte` (1.5.1): aviso flotante de envío correcto (`role="status"`, toma el foco, enlace a la lista de
+  tareas, se cierra con ✕). `EstadoDeEntrada.svelte` (1.5.1): pantalla de «sin tarea» y «tarea ya completada».
 - `ejemplo.ts` (datos simulados) y `demo.ts` (`?demo=1`, solo en `vite` dev).
 
 Lo generado por el arnés (`src/forms/*/generado/`, `forms.manifest.json`) no se editó.
@@ -57,6 +63,21 @@ PYTHONUTF8=1 PYTHONPATH=../tools/arnes python -m custodios.check_formularios ..
 
 `node scripts/capturas.mjs` las genera en `capturas-formularios/` (raíz del repo, ignorada por git): `<pantalla>-escritorio.png`,
 `<pantalla>-movil.png` y, para las dos tareas, `<pantalla>-errores.png`. Las capturas no se suben al repositorio.
+
+## Correcciones 1.5.1 (demo en local, 2026-11-27)
+
+Salieron al recorrer el proceso en local con HubSpot real y una consultora real abriendo el correo.
+
+| Defecto observado | Causa medida | Corrección | Prueba |
+|---|---|---|---|
+| Tras enviar no sale ningún aviso, y al rato «Sin los datos del caso no se puede enviar» | El layout de la aplicación viva (`layout-bonita`, `layout.js`) responde al mensaje `Submit task / success` con `window.location.reload()`: borraba el acuse y reabría la tarea ya terminada | `avisarAlContenedor` (`marco.ts`) no envía el `success` cuando el contenedor directo es `/bonita/apps/…` (`contenedorEsLayoutDeAplicacion`, `config.ts`); la bandeja propia sigue recibiéndolo. Aviso flotante `AcuseFlotante` con el foco | `marco.test.ts` (3 casos), `pantalla.test.ts` de las dos tareas |
+| «No se pudo enviar», 401 | El navegador guardaba una cookie `X-Bonita-API-Token` vieja (otra sesión, ruta más específica) y la pantalla tomaba la primera | Con dos o más cookies del token se pide el de la sesión (`/system/session/unusedId`); ante un 401 en una escritura, token fresco y **un** reintento (`cliente.ts`, `archivos.ts`) | `token.test.ts` (4 casos) |
+| La dirección general de la aplicación abre el formulario vacío con «No se pudo cargar la información de HubSpot» | La página de inicio de la aplicación es `frm10ValidarSolicitud` y sin `id` no hay tarea | `EstadoDeEntrada` «Abre la tarea desde el correo o desde tu lista de tareas» con enlace a la lista de tareas | `entrada.test.ts`, `pantalla.test.ts` |
+| Al reabrir una tarea enviada: «Sin los datos del caso no se puede enviar» | `humanTask/{id}` responde 404 con la tarea archivada | `EstadoDeEntrada` «Esta tarea ya se completó», sin formulario | `entrada.test.ts`, `pantalla.test.ts` |
+| El segundo correo («Diseñar la propuesta») es igual al primero | Un solo párrafo para toda tarea | `PlantillaCorreoTarea.segunTarea`: párrafo y fila «Estado» por tarea («En validación» / «Asignado / En diseño»), también en el texto plano | `PlantillaCorreoTareaSpec` (2 casos) |
+
+**Propuesta, sin hacer** (toca `docs/07-bonita/matriz-formularios.md`, fuente aprobada): que la página de inicio de la
+aplicación `hubspotBonita` sea una bandeja de tareas de la consultora y no `frm10ValidarSolicitud`.
 
 ## Excepción: permiso `extension/preventa/contexto` (opción B, temporal)
 
