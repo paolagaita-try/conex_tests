@@ -18,15 +18,18 @@ fecha: 2026-11-25
 > La usuaria aprobó el plan `docs/08-construccion/plan-v2-bonita-first.md` («construye»). El equipo de Preventa **no
 > vuelve a entrar a HubSpot**: trabaja en Bonita y Bonita alimenta el CRM.
 
-Proceso `GestionPreventa` **1.5** (`bpmn.md`). El equipo de Preventa opera **100 % desde Bonita**: abre su tarea en
+Proceso `GestionPreventa` **1.6** (`bpmn.md`). El equipo de Preventa opera **100 % desde Bonita**: abre su tarea en
 el portal de Bonita, ve el CRM precargado en el formulario y, al enviar, Bonita escribe en HubSpot el stage del
 ticket, las notas, las propiedades del Negocio y los adjuntos. El middleware solo instancia el caso.
 
 1. Al crearse un ticket en HubSpot se instancia el caso (middleware, webhook `ticket.creation`), con idempotencia
    esperada por `ticketId` (`[no verificado]` en ejecución).
 2. Bonita **asigna por carga ponderada por prioridad** (URGENT 4, HIGH 3, MEDIUM 2, LOW 1, sin prioridad 2; tickets
-   del pipeline «Mesa de preventa» en «En validación» y «Asignado/En diseño»; el ticket que se asigna no cuenta; el bot
-   `88449388` no entra) y escribe owner + «En validación».
+   del pipeline «Mesa de preventa» en «Solicitud recibida», «En validación» y «Asignado/En diseño»; el ticket que se
+   asigna no cuenta; el bot `88449388` no entra) y escribe **solo el owner**: el ticket **sigue en «Solicitud
+   recibida»** (versión 1.6, decisión de la usuaria del 2026-11-27).
+   - Pasa a **«En validación»** cuando la consultora **abre la tarea** desde el enlace del correo (el formulario llama a
+     `POST /API/extension/preventa/enValidacion`; solo cambia si el ticket sigue en «Solicitud recibida»).
 3. **`10_validarSolicitud`** (formulario «Validar la solicitud», solo la consultora elegida: actor filter
    `filtroConsultoraDelCaso`, owner HubSpot → usuario Bonita por `param_consultores`): viable / bloqueado / no viable,
    con nota en ticket y Negocio. El concepto de viabilidad (`concepto_viabilidad` del Negocio) depende del resultado:
@@ -42,7 +45,10 @@ ticket, las notas, las propiedades del Negocio y los adjuntos. El middleware sol
 5. El cierre lo hace el comercial en HubSpot, como hoy.
 
 Los formularios precargan todo el CRM de solo lectura por la REST API extension `preventaContexto`
-(`GET preventa/contexto?ticketId=`). Organización: grupo `/trycore/preventa`, rol `consultora`, usuarias
+(`GET preventa/contexto?ticketId=`), que desde la versión 1.6 trae también el estado real del ticket
+(`ticket.estado`, con la etiqueta del stage leída del pipeline) y el nombre del comercial creador
+(`ticket.comercialCreadorNombre`, el owner de la propiedad `comercial_creador`). La misma extensión hace el paso a
+«En validación» al abrir la tarea (`POST preventa/enValidacion`). Organización: grupo `/trycore/preventa`, rol `consultora`, usuarias
 `linda.lozano` (owner `89450376`) y `viviana.velasquez` (owner `89450377`). Evidencia del proceso v2:
 `docs/08-construccion/evidencia-v2-proceso.md`.
 
@@ -105,6 +111,12 @@ El borrador del proceso completo queda archivado, sin uso, en `insumo-preventa/b
   servicio externo propio (`middleware/`, Rust) con una sola entrada: el webhook `ticket.creation`. No escucha cambios
   del Negocio ni del ticket: todo lo que pasa después lo escribe Bonita.
 - **Concepto de viabilidad por resultado (versión 1.4, reglas aprobadas por la usuaria el 2026-11-25):** viable admite
+- **Estados del ticket por momento de trabajo (versión 1.6, decisión de la usuaria del 2026-11-27):** al asignarse,
+  el ticket queda con propietaria pero **sigue en «Solicitud recibida»** (puede quedarse horas o días); pasa a **«En
+  validación»** cuando la consultora abre la tarea desde el correo; a **«Asignado/En diseño»** al enviar la validación
+  viable; a **«Entregado a ventas»** al enviar los artefactos. Consecuencia: «Solicitud recibida» entra en la carga del
+  reparto (si no, los tickets asignados y sin abrir no pesarían). **Por confirmar con la usuaria:** la regla anterior
+  decía «solo cuentan los stages 2 y 3».
 - **Aviso por correo de cada tarea nueva (versión 1.5, aprobado por la usuaria el 2026-11-26):** al crearse `10_validarSolicitud` (también al volver tras «bloqueado») y `20_disenarPropuesta`, la consultora asignada recibe un correo (Gmail / Google Workspace, plantilla aprobada con el logo de Trycore) con la tarea, el ticket, el Negocio, la prioridad y un botón que abre la tarea en Bonita (`conn_correoTarea`, `IGNORE`: si el correo falla, la tarea se asigna igual y queda en el log). Pendiente: la cuenta remitente, su contraseña de aplicación (variable `PREVENTA_SMTP_CONTRASENA` del servidor) y la URL pública de Bonita para el enlace.
   «Aprobado (Viable)» o «Aprobado con Condiciones» (con condiciones obligatorias); bloqueado escribe «Requiere más
   información» y no viable «No Viable (Rechazado)», sin que la consultora los elija.

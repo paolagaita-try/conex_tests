@@ -28,7 +28,7 @@
  * Lo vigila `marco.test.ts`: quitar la emisión lo pone en rojo.
  */
 
-import { estaEnMarcoDeBonita } from './config';
+import { contenedorEsLayoutDeAplicacion, estaEnMarcoDeBonita } from './config';
 
 /** Lo que una pantalla le dice a su bandeja. Exactamente estas tres formas, ninguna más. */
 export type MensajeDelMarco =
@@ -93,6 +93,9 @@ export function avisarAlContenedor(mensaje: MensajeDelMarco): boolean {
   if (typeof window === 'undefined') return false;
   if (!estaEnMarcoDeBonita()) return false;
   if (!esMensajeDelMarco(mensaje)) return false;
+  // El layout de la aplicación viva recarga la página entera con un `success` (ver `config.ts`): la consultora
+  // perdería el acuse y vería la tarea ya terminada como si fallara. Ahí la pantalla pinta su propio acuse y calla.
+  if (mensaje.message === 'success' && contenedorEsLayoutDeAplicacion()) return false;
   try {
     window.parent.postMessage(JSON.stringify(mensaje), window.location.origin);
     return true;

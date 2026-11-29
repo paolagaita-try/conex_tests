@@ -8,7 +8,7 @@ import java.time.ZonedDateTime
  *
  * El diseño vive en UN solo fichero, `src/main/resources/correo/correo-tarea-asignada.html` (plantilla aprobada por
  * la usuaria): para cambiarlo se sustituye ese fichero conservando los marcadores entre dobles llaves (`nombre`,
- * `tarea`, `prioridad`, `ticketAsunto`, `ticketId`, `negocio`, `asignada`, `enlace`) y el logo `cid:logo-trycore`
+ * `tarea`, `introduccion`, `estado`, `prioridad`, `ticketAsunto`, `ticketId`, `negocio`, `asignada`, `enlace`) y el logo `cid:logo-trycore`
  * (`correo/trycore-logo.png`, que el conector adjunta en línea). Cada valor llega escapado para HTML.
  */
 class PlantillaCorreoTarea {
@@ -19,6 +19,27 @@ class PlantillaCorreoTarea {
     static final String SIN_DATO = '—'
 
     static final Map<String, String> PRIORIDADES = [URGENT: 'urgente', HIGH: 'alta', MEDIUM: 'media', LOW: 'baja']
+    /** Párrafo aprobado del primer aviso; es también el de cualquier tarea sin texto propio. */
+    static final String INTRO_VALIDAR = 'Se te asignó una tarea en Bonita. Puedes abrirla directamente desde aquí; ' +
+            'el formulario ya trae cargada la información del ticket, el Negocio y el cliente.'
+    static final String INTRO_DISENAR = 'La solicitud fue validada como viable. Ahora te toca diseñar la propuesta: ' +
+            'registra la valoración, la propuesta, el repositorio y los adjuntos.'
+
+    /**
+     * Lo que cambia de un aviso a otro, por tarea (su nombre visible en el proceso): el párrafo de introducción y el
+     * estado del ticket en HubSpot cuando la tarea llega (1.6: al asignarse sigue «Solicitud recibida»; pasa a «En
+     * validación» cuando la consultora abre la tarea). Así el segundo aviso dice que la solicitud avanzó.
+     */
+    static final Map<String, Map<String, String>> POR_TAREA = [
+            'validar la solicitud' : [introduccion: INTRO_VALIDAR, estado: 'Solicitud recibida'],
+            'diseñar la propuesta': [introduccion: INTRO_DISENAR, estado: 'Asignado / En diseño']
+    ]
+
+    static Map<String, String> segunTarea(Object tarea) {
+        String clave = (tarea == null ? '' : tarea.toString()).trim().toLowerCase()
+        return POR_TAREA[clave] ?: [introduccion: INTRO_VALIDAR, estado: SIN_DATO]
+    }
+
     static final List<String> MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
     /** «Prioridad alta» desde `hs_ticket_priority`; vacía o desconocida: «Prioridad sin definir». */
@@ -61,12 +82,12 @@ class PlantillaCorreoTarea {
                 '',
                 "Hola, ${v.nombre}",
                 '',
-                'Se te asignó una tarea en Bonita. Puedes abrirla directamente desde aquí; el formulario ya trae ' +
-                        'cargada la información del ticket, el Negocio y el cliente.',
+                v.introduccion,
                 '',
                 "Tarea:     ${v.tarea} (${v.prioridad.toLowerCase()})",
                 "Ticket:    ${v.ticketAsunto} · #${v.ticketId}",
                 "Negocio:   ${v.negocio}",
+                "Estado:    ${v.estado}",
                 "Asignada:  ${v.asignada}",
                 '',
                 "Abrir la tarea en Bonita: ${v.enlace}",
@@ -86,6 +107,8 @@ class PlantillaCorreoTarea {
         return [
                 nombre      : valor(d.nombre),
                 tarea       : valor(d.tarea),
+                introduccion: segunTarea(d.tarea).introduccion,
+                estado      : segunTarea(d.tarea).estado,
                 prioridad   : prioridad(d.prioridad as String),
                 ticketAsunto: valor(d.ticketAsunto),
                 ticketId    : valor(d.ticketId),

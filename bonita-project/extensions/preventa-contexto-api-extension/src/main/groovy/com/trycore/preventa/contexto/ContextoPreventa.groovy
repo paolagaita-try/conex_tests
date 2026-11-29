@@ -8,6 +8,11 @@ import org.slf4j.LoggerFactory
  * Solo el ticket es obligatorio: si no existe, 404; lo demás que falte (sin Negocio, sin empresa, owner bot o borrado)
  * sale como `null` (o lista vacía en contactos), no como error. Cualquier otro fallo de HubSpot → 502 sin su cuerpo.
  * La empresa y los contactos salen del Negocio si lo hay; si no, de las asociaciones directas del ticket.
+ *
+ * Versión 1.6: el ticket trae además `estado` ({id, etiqueta}: el stage y su nombre en el pipeline del ticket) y
+ * `comercialCreadorNombre` («Nombre Apellido» del owner cuyo id está en `comercial_creador`). Los dos son de apoyo:
+ * si HubSpot no los da (pipeline u owner inexistente, o error al leerlos), salen como `etiqueta: null` / `null` y el
+ * contexto se responde igual.
  */
 class ContextoPreventa {
 
@@ -48,11 +53,44 @@ class ContextoPreventa {
                 owner = o ? Propiedades.OWNER.collectEntries { [(it): o[it]] } : null
             }
 
-            Respuesta.ok([ticket : objeto(ticket), deal: deal ? objeto(deal) : null,
+            Map ticketOut = objeto(ticket) + [estado: estado(hs, ticket.properties as Map),
+                                              comercialCreadorNombre: comercialCreador(hs, ticket.properties as Map)]
+            Respuesta.ok([ticket : ticketOut, deal: deal ? objeto(deal) : null,
                           company: company ? objeto(company) : null, contacts: contactos, owner: owner])
         } catch (FalloHubspot f) {
             LOG.warn("preventa/contexto: {}", f.message) // el mensaje solo lleva código y ruta, nunca el token
             Respuesta.falloHubspot(f.estado)
+        }
+    }
+
+    /** El stage del ticket y su etiqueta en el pipeline; la etiqueta es `null` si no se puede leer. */
+    static Map estado(ClienteHubspot hs, Map propiedades) {
+        String stage = propiedades?.get("hs_pipeline_stage") as String
+        String pipeline = propiedades?.get("hs_pipeline") as String
+        if (!stage) return null
+        String etiqueta = null
+        if (pipeline ==~ /[A-Za-z0-9-]{1,40}/) {
+            try {
+                Map p = hs.leer("/crm/v3/pipelines/tickets/" + pipeline)
+                etiqueta = ((p?.stages ?: []) as List<Map>).find { (it.id as String) == stage }?.label as String
+            } catch (FalloHubspot f) {
+                LOG.warn("preventa/contexto: sin etiqueta del stage: {}", f.message)
+            }
+        }
+        [id: stage, etiqueta: etiqueta]
+    }
+
+    /** «Nombre Apellido» del owner de `comercial_creador`; `null` si no es un id de owner o no se puede leer. */
+    static String comercialCreador(ClienteHubspot hs, Map propiedades) {
+        String id = (propiedades?.get("comercial_creador") as String)?.trim()
+        if (!(id ==~ /[0-9]{1,20}/)) return null
+        try {
+            Map o = hs.leer("/crm/v3/owners/" + id)
+            String nombre = [o?.firstName, o?.lastName].findAll { it }.join(" ").trim()
+            nombre ?: null
+        } catch (FalloHubspot f) {
+            LOG.warn("preventa/contexto: sin nombre del comercial creador: {}", f.message)
+            null
         }
     }
 

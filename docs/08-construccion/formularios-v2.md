@@ -8,10 +8,12 @@ Bonita. Los formularios muestran toda la información de HubSpot (solo lectura) 
 | Pantalla | Contrato | Editable | Solo lectura |
 |---|---|---|---|
 | `frm10ValidarSolicitud` | `ctr_10_validarSolicitud` | resultado (viable / bloqueado / no viable, con lo que pasa en cada caso), concepto de viabilidad (solo con viable: «Aprobado (Viable)» o «Aprobado con Condiciones»; con bloqueado / no viable lo fija el proceso y se muestra de solo lectura), nota (con barra de formato), supuestos (se titulan «Condiciones» y son obligatorios con «Aprobado con Condiciones») | encabezado del ticket + paneles Ticket, Negocio, Empresa, Contactos, Comercial |
-| `frm20DisenarPropuesta` | `ctr_20_disenarPropuesta` | valoración de operaciones, URL de la presentación y enlace al repositorio (URL http/https validada), nota, adjuntos múltiples (arrastrar-y-soltar o selector, lista con quitar) | resultado de la validación previa + los mismos paneles |
+| `frm20DisenarPropuesta` | `ctr_20_disenarPropuesta` | valoración de operaciones, URL de la presentación y enlace al repositorio (URL http/https validada, contador «N de 3 enlaces»), nota opcional, adjuntos múltiples (arrastrar-y-soltar o «elija archivos», lista con quitar) | cabecera propia (migas, asunto, etapa y 4 tarjetas: ticket, prioridad, consultora, estado), resultado de la validación previa + «Información del caso» (`InformacionDelCaso`) |
 | `frmOverview` | — | — | línea de tiempo del caso (creación, asignación, validación, diseño) + paneles |
 
-Estados en todas: carga (esqueleto animado), error de lectura (no deja enviar), enviando (spinner), éxito, error del motor.
+Estados en todas: carga (esqueleto animado), error de lectura (no deja enviar), enviando (spinner), éxito (aviso
+flotante con el foco, desde 1.5.1), error del motor, **sin tarea** (abierta sin `id`) y **tarea ya completada** (desde
+1.5.1, ver abajo).
 
 ## Diseño (tema Trycore)
 
@@ -31,7 +33,11 @@ Estados en todas: carga (esqueleto animado), error de lectura (no deja enviar), 
 - `tema.css`: tokens y clases `tc-*`; se importa en el `main.ts` de cada pantalla, después de los tokens del arnés.
 - `contexto.ts`: tipos de `preventa/contexto`, `cargarContexto(ticketId)` (`GET ../API/extension/preventa/contexto`),
   `leerPreventa` (objeto `Preventa` por la extensión de lecturas del caso, nunca por la API del BDM), `precargar`, `esUrl`.
+- `contexto.ts` (1.5.1): `comprobarEntrada` (antes de leer HubSpot: sin `id` → `SinTarea`; `humanTask` 404 o estado
+  terminado → `TareaCompletada`) y `URL_LISTA_DE_TAREAS` (`/bonita/apps/userAppBonita/task-list/`).
 - `Encabezado.svelte`, `PanelesContexto.svelte` (secciones `<details>` plegables), `NotaRica.svelte`.
+- `AcuseFlotante.svelte` (1.5.1): aviso flotante de envío correcto (`role="status"`, toma el foco, enlace a la lista de
+  tareas, se cierra con ✕). `EstadoDeEntrada.svelte` (1.5.1): pantalla de «sin tarea» y «tarea ya completada».
 - `ejemplo.ts` (datos simulados) y `demo.ts` (`?demo=1`, solo en `vite` dev).
 
 Lo generado por el arnés (`src/forms/*/generado/`, `forms.manifest.json`) no se editó.
@@ -58,10 +64,85 @@ PYTHONUTF8=1 PYTHONPATH=../tools/arnes python -m custodios.check_formularios ..
 `node scripts/capturas.mjs` las genera en `capturas-formularios/` (raíz del repo, ignorada por git): `<pantalla>-escritorio.png`,
 `<pantalla>-movil.png` y, para las dos tareas, `<pantalla>-errores.png`. Las capturas no se suben al repositorio.
 
+## Correcciones 1.5.1 (demo en local, 2026-11-27)
+
+Salieron al recorrer el proceso en local con HubSpot real y una consultora real abriendo el correo.
+
+| Defecto observado | Causa medida | Corrección | Prueba |
+|---|---|---|---|
+| Tras enviar no sale ningún aviso, y al rato «Sin los datos del caso no se puede enviar» | El layout de la aplicación viva (`layout-bonita`, `layout.js`) responde al mensaje `Submit task / success` con `window.location.reload()`: borraba el acuse y reabría la tarea ya terminada | `avisarAlContenedor` (`marco.ts`) no envía el `success` cuando el contenedor directo es `/bonita/apps/…` (`contenedorEsLayoutDeAplicacion`, `config.ts`); la bandeja propia sigue recibiéndolo. Aviso flotante `AcuseFlotante` con el foco | `marco.test.ts` (3 casos), `pantalla.test.ts` de las dos tareas |
+| «No se pudo enviar», 401 | El navegador guardaba una cookie `X-Bonita-API-Token` vieja (otra sesión, ruta más específica) y la pantalla tomaba la primera | Con dos o más cookies del token se pide el de la sesión (`/system/session/unusedId`); ante un 401 en una escritura, token fresco y **un** reintento (`cliente.ts`, `archivos.ts`) | `token.test.ts` (4 casos) |
+| La dirección general de la aplicación abre el formulario vacío con «No se pudo cargar la información de HubSpot» | La página de inicio de la aplicación es `frm10ValidarSolicitud` y sin `id` no hay tarea | `EstadoDeEntrada` «Abre la tarea desde el correo o desde tu lista de tareas» con enlace a la lista de tareas | `entrada.test.ts`, `pantalla.test.ts` |
+| Al reabrir una tarea enviada: «Sin los datos del caso no se puede enviar» | `humanTask/{id}` responde 404 con la tarea archivada | `EstadoDeEntrada` «Esta tarea ya se completó», sin formulario | `entrada.test.ts`, `pantalla.test.ts` |
+| El segundo correo («Diseñar la propuesta») es igual al primero | Un solo párrafo para toda tarea | `PlantillaCorreoTarea.segunTarea`: párrafo y fila «Estado» por tarea («Solicitud recibida» desde 1.6 / «Asignado / En diseño»), también en el texto plano | `PlantillaCorreoTareaSpec` (2 casos) |
+| Primera apertura tras arrancar Bonita: «Sin respuesta de la API de Bonita en /extension/consultas/caso» | En el arranque en frío las extensiones REST tardan en cargarse y la lectura agota su tiempo máximo | `precargar` reintenta **una vez**, tras 1,5 s, una lectura de carga (`consultas/caso`, `preventa/contexto`) que falló sin respuesta o con 5xx; un 4xx no se reintenta (`conReintento`, `lib/preventa/contexto.ts`) | `entrada.test.ts` (4 casos) |
+| En esa misma carga, «no se pudo aplicar la semilla de «GestionPreventa» versión 1.5; se reintentará» | Las 7 lecturas paralelas de `marca_*` llamaban a la vez a `ServicioDeSemillas.asegurar()`, que no estaba serializado: las 8 aplicaban la semilla en paralelo y chocaban | Cerrojo con doble comprobación en `asegurar()` y en el `aplicar` de la superadministración (`parametros-core`) | `ServicioDeSemillasCasos` › «concurrencia» (8 hilos a la vez: una sola aplicación, una sola conexión) |
+
+**Propuesta, sin hacer** (toca `docs/07-bonita/matriz-formularios.md`, fuente aprobada): que la página de inicio de la
+aplicación `hubspotBonita` sea una bandeja de tareas de la consultora y no `frm10ValidarSolicitud`.
+
+## Rediseño de «Diseñar la propuesta» (1.5.1)
+
+Diseño de la usuaria (capturas fuera del repositorio). Solo cambia la presentación de `frm20DisenarPropuesta`; el
+contrato y sus entradas son los mismos.
+
+- **Tipografía y color**: Poppins (con caída a Inter y la del sistema), marino `#0C1652`, turquesa `#00CCC0` (para
+  texto sobre blanco, `#00756E`, AA), fondo gris claro `#F3F4F7`, tarjetas blancas de radio 6 px. Variables `--d-*`
+  locales a la pantalla: `frm10` y el resto no cambian.
+- **Cabecera**: migas «Preventa / Diseñar la propuesta», asunto del ticket como título y la etapa «Diseño de la
+  propuesta»; cuatro tarjetas: ticket (`#id`), prioridad con punto de color (urgente y alta en rojo, media en ámbar,
+  baja en gris), consultora y estado «Validada».
+- **Columna izquierda**: «Resultado de la validación» (sello «✓ Viable»; concepto, nota y supuestos, que se titulan
+  «Condiciones» con «Aprobado con Condiciones») e «Información del caso» (`lib/preventa/InformacionDelCaso.svelte`):
+  secciones plegables con icono (Ticket y Negocio abiertas; Empresa, Contactos y Comercial cerradas), rejilla de dos
+  columnas con las propiedades estándar de HubSpot en español (`ETIQUETAS_HUBSPOT`, `valorDe`), enlaces cortos que
+  abren en otra pestaña y, en el Negocio, la banda marino con el nombre y el monto.
+- **Columna derecha**: «Artefactos de la propuesta» con el contador «N de 3 enlaces» válidos, los tres enlaces con
+  icono, la nota «· Opcional» (`NotaRica` admite ahora `placeholder` y `opcional`), los adjuntos (zona punteada,
+  «elija archivos» y arrastrar-y-soltar) y el pie gris con «Enviar propuesta».
+- Una columna por debajo de 52 rem; las tarjetas de resumen pasan a 2 y luego a 1.
+- **Propuesta, sin hacer**: el círculo con las iniciales de la usuaria en la barra superior (VV para
+  `viviana.velasquez`, LL para `linda.lozano`, sacadas del `userName` y no de `firstName`+`lastName`, que daría «VC»).
+  La barra es del layout de la plataforma y el tema `custompage_temaTrycore` es solo CSS: no puede calcular iniciales.
+  Hace falta un layout propio o un script en el tema; queda para decidir.
+
+## Estado real del ticket y «En validación» al abrir (frontend 1.6)
+
+Contrato con el backend (rama `feature/v1.6-estados`, encima de esta; implementado en la REST API extension
+`preventaContexto`, clases `ContextoPreventa` y `PasoAEnValidacion`, con sus pruebas Spock): `GET preventa/contexto` añade
+`ticket.estado` = `{id, etiqueta}` (el nombre real del stage en HubSpot) y `ticket.comercialCreadorNombre`; el nuevo
+`POST preventa/enValidacion` con `{ticketId}` responde `{stage, cambiado}` (403 si la sesión no tiene la tarea).
+
+- **ESTADO** (frm10 en el encabezado, frm20 en su tarjeta) muestra `ticket.estado.etiqueta`; si no llega, el texto de
+  antes (frm10: el estado del caso o la etapa; frm20: «Validada») (`estadoMostrado`).
+- **Comercial creador** muestra `comercialCreadorNombre`; si es `null`, el id del owner como hasta ahora
+  (`ticketParaMostrar`, en `PanelesContexto` y en `InformacionDelCaso`).
+- **frm10, al abrir la tarea pendiente**, llama una sola vez a `POST enValidacion` (`marcarEnValidacion`: lleva el
+  token CSRF y se recupera de un token viejo como toda escritura) y refresca ESTADO con la respuesta (la etiqueta
+  real si el stage coincide, si no `ETAPAS_TICKET`). Si falla, no bloquea: la pantalla sigue con el estado de HubSpot.
+  Con la tarea ya completada o sin tarea no se llama.
+- **Correo**: en «Validar la solicitud» la fila Estado dice «Solicitud recibida» (el ticket ya no pasa a «En
+  validación» al asignarse); en «Diseñar la propuesta», «Asignado / En diseño».
+- Pruebas del frontend (con dobles del endpoint): `pantalla.test.ts` de frm10 (6 casos) y frm20 (1),
+  `PlantillaCorreoTareaSpec`.
+
+## Ajustes de la prueba en vivo de la 1.6
+
+- **frm20 sin cabecera dentro de la aplicación**: `tokens.css` (arnés) oculta `[data-en-marco] header.cabecera` para que una
+  pantalla embebida en una bandeja no repita su cabecera; la del rediseño se llamaba justo `header.cabecera`. Ahora es
+  `header.encabezado-diseno` (no se tocó el arnés): se ven las migas, el asunto y la etapa también en `/bonita/apps/…`.
+- **frm10 tras enviar**: ESTADO pasa al stage al que el proceso lleva el ticket según el resultado (viable → «Asignado / En
+  diseño», bloqueado → «En espera información del lead», no viable → «Cerrado»), en vez de quedarse en «En validación».
+- **Valores traducidos en «Información del caso»** (también en `PanelesContexto` de frm10): «Etapa del ticket» con el
+  nombre del stage (`ticket.estado.etiqueta` si es el mismo id; si no, `ETAPAS_TICKET`), prioridades (HIGH → Alta,
+  low → Baja) y tipo de negocio (newbusiness → Negocio nuevo).
+
 ## Excepción: permiso `extension/preventa/contexto` (opción B, temporal)
 
 - **Qué**: las entradas `frm10ValidarSolicitud`, `frm20DisenarPropuesta` y `frmOverview` de
-  `frontend/forms.manifest.json` llevan además el permiso `GET|extension/preventa/contexto`.
+  `frontend/forms.manifest.json` llevan además el permiso `GET|extension/preventa/contexto`, y desde la 1.6
+  `frm10ValidarSolicitud` también `POST|extension/preventa/enValidacion` (el paso a «En validación» al abrir la tarea;
+  su permiso de perfil es `preventa_en_validacion`, en la línea `profile|User` de `custom-permissions-mapping.properties`).
 - **Por qué**: las tres pantallas precargan el contexto del caso con la REST API extension propia `preventaContexto`
   (`/API/extension/preventa/contexto`). El generador del arnés solo escribe los permisos de sus extensiones
   (`consultas`, `parametros`).

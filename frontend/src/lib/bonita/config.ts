@@ -81,6 +81,23 @@ export function estaEnMarcoDeBonita(): boolean {
   return false;
 }
 
+/**
+ * ¿El contenedor directo es el layout de una aplicación viva (`/bonita/apps/<token>/…`)?
+ *
+ * Ese layout (`layout-bonita`, `layout.js`, *medido* en 2026.2-u0) responde al mensaje
+ * `{ action: 'Submit task', message: 'success' }` con `window.location.reload()`: recarga la página entera,
+ * borra el acuse de la pantalla y la vuelve a abrir sobre una tarea ya terminada. La bandeja propia
+ * (`MarcoDeFormulario`) vive en `/bonita/portal/resource/…`, no en `/bonita/apps/`, así que no se confunde.
+ */
+export function contenedorEsLayoutDeAplicacion(): boolean {
+  if (typeof window === 'undefined' || window.parent === window.self) return false;
+  try {
+    return window.parent.location.pathname.startsWith(`${BASE_URL}/apps/`);
+  } catch {
+    return false;
+  }
+}
+
 /** Lee un parámetro de la dirección actual. */
 export function parametroDeUrl(nombre: string): string | null {
   if (typeof window === 'undefined') return null;

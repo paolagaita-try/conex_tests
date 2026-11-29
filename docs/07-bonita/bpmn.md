@@ -1,10 +1,10 @@
 ---
-actualizado: 2026-11-26
+actualizado: 2026-11-27
 capa: 1
 motor: Bonita
 deriva_de: docs/07-bonita/insumo-preventa/reunion-socializacion.md, docs/07-bonita/insumo-preventa/Proceso_Preventa_Bonita.bpmn, docs/07-bonita/bdm.md, docs/08-construccion/plan-v2-bonita-first.md
 pool: GestionPreventa
-version: 1.5
+version: 1.6
 ---
 
 # Capa 1 — Proceso BPMN para Bonita — Gestión de Preventa
@@ -22,7 +22,7 @@ version: 1.5
 
 ## Pool y lanes
 
-### `GestionPreventa` 1.5
+### `GestionPreventa` 1.6
 
 | Lane | Actor (actores-proceso.md) | Grupo/rol (bdm.md → Organización) | Actor Bonita | Actor filter |
 |---|---|---|---|---|
@@ -35,7 +35,7 @@ El carril Orquestador es el usuario técnico del middleware y las tareas automá
 
 ## Diagrama
 
-### `GestionPreventa` 1.5
+### `GestionPreventa` 1.6
 
 ```mermaid
 flowchart LR
@@ -66,14 +66,14 @@ flowchart LR
 
 ## Inventario de tareas
 
-### `GestionPreventa` 1.5
+### `GestionPreventa` 1.6
 
 | ID | Nombre | Tipo Bonita | Lane / actor | Fuente en §12 | Contrato (capa 2) | Conector / comunicación | Operaciones previstas | Notas |
 |---|---|---|---|---|---|---|---|---|
 | `3_consultarTicket` | Consultar el ticket de preventa en HubSpot | service | Orquestador | insumo `A03` | — | `conn_hubspotLeer` (síncrono) | según plantilla | Comprueba que el ticket existe y lee su asunto y el Negocio asociado |
-| `4_verificarDisponibilidad` | Verificar la carga de los consultores | service | Orquestador | insumo `A04`; reunión 04:49 | — | `conn_hubspotCarga` (síncrono) | según plantilla | Suma en HubSpot la carga **ponderada por prioridad** de cada consultor de `param_consultores` en los stages «En validación» y «Asignado/En diseño» y devuelve el de menor carga (regla y pesos completos bajo la tabla de conectores) |
+| `4_verificarDisponibilidad` | Verificar la carga de los consultores | service | Orquestador | insumo `A04`; reunión 04:49 | — | `conn_hubspotCarga` (síncrono) | según plantilla | Suma en HubSpot la carga **ponderada por prioridad** de cada consultor de `param_consultores` en los stages «Solicitud recibida», «En validación» y «Asignado/En diseño» y devuelve el de menor carga (regla y pesos completos bajo la tabla de conectores) |
 | `5_asignarConsultor` | Asignar consultor preventa | script | Orquestador | insumo `A05`; reunión 03:45 | — | — | según plantilla | Guarda en el caso al consultor que eligió `4_verificarDisponibilidad` |
-| `6_actualizarTicket` | Actualizar estado y propietario del ticket en HubSpot | service | Orquestador | insumo `A06`; reunión 11:01 | — | `conn_hubspotActualizar` (síncrono) | según plantilla | Fija el propietario y pasa el ticket a «En validación» |
+| `6_actualizarTicket` | Asignar el propietario del ticket en HubSpot | service | Orquestador | insumo `A06`; reunión 11:01 | — | `conn_hubspotActualizar` (síncrono) | según plantilla | Fija el propietario; el ticket **sigue en «Solicitud recibida»** (desde la versión 1.6: pasa a «En validación» solo cuando la consultora abre la tarea, ver «Paso a En validación al abrir la tarea») |
 | `10_validarSolicitud` | Validar la solicitud | human | Consultoras | plan v2 paso 3; insumo `A07`, `A38` | `ctr_10_validarSolicitud` | `conn_correoTarea` (síncrono, a la entrada, `IGNORE`), `conn_hubspotNota` (síncrono, a la salida) | según plantilla | Avisa por correo al crearse (1.5). La consultora asignada revisa el CRM precargado y concluye viable, bloqueado o no viable; deja una nota en ticket y Negocio. El concepto de viabilidad depende del resultado (ver «Concepto de viabilidad» bajo Eventos) |
 | `11_pasarADiseno` | Pasar el ticket a «Asignado/En diseño» | service | Orquestador | plan v2 paso 3; reunión 10:15 | — | `conn_hubspotActualizar`, `conn_hubspotNegocio` (síncronos) | según plantilla | Antes la movía a mano la consultora; ahora Bonita al validar viable. Escribe también `concepto_viabilidad` en el Negocio |
 | `12_pasarAEnEspera` | Pasar el ticket a «En espera información del lead» | service | Orquestador | plan v2 paso 3; versión 1.4 | — | `conn_hubspotActualizar`, `conn_hubspotNegocio` (síncronos) | según plantilla | Validación bloqueada por falta de información del lead; escribe `concepto_viabilidad` = «Requiere más información» en el Negocio; el caso vuelve a `10_validarSolicitud` |
@@ -84,7 +84,7 @@ flowchart LR
 
 ## Compuertas
 
-### `GestionPreventa` 1.5
+### `GestionPreventa` 1.6
 
 | ID | Tipo | Después de | Variable o atributo que decide | Salidas (condición → destino) | Salida por defecto |
 |---|---|---|---|---|---|
@@ -93,7 +93,7 @@ flowchart LR
 
 ## Eventos
 
-### `GestionPreventa` 1.5
+### `GestionPreventa` 1.6
 
 | ID | Tipo | Posición (inicio / intermedio / borde de `<tarea>` / fin) | Disparador o duración | Fuente en §12 | Destino |
 |---|---|---|---|---|---|
@@ -117,7 +117,7 @@ Las tareas humanas no llevan temporizador de borde: HubSpot ya vigila los ANS de
 
 ## Transiciones
 
-### `GestionPreventa` 1.5
+### `GestionPreventa` 1.6
 
 | Desde | Hacia | Condición (si aplica) | Variable que la evalúa | Δestado (catalogo-estados.md) |
 |---|---|---|---|---|
@@ -141,13 +141,13 @@ Las tareas humanas no llevan temporizador de borde: HubSpot ya vigila los ANS de
 
 ## Conectores por tarea
 
-### `GestionPreventa` 1.5
+### `GestionPreventa` 1.6
 
 | Tarea | Conector (catalogo-conectores.md) | Modo | Momento (entrada / salida de la tarea) | Entrada (process variable o atributo) | Salida (destino) | Manejo de fallo |
 |---|---|---|---|---|---|---|
 | `3_consultarTicket` | `conn_hubspotLeer` (propio `hubspot-ticket-leer`) | síncrono | entrada | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotLeer.3_consultarTicket.urlBase`); `rutaTickets` ← `la ruta de tickets de la API de HubSpot del entorno` (`conn_hubspotLeer.3_consultarTicket.rutaTickets`); `ticketId` ← `el identificador del ticket del caso` (`conn_hubspotLeer.3_consultarTicket.ticketId`) | `Preventa.asunto` ← `asunto`; `Preventa.dealId` ← `dealId` | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
-| `4_verificarDisponibilidad` | `conn_hubspotCarga` (propio `hubspot-consultores-menor-carga`) | síncrono | entrada | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotCarga.4_verificarDisponibilidad.urlBase`); `rutaTickets` ← `la ruta de tickets de la API de HubSpot del entorno` (`conn_hubspotCarga.4_verificarDisponibilidad.rutaTickets`); `pipelineId` ← `el pipeline de tickets del entorno` (`conn_hubspotCarga.4_verificarDisponibilidad.pipelineId`); `ownerIds` ← `los owners de param_consultores, en su orden, separados por coma` (`conn_hubspotCarga.4_verificarDisponibilidad.ownerIds`); `stages` ← `los stages En validación y Asignado/En diseño del entorno, separados por coma` (`conn_hubspotCarga.4_verificarDisponibilidad.stages`); `ultimoOwnerId` ← `el owner del consultor del caso asignado más recientemente según la consulta findAsignadasRecientes, o vacío si no hay ninguno` (`conn_hubspotCarga.4_verificarDisponibilidad.ultimoOwnerId`); `ticketId` ← `el identificador del ticket del caso` (`conn_hubspotCarga.4_verificarDisponibilidad.ticketId`) | `pv ownerElegido` ← `ownerElegido` | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
-| `6_actualizarTicket` | `conn_hubspotActualizar` (propio `hubspot-ticket-actualizar`) | síncrono | entrada | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotActualizar.6_actualizarTicket.urlBase`); `rutaTickets` ← `la ruta de tickets de la API de HubSpot del entorno` (`conn_hubspotActualizar.6_actualizarTicket.rutaTickets`); `ticketId` ← `el identificador del ticket del caso` (`conn_hubspotActualizar.6_actualizarTicket.ticketId`); `stageId` ← `el stage En validación del entorno` (`conn_hubspotActualizar.6_actualizarTicket.stageId`); `ownerId` ← `el owner de HubSpot del consultor asignado` (`conn_hubspotActualizar.6_actualizarTicket.ownerId`) | — | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
+| `4_verificarDisponibilidad` | `conn_hubspotCarga` (propio `hubspot-consultores-menor-carga`) | síncrono | entrada | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotCarga.4_verificarDisponibilidad.urlBase`); `rutaTickets` ← `la ruta de tickets de la API de HubSpot del entorno` (`conn_hubspotCarga.4_verificarDisponibilidad.rutaTickets`); `pipelineId` ← `el pipeline de tickets del entorno` (`conn_hubspotCarga.4_verificarDisponibilidad.pipelineId`); `ownerIds` ← `los owners de param_consultores, en su orden, separados por coma` (`conn_hubspotCarga.4_verificarDisponibilidad.ownerIds`); `stages` ← `los stages Solicitud recibida, En validación y Asignado/En diseño del entorno, separados por coma` (`conn_hubspotCarga.4_verificarDisponibilidad.stages`); `ultimoOwnerId` ← `el owner del consultor del caso asignado más recientemente según la consulta findAsignadasRecientes, o vacío si no hay ninguno` (`conn_hubspotCarga.4_verificarDisponibilidad.ultimoOwnerId`); `ticketId` ← `el identificador del ticket del caso` (`conn_hubspotCarga.4_verificarDisponibilidad.ticketId`) | `pv ownerElegido` ← `ownerElegido` | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
+| `6_actualizarTicket` | `conn_hubspotActualizar` (propio `hubspot-ticket-actualizar`) | síncrono | entrada | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotActualizar.6_actualizarTicket.urlBase`); `rutaTickets` ← `la ruta de tickets de la API de HubSpot del entorno` (`conn_hubspotActualizar.6_actualizarTicket.rutaTickets`); `ticketId` ← `el identificador del ticket del caso` (`conn_hubspotActualizar.6_actualizarTicket.ticketId`); `stageId` ← `vacío, no cambia el stage: el ticket sigue en Solicitud recibida` (`conn_hubspotActualizar.6_actualizarTicket.stageId`); `ownerId` ← `el owner de HubSpot del consultor asignado` (`conn_hubspotActualizar.6_actualizarTicket.ownerId`) | — | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
 | `10_validarSolicitud` | `conn_correoTarea` (propio `correo-tarea-asignada`) | síncrono | entrada | `host` ← `el servidor SMTP del entorno` (`conn_correoTarea.10_validarSolicitud.host`); `puerto` ← `el puerto SMTP del entorno` (`conn_correoTarea.10_validarSolicitud.puerto`); `starttls` ← `si el entorno cifra la conexión SMTP con STARTTLS` (`conn_correoTarea.10_validarSolicitud.starttls`); `usuario` ← `la cuenta remitente del entorno, que también autentica` (`conn_correoTarea.10_validarSolicitud.usuario`); `contrasena` ← `la contraseña de aplicación de la cuenta remitente (marcador sin-configurar en el repositorio: el conector usa entonces la variable de entorno PREVENTA_SMTP_CONTRASENA del servidor)` (`conn_correoTarea.10_validarSolicitud.contrasena`); `remitenteNombre` ← `el nombre visible del remitente` (`conn_correoTarea.10_validarSolicitud.remitenteNombre`); `para` ← `el correo profesional en Bonita de la consultora a la que se asignó la tarea (o, si todavía no está asignada, de la que param_consultores da al consultor del caso)` (`conn_correoTarea.10_validarSolicitud.para`); `nombre` ← `el nombre del consultor del caso` (`conn_correoTarea.10_validarSolicitud.nombre`); `tarea` ← `el nombre de la tarea` (`conn_correoTarea.10_validarSolicitud.tarea`); `enlace` ← `la dirección de la tarea en la aplicación de Bonita del entorno` (`conn_correoTarea.10_validarSolicitud.enlace`); `ticketId` ← `el identificador del ticket del caso` (`conn_correoTarea.10_validarSolicitud.ticketId`); `ticketAsunto` ← `el asunto del ticket del caso` (`conn_correoTarea.10_validarSolicitud.ticketAsunto`); `dealId` ← `el Negocio asociado al ticket del caso` (`conn_correoTarea.10_validarSolicitud.dealId`); `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_correoTarea.10_validarSolicitud.urlBase`); `rutaTickets` ← `la ruta de tickets de la API de HubSpot del entorno` (`conn_correoTarea.10_validarSolicitud.rutaTickets`) | — | `IGNORE`: si el correo no sale, la tarea se asigna igual, el caso sigue y el fallo queda en el log del servidor |
 | `10_validarSolicitud` | `conn_hubspotNota` (propio `hubspot-nota-crear`) | síncrono | salida | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotNota.10_validarSolicitud.urlBase`); `cuerpo` ← `el resultado, el concepto, la nota y los supuestos de la validación (con el título Condiciones si el concepto es Aprobado con Condiciones); si es no viable empieza por Cerrado por viabilidad:` (`conn_hubspotNota.10_validarSolicitud.cuerpo`); `ticketId` ← `el identificador del ticket del caso` (`conn_hubspotNota.10_validarSolicitud.ticketId`); `dealId` ← `el Negocio asociado al ticket del caso` (`conn_hubspotNota.10_validarSolicitud.dealId`) | — | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
 | `11_pasarADiseno` | `conn_hubspotActualizar` (propio `hubspot-ticket-actualizar`) | síncrono | entrada | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotActualizar.11_pasarADiseno.urlBase`); `rutaTickets` ← `la ruta de tickets de la API de HubSpot del entorno` (`conn_hubspotActualizar.11_pasarADiseno.rutaTickets`); `ticketId` ← `el identificador del ticket del caso` (`conn_hubspotActualizar.11_pasarADiseno.ticketId`); `stageId` ← `el stage Asignado/En diseño del entorno` (`conn_hubspotActualizar.11_pasarADiseno.stageId`); `ownerId` ← `vacío, no cambia el propietario` (`conn_hubspotActualizar.11_pasarADiseno.ownerId`) | — | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
@@ -183,13 +183,15 @@ Los seis conectores son **propios** del proyecto (`bonita-project/extensions/pre
    | `LOW` | 1 |
    | vacío / desconocido | 2 (como `MEDIUM`) |
 
-   **El ticket que se está asignando no cuenta**: el ticket con id `ticketId` (el del caso) se excluye de la suma aunque la búsqueda lo devuelva (p. ej. si quedó a nombre de una consultora en «En validación» o «Asignado/En diseño» tras una corrida fallida o un reintento); si no, su dueño anterior cargaría con él y el reparto dependería de cómo quedó ese ticket y no de la carga real. Con `ticketId` vacío no se excluye nada.
+   **El ticket que se está asignando no cuenta**: el ticket con id `ticketId` (el del caso) se excluye de la suma aunque la búsqueda lo devuelva (p. ej. si quedó a nombre de una consultora en «Solicitud recibida», «En validación» o «Asignado/En diseño» tras una corrida fallida o un reintento); si no, su dueño anterior cargaría con él y el reparto dependería de cómo quedó ese ticket y no de la carga real. Con `ticketId` vacío no se excluye nada.
 
    Cuando todos los tickets tienen la misma prioridad, la suma equivale al conteo (reparte por capacidad). Verificado: conteo en vivo el 2026-11-12; ponderación en vivo el 2026-11-19 (Linda HIGH+URGENT = 7 vs Viviana HIGH+LOW+LOW = 5 → el nuevo ticket va a Viviana, aunque tenga más tickets, porque su carga ponderada es menor; contar habría elegido a Linda).
 3. Si un solo candidato tiene la carga mínima, ese es `ownerElegido`.
 4. Si varios empatan en la mínima: si `ultimoOwnerId` está vacío o no es un candidato, gana el primero de los empatados en el orden de `ownerIds`; si no, gana el primer empatado que aparece después de `ultimoOwnerId` recorriendo `ownerIds` de forma circular.
 
-**`conn_hubspotActualizar`**: un `ownerId` vacío significa «no enviar `hubspot_owner_id`» (no se borra el propietario). En `6_actualizarTicket` el propietario es obligatorio: si el caso no tiene consultor, la expresión de `ownerId` falla y la tarea queda en fallo, en lugar de dejar el ticket en «En validación» sin propietario.
+**`conn_hubspotActualizar`**: un `ownerId` vacío significa «no enviar `hubspot_owner_id`» (no se borra el propietario) y, desde la versión 1.6, un `stageId` vacío significa «no enviar `hs_pipeline_stage`» (el stage no cambia); al menos uno de los dos debe venir. En `6_actualizarTicket` solo va el propietario, y es obligatorio: si el caso no tiene consultor, la expresión de `ownerId` falla y la tarea queda en fallo, en lugar de dejar el ticket sin propietario. Que `6_actualizarTicket` no escriba el stage (en lugar de escribir «Solicitud recibida» de forma explícita) es a propósito: el ticket nace en ese stage, así que no hace falta, y nunca se pisa un stage que el comercial o HubSpot hayan cambiado entre la creación y la asignación.
+
+**Paso a «En validación» al abrir la tarea** (versión 1.6, decisión de la usuaria, 2026-11-27): el ticket pasa de «Solicitud recibida» a «En validación» **cuando la consultora abre la tarea `10_validarSolicitud`** (entra por el enlace del correo, inicia sesión y el formulario carga), no al asignarse: entre la asignación y ese momento pueden pasar horas o días. Lo hace el formulario `frm10ValidarSolicitud` al cargar, con `POST /API/extension/preventa/enValidacion` (`{"ticketId": …}`) de la REST API extension `preventaContexto`, del lado servidor y con el token de la Private App (nunca en el navegador). La extensión comprueba que la persona de la sesión tiene pendiente una tarea «Validar la solicitud» de un caso cuyo `preventa.ticketId` es ese ticket (si no, 403) y **solo si el stage actual es «Solicitud recibida»** (`1`) lo cambia a «En validación» (`2`); en cualquier otro stage no toca nada (idempotente: abrir la tarea dos veces, o reabrirla tras «bloqueado» con el ticket en «En espera información del lead», no lo mueve). Si HubSpot no responde, el formulario sigue funcionando y el cambio se reintenta la próxima vez que se abra. No es una tarea del pool: abrir un formulario no es un evento del motor de Bonita.
 
 **Sin bloqueo**: si se crean dos tickets a la vez, los dos casos pueden leer la misma carga y asignar a la misma consultora. Es consecuencia aceptada de la decisión «sin bloqueo transaccional». El último asignado no se guarda en un contador: se lee del caso más reciente que ya tiene consultor.
 
@@ -197,18 +199,18 @@ Los seis conectores son **propios** del proyecto (`bonita-project/extensions/pre
 
 | Stage del ticket | `stageId` | Quién lo pone | Cómo |
 |---|---|---|---|
-| Solicitud recibida | `1` | HubSpot, al crear el comercial el ticket | — (dispara el caso) |
-| En validación | `2` | **Bonita**, `6_actualizarTicket`, junto con el propietario | automático (`param_stageEnValidacion`) |
+| Solicitud recibida | `1` | HubSpot, al crear el comercial el ticket | — (dispara el caso). Sigue aquí tras la asignación (`6_actualizarTicket` solo pone el propietario) |
+| En validación | `2` | **Bonita**, REST API extension `preventaContexto` (`POST preventa/enValidacion`) | al abrir la consultora la tarea `10_validarSolicitud`, solo desde «Solicitud recibida» (versión 1.6; configuración propia de la extensión, `stage.recibido` y `stage.enValidacion`, con los mismos valores que `param_stageRecibido` y `param_stageEnValidacion`) |
 | Asignado/En diseño | `3` | **Bonita**, `11_pasarADiseno` | al validar «viable» (`param_stageEnDiseno`) |
 | En espera información del lead | `1425810257` | **Bonita**, `12_pasarAEnEspera` | al validar «bloqueado» (`param_stageEnEspera`); el Negocio queda con `concepto_viabilidad` = «Requiere más información» |
 | Entregado a ventas | `1425810258` | **Bonita**, `40_entregarAVentas` | al terminar `20_disenarPropuesta` (`param_stageEntregado`) |
 | Closed | `4` | el comercial; **Bonita**, `13_registrarNoViable` | manual (reunión 39:22); automático al validar «no viable» (`param_stageCerrado`, decisión de la usuaria, 2026-11-24) |
 
-«No viable» cierra el ticket (decisión de la usuaria, 2026-11-24). Los stages 2 y 3 son además la medida de carga de `4_verificarDisponibilidad` («En espera información del lead» no cuenta, está bloqueado por el lead).
+«No viable» cierra el ticket (decisión de la usuaria, 2026-11-24). Los stages 1, 2 y 3 son además la medida de carga de `4_verificarDisponibilidad` («En espera información del lead» no cuenta, está bloqueado por el lead). «Solicitud recibida» entra en la carga desde la versión 1.6: como el ticket ya no pasa a «En validación» al asignarse, un ticket asignado y todavía sin abrir sigue en el stage 1 a nombre de la consultora, y sin contarlo una consultora con diez tickets sin abrir pesaría cero. Solo cuentan los tickets cuyo propietario es una consultora del reparto (los recién creados sin asignar no tienen ese propietario).
 
 ## Process variables (insumo de construcción)
 
-### `GestionPreventa` 1.5
+### `GestionPreventa` 1.6
 
 | Variable | Tipo | Valor por defecto | Transitoria | Justificación (compuerta, conector o transición que la necesita) |
 |---|---|---|---|---|
@@ -216,7 +218,7 @@ Los seis conectores son **propios** del proyecto (`bonita-project/extensions/pre
 
 ## Documentos del proceso
 
-### `GestionPreventa` 1.5
+### `GestionPreventa` 1.6
 
 | Documento | Múltiple | Tarea que lo aporta | Tareas que lo leen | Fuente en §12 |
 |---|---|---|---|---|

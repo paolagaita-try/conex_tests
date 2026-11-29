@@ -703,7 +703,7 @@
           },
           {
             "nombre": "stageId",
-            "obligatoria": true,
+            "obligatoria": false,
             "tipo": "java.lang.String"
           },
           {
@@ -1239,7 +1239,7 @@
             "ownerIds": "def owners = []; param_consultores.replaceAll(\"\\\\s\",\"\").split(\";\").findAll{it}.each{ p -> def kv = p.split(\":\",2); if (kv.length != 2) throw new RuntimeException(\"param_consultores mal formado\"); if (kv[0].isEmpty()) throw new RuntimeException(\"param_consultores mal formado\"); if (owners.contains(kv[0])) throw new RuntimeException(\"param_consultores mal formado\"); owners.add(kv[0]) }; return owners.join(\",\")",
             "pipelineId": "return param_pipelineTickets",
             "rutaTickets": "return param_hubspotRutaTickets",
-            "stages": "return param_stageEnValidacion + \",\" + param_stageEnDiseno",
+            "stages": "return param_stageRecibido + \",\" + param_stageEnValidacion + \",\" + param_stageEnDiseno",
             "ticketId": "return preventa.ticketId",
             "ultimoOwnerId": "def r = preventaDAO.findAsignadasRecientes(0, 1); return (!r) ? \"\" : (r[0].consultorOwnerId ?: \"\")",
             "urlBase": "return param_hubspotUrlBase"
@@ -1262,7 +1262,7 @@
           "entradas": {
             "ownerId": "if (!preventa.consultorOwnerId?.trim()) throw new RuntimeException(\"el caso no tiene consultor asignado\"); return preventa.consultorOwnerId",
             "rutaTickets": "return param_hubspotRutaTickets",
-            "stageId": "return param_stageEnValidacion",
+            "stageId": "return \"\"",
             "ticketId": "return preventa.ticketId",
             "urlBase": "return param_hubspotUrlBase"
           },
@@ -1695,7 +1695,7 @@
         },
         {
           "anfitrion": null,
-          "documentacion": "Suma en HubSpot la carga **ponderada por prioridad** de cada consultor de param_consultores en los stages «En validación» y «Asignado/En diseño» y devuelve el de menor carga (regla y pesos completos bajo la tabla de conectores)",
+          "documentacion": "Suma en HubSpot la carga **ponderada por prioridad** de cada consultor de param_consultores en los stages «Solicitud recibida», «En validación» y «Asignado/En diseño» y devuelve el de menor carga (regla y pesos completos bajo la tabla de conectores)",
           "duracion": null,
           "id": "4_verificarDisponibilidad",
           "interruptor": null,
@@ -1717,13 +1717,13 @@
         },
         {
           "anfitrion": null,
-          "documentacion": "Fija el propietario y pasa el ticket a «En validación»",
+          "documentacion": "Fija el propietario; el ticket **sigue en «Solicitud recibida»** (desde la versión 1.6: pasa a «En validación» solo cuando la consultora abre la tarea, ver «Paso a En validación al abrir la tarea»)",
           "duracion": null,
           "id": "6_actualizarTicket",
           "interruptor": null,
           "lane": "Orquestador",
           "llamado": null,
-          "nombre": "Actualizar estado y propietario del ticket en HubSpot",
+          "nombre": "Asignar el propietario del ticket en HubSpot",
           "tipo": "servicio"
         },
         {
@@ -2050,6 +2050,15 @@
           }
         },
         {
+          "nombre": "param_stageRecibido",
+          "tipo": "String",
+          "valores": {
+            "Local": "1",
+            "Production": "1",
+            "Qualification": "1"
+          }
+        },
+        {
           "nombre": "param_stageEnValidacion",
           "tipo": "String",
           "valores": {
@@ -2288,7 +2297,7 @@
           "transitoria": false
         }
       ],
-      "version": "1.5"
+      "version": "1.6"
     }
   ],
   "proyecto": {

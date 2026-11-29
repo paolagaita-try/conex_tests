@@ -8,7 +8,17 @@
   import Encabezado from '$lib/preventa/Encabezado.svelte';
   import PanelesContexto from '$lib/preventa/PanelesContexto.svelte';
   import NotaRica from '$lib/preventa/NotaRica.svelte';
-  import { precargar, type Precarga } from '$lib/preventa/contexto';
+  import {
+    ETAPAS_TICKET,
+    marcarEnValidacion,
+    precargar,
+    SinTarea,
+    TareaCompletada,
+    type Precarga,
+    type RespuestaEnValidacion,
+  } from '$lib/preventa/contexto';
+  import EstadoDeEntrada from '$lib/preventa/EstadoDeEntrada.svelte';
+  import AcuseFlotante from '$lib/preventa/AcuseFlotante.svelte';
   import { CAMPOS, ENTRADAS, type CuerpoDelContrato } from './generado/contrato';
   import { TEXTOS } from './textos';
   import { CONCEPTOS_VIABLE, CONCEPTO_CON_CONDICIONES, CONCEPTO_FIJADO, erroresDePantalla } from './validacion';
@@ -18,6 +28,8 @@
     enviar?: (cuerpo: CuerpoDelContrato) => Promise<unknown>;
     /** Carga el caso y la precarga de HubSpot; las pruebas inyectan un doble. */
     cargar?: () => Promise<Precarga>;
+    /** Pasa el ticket a «En validación» al abrir la tarea (1.6); las pruebas inyectan un doble. */
+    marcar?: (ticketId: string) => Promise<RespuestaEnValidacion>;
   }
 
   const contexto = leerContexto();
@@ -27,13 +39,43 @@
     return ejecutarTarea(contexto.idTarea, { ...cuerpo });
   }
 
-  const { enviar = alMotor, cargar = () => precargar(contexto) }: Props = $props();
+  const { enviar = alMotor, cargar = () => precargar(contexto), marcar = marcarEnValidacion }: Props = $props();
 
   let datos = $state<Precarga | null>(null);
   let falloLectura = $state<string | null>(null);
+  /** Sin tarea que trabajar (dirección general) o tarea ya enviada: no es un error, se explica y se guía. */
+  let entrada = $state<'sinTarea' | 'completada' | null>(null);
+  /** Stage al que lleva el proceso el ticket tras enviar cada resultado (bpmn.md: 11, 12 y 13). */
+  const ETAPA_TRAS_ENVIAR: Record<string, string> = { viable: '3', bloqueado: '1425810257', no_viable: '4' };
+  /** Estado refrescado tras `enValidacion`; `null` mientras tanto (se muestra el real del ticket). */
+  let estadoRefrescado = $state<string | null>(null);
+
+  /**
+   * Una sola vez, al abrir la tarea pendiente: el ticket pasa a «En validación». Si falla, la pantalla sigue (la
+   * consultora puede validar igual) y se queda el estado que trajo HubSpot.
+   */
+  function alAbrirTarea(d: Precarga): void {
+    const ticketId = d.hubspot.ticket.id;
+    if (!ticketId) return;
+    marcar(ticketId).then(
+      (r) => {
+        const actual = d.hubspot.ticket.estado;
+        estadoRefrescado = actual && actual.id === r.stage ? actual.etiqueta : (ETAPAS_TICKET[r.stage] ?? null);
+      },
+      () => undefined,
+    );
+  }
+
   cargar().then(
-    (d) => (datos = d),
-    (e: unknown) => (falloLectura = e instanceof Error ? e.message : TEXTOS.errorGenerico),
+    (d) => {
+      datos = d;
+      alAbrirTarea(d);
+    },
+    (e: unknown) => {
+      if (e instanceof SinTarea) entrada = 'sinTarea';
+      else if (e instanceof TareaCompletada) entrada = 'completada';
+      else falloLectura = e instanceof Error ? e.message : TEXTOS.errorGenerico;
+    },
   );
 
   const OPCIONES = [
@@ -89,6 +131,8 @@
     try {
       await enviar(c);
       estado = 'enviado';
+      // El proceso mueve el ticket según el resultado: ESTADO no se queda en «En validación».
+      estadoRefrescado = ETAPAS_TICKET[ETAPA_TRAS_ENVIAR[c.resultado ?? ''] ?? ''] ?? estadoRefrescado;
     } catch (e) {
       estado = 'error';
       fallo = e instanceof Error ? e.message : TEXTOS.errorGenerico;
@@ -97,7 +141,10 @@
 </script>
 
 <main class="tc-pagina" data-formulario="tarea" data-entradas={ENTRADAS.join(',')}>
-  <Encabezado titulo={TEXTOS.titulo} etapa="Validación" hubspot={datos?.hubspot ?? null} caso={datos?.caso ?? null} />
+  {#if entrada}
+    <EstadoDeEntrada motivo={entrada} />
+  {:else}
+  <Encabezado titulo={TEXTOS.titulo} etapa="Validación" hubspot={datos?.hubspot ?? null} caso={datos?.caso ?? null} estado={estadoRefrescado} />
 
   <div class="tc-rejilla">
     <PanelesContexto hubspot={datos?.hubspot ?? null} fallo={falloLectura} />
@@ -105,7 +152,8 @@
     <section class="tc-tarjeta" aria-labelledby="titulo-validacion">
       <h2 id="titulo-validacion">Validación de la solicitud</h2>
       {#if estado === 'enviado'}
-        <div class="tc-aviso tc-aviso--exito" role="status">
+        <AcuseFlotante titulo="Validación enviada" detalle={OPCIONES.find((o) => o.valor === resultado)?.explica} />
+        <div class="tc-aviso tc-aviso--exito">
           <strong>Validación enviada</strong>
           {OPCIONES.find((o) => o.valor === resultado)?.explica}
         </div>
@@ -213,6 +261,7 @@
       {/if}
     </section>
   </div>
+  {/if}
 </main>
 
 <style>

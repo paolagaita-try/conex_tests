@@ -3,7 +3,8 @@
  * preventa-contexto-api-extension) devuelve `{ticket, deal, company, contacts, owner}` leídos de HubSpot.
  * Del proyecto (no generado).
  */
-import { peticion } from '$lib/bonita/cliente';
+import { peticion, tareaHumana } from '$lib/bonita/cliente';
+import { ErrorDeBonita } from '$lib/bonita/tipos';
 import { idCasoDe, leerCaso } from '$lib/bonita/caso';
 import type { ContextoBonita } from '$lib/bonita/tipos';
 
@@ -20,8 +21,21 @@ export interface OwnerHubspot {
   readonly userId?: number | string | null;
 }
 
+/** Estado real del ticket en HubSpot: id y nombre del stage (lo añade `preventa/contexto` desde la 1.6). */
+export interface EstadoTicket {
+  readonly id: string;
+  readonly etiqueta: string;
+}
+
+/** El ticket con lo que `preventa/contexto` resuelve además de sus propiedades (1.6). */
+export interface TicketHubspot extends ObjetoHubspot {
+  readonly estado?: EstadoTicket | null;
+  /** Nombre del comercial creador (`comercial_creador` trae su id de owner); `null` si no se pudo resolver. */
+  readonly comercialCreadorNombre?: string | null;
+}
+
 export interface ContextoPreventa {
-  readonly ticket: ObjetoHubspot;
+  readonly ticket: TicketHubspot;
   readonly deal: ObjetoHubspot | null;
   readonly company: ObjetoHubspot | null;
   readonly contacts: readonly ObjetoHubspot[];
@@ -55,13 +69,61 @@ export function valor(v: unknown): string {
   return String(v);
 }
 
-/** Etiqueta legible de una clave de HubSpot (`hs_ticket_priority` → «Ticket priority»). */
+/** Nombres en español de las propiedades estándar de HubSpot (las propias del portal ya vienen legibles). */
+export const ETIQUETAS_HUBSPOT: Readonly<Record<string, string>> = {
+  createdate: 'Fecha de creación',
+  hs_lastmodifieddate: 'Última modificación',
+  hs_object_id: 'ID del objeto',
+  hubspot_owner_id: 'ID del propietario en HubSpot',
+  hs_ticket_priority: 'Prioridad del ticket',
+  hs_ticket_category: 'Categoría',
+  hs_pipeline: 'Pipeline',
+  hs_pipeline_stage: 'Etapa del ticket',
+  source_type: 'Origen',
+  content: 'Descripción',
+  closed_date: 'Fecha de cierre',
+  closedate: 'Fecha de cierre',
+  dealstage: 'Etapa del negocio',
+  dealtype: 'Tipo de negocio',
+  description: 'Descripción',
+  pipeline: 'Pipeline',
+  hs_priority: 'Prioridad',
+  hs_next_step: 'Siguiente paso',
+  amount: 'Monto',
+  concepto_viabilidad: 'Concepto viabilidad',
+  valoracion_operaciones: 'Valoración de operaciones',
+  url_ppta_preventa: 'URL propuesta',
+  link_repo_preventa: 'Link repositorio preventa',
+};
+
+/** Valores codificados de HubSpot que se leen mejor traducidos. */
+const VALORES_HUBSPOT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  dealtype: { newbusiness: 'Negocio nuevo', existingbusiness: 'Negocio existente' },
+  hs_priority: { urgent: 'Urgente', high: 'Alta', medium: 'Media', low: 'Baja' },
+  hs_ticket_priority: { urgent: 'Urgente', high: 'Alta', medium: 'Media', low: 'Baja' },
+};
+
+/** El valor de una propiedad para mostrarlo: traducido si es un código conocido, fecha local si es ISO. */
+export function valorDe(clave: string, v: unknown): string {
+  if (clave === 'hs_pipeline_stage' && typeof v === 'string' && ETAPAS_TICKET[v]) return ETAPAS_TICKET[v];
+  const traducido = typeof v === 'string' ? VALORES_HUBSPOT[clave]?.[v.toLowerCase()] : undefined;
+  return traducido ?? fecha(v);
+}
+
+/** Texto corto de un enlace (sin protocolo ni `www.`, recortado) para mostrarlo en una rejilla estrecha. */
+export function enlaceCorto(url: string, maximo = 28): string {
+  const sin = url.replace(/^https?:\/\//, '').replace(/^www\./, '');
+  return sin.length > maximo ? `${sin.slice(0, maximo - 3)}...` : sin;
+}
+
+/** Etiqueta legible de una clave de HubSpot (`hs_ticket_priority` → «Prioridad del ticket»; sin traducción, «Mi campo»). */
 export function etiquetaDe(clave: string): string {
+  if (ETIQUETAS_HUBSPOT[clave]) return ETIQUETAS_HUBSPOT[clave];
   const limpia = clave.replace(/^hs_/, '').replace(/_/g, ' ').trim();
   return limpia.charAt(0).toUpperCase() + limpia.slice(1);
 }
 
-export const PRIORIDADES: Readonly<Record<string, string>> = { HIGH: 'Alta', MEDIUM: 'Media', LOW: 'Baja' };
+export const PRIORIDADES: Readonly<Record<string, string>> = { URGENT: 'Urgente', HIGH: 'Alta', MEDIUM: 'Media', LOW: 'Baja' };
 
 /** Nombre completo del owner o del contacto. */
 export function nombreDe(p: { firstName?: string | null; lastName?: string | null } | null): string {
@@ -83,11 +145,124 @@ export interface Precarga {
   readonly hubspot: ContextoPreventa;
 }
 
+/** Dirección de la lista de tareas de la consultora (aplicación de usuario de la plataforma, `userAppBonita`). */
+export const URL_LISTA_DE_TAREAS = '/bonita/apps/userAppBonita/task-list/';
+
+/** La pantalla se abrió sin tarea ni caso (p. ej. por la dirección general de la aplicación). */
+export class SinTarea extends Error {
+  constructor() {
+    super('La pantalla se abrió sin una tarea.');
+    this.name = 'SinTarea';
+  }
+}
+
+/** La tarea ya se envió: la plataforma ya no la tiene activa (404) o la da por completada. */
+export class TareaCompletada extends Error {
+  constructor() {
+    super('Esta tarea ya se completó.');
+    this.name = 'TareaCompletada';
+  }
+}
+
+/** Estados de una tarea humana que ya no admiten envío. */
+const ESTADOS_TERMINADOS = new Set(['completed', 'aborted', 'cancelled', 'skipped']);
+
+/**
+ * Antes de leer nada, comprueba que hay una tarea abierta: sin `id` lanza `SinTarea`; con una tarea que la
+ * plataforma ya no tiene activa (404 de `humanTask`, que es como responde a una tarea archivada) o terminada, lanza
+ * `TareaCompletada`. Devuelve el contexto con el `caseId` ya resuelto, para no volver a pedir la tarea.
+ */
+export async function comprobarEntrada(contexto: ContextoBonita): Promise<ContextoBonita> {
+  if (!contexto.idTarea && !contexto.idCaso) throw new SinTarea();
+  if (!contexto.idTarea) return contexto;
+  let tarea;
+  try {
+    tarea = await tareaHumana(contexto.idTarea);
+  } catch (e) {
+    if (e instanceof ErrorDeBonita && e.estado === 404) throw new TareaCompletada();
+    throw e;
+  }
+  if (ESTADOS_TERMINADOS.has(String(tarea.state).toLowerCase())) throw new TareaCompletada();
+  return { ...contexto, idCaso: contexto.idCaso ?? String(tarea.caseId) };
+}
+
+/**
+ * Nombres de los stages del pipeline de Preventa, solo como respaldo cuando la respuesta trae el id del stage y no su
+ * nombre (`POST enValidacion`). Lo que manda es `ticket.estado.etiqueta`, que viene de HubSpot.
+ */
+export const ETAPAS_TICKET: Readonly<Record<string, string>> = {
+  '1': 'Solicitud recibida',
+  '2': 'En validación',
+  '3': 'Asignado / En diseño',
+  '1425810257': 'En espera información del lead',
+  '1425810258': 'Entregado a ventas',
+  '4': 'Cerrado',
+};
+
+/** El estado que se muestra: el real del ticket en HubSpot y, si no llegó, el respaldo de la pantalla. */
+export function estadoMostrado(hubspot: ContextoPreventa | null | undefined, respaldo: string): string {
+  const etiqueta = hubspot?.ticket.estado?.etiqueta;
+  return etiqueta && etiqueta.trim() !== '' ? etiqueta : respaldo;
+}
+
+/**
+ * El ticket para pintar sus propiedades: `comercial_creador` (un id de owner) se sustituye por el nombre que resolvió
+ * `preventa/contexto`; sin nombre, se queda el id como hasta ahora.
+ */
+export function ticketParaMostrar(ticket: TicketHubspot): ObjetoHubspot {
+  const propiedades: Record<string, string | null> = { ...ticket.properties };
+  const nombre = ticket.comercialCreadorNombre;
+  if (nombre && 'comercial_creador' in propiedades) propiedades.comercial_creador = nombre;
+  // La etapa: el nombre real del stage cuando `preventa/contexto` lo trae para ese mismo id (si no, `valorDe` usa el mapa).
+  const estado = ticket.estado;
+  if (estado?.etiqueta && propiedades.hs_pipeline_stage === estado.id) propiedades.hs_pipeline_stage = estado.etiqueta;
+  return { ...ticket, properties: propiedades };
+}
+
+/** Respuesta de `POST preventa/enValidacion`: el stage en que quedó el ticket y si hubo que moverlo. */
+export interface RespuestaEnValidacion {
+  readonly stage: string;
+  readonly cambiado: boolean;
+}
+
+/**
+ * Al abrir «Validar la solicitud» con la tarea pendiente, el ticket pasa a «En validación» (regla 1.6: ya no pasa al
+ * asignarse). Es una escritura: lleva el token CSRF y se recupera de un token viejo como las demás (`peticion`).
+ */
+export function marcarEnValidacion(ticketId: string): Promise<RespuestaEnValidacion> {
+  return peticion<RespuestaEnValidacion>('/extension/preventa/enValidacion', { metodo: 'POST', cuerpo: { ticketId } });
+}
+
+/** Espera antes del único reintento de una lectura de carga. */
+export const ESPERA_REINTENTO_MS = 1500;
+
+/** Un fallo que suele pasar solo: sin respuesta (tiempo agotado, estado 0) o error del servidor (5xx). */
+function esTransitorio(e: unknown): boolean {
+  return e instanceof ErrorDeBonita && (e.estado === 0 || e.estado >= 500);
+}
+
+/**
+ * Reintenta UNA vez, tras una espera corta, una lectura que falló de forma transitoria. En el arranque en frío de
+ * Bonita la primera lectura de `consultas/caso` agotaba el tiempo mientras las extensiones REST se cargaban (demo
+ * v1.5: «Sin respuesta de la API de Bonita en /extension/consultas/caso»); al reintentar respondía en un segundo.
+ * Un 4xx no se reintenta: no se arregla solo.
+ */
+export async function conReintento<T>(leer: () => Promise<T>, espera = ESPERA_REINTENTO_MS): Promise<T> {
+  try {
+    return await leer();
+  } catch (e) {
+    if (!esTransitorio(e)) throw e;
+    await new Promise((r) => setTimeout(r, espera));
+    return leer();
+  }
+}
+
 /** El objeto `Preventa` del caso y, con su `ticketId`, la precarga de HubSpot. */
-export async function precargar(contexto: ContextoBonita): Promise<Precarga> {
-  const caso = await leerPreventa(contexto);
+export async function precargar(contexto: ContextoBonita, espera = ESPERA_REINTENTO_MS): Promise<Precarga> {
+  const entrada = await comprobarEntrada(contexto);
+  const caso = await conReintento(() => leerPreventa(entrada), espera);
   const ticketId = typeof caso.ticketId === 'string' ? caso.ticketId : String(caso.ticketId ?? '');
-  return { caso, hubspot: await cargarContexto(ticketId) };
+  return { caso, hubspot: await conReintento(() => cargarContexto(ticketId), espera) };
 }
 
 /** Una URL http(s) bien formada. */

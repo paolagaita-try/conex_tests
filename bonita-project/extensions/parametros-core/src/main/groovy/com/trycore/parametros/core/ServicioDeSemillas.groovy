@@ -23,6 +23,13 @@ final class ServicioDeSemillas {
     private final List<Semilla> semillas = []
     private final List<Map> invalidas = []
     private final Set<String> aplicadas = ConcurrentHashMap.newKeySet()
+    /**
+     * Serializa la aplicación. La primera carga de un formulario lanza varias lecturas a la vez (las siete de
+     * `marca_*` en la demo 1.5) y cada una llamaba a {@link #asegurar}: todas aplicaban la misma semilla en paralelo y
+     * chocaban en la base de datos («no se pudo aplicar la semilla…; se reintentará»). Con el cerrojo, una aplica y
+     * las demás esperan y la encuentran aplicada.
+     */
+    private final Object cerrojo = new Object()
 
     ServicioDeSemillas(Conexiones conexiones, Reloj reloj, Map<String, String> ficheros, Intentos intentos) {
         this.conexiones = conexiones
@@ -69,13 +76,23 @@ final class ServicioDeSemillas {
 
     /** Primera invocación tras un despliegue: aplica lo que falte; nunca lanza. */
     void asegurar() {
-        semillas.findAll { !(it.huella in aplicadas) }.each { Semilla s ->
-            try {
-                aplicarUna(s)
-            } catch (Exception e) {
-                LOG.error("no se pudo aplicar la semilla de «{}» versión {}; se reintentará en la siguiente invocación", s.proceso, s.version, e)
+        if (pendientes().isEmpty()) {
+            return // camino rápido: sin cerrojo una vez aplicadas
+        }
+        synchronized (cerrojo) {
+            // se vuelve a mirar dentro: quien esperaba el cerrojo la encuentra ya aplicada y no vuelve a la base de datos
+            pendientes().each { Semilla s ->
+                try {
+                    aplicarUna(s)
+                } catch (Exception e) {
+                    LOG.error("no se pudo aplicar la semilla de «{}» versión {}; se reintentará en la siguiente invocación", s.proceso, s.version, e)
+                }
             }
         }
+    }
+
+    private List<Semilla> pendientes() {
+        semillas.findAll { !(it.huella in aplicadas) }
     }
 
     /** POST parametros/semilla/aplicar: solo superadministración; el resultado por semilla. */
@@ -116,10 +133,12 @@ final class ServicioDeSemillas {
     }
 
     private Resultado aplicarUna(Semilla s) {
-        Resultado r = conexiones.abrir().withCloseable { Connection c -> escritura.aplicarSemilla(c, s) }
-        if (r.aplicado || r.motivo == "YA_APLICADA") {
-            aplicadas << s.huella
+        synchronized (cerrojo) { // también el POST de la superadministración: nunca dos aplicaciones a la vez
+            Resultado r = conexiones.abrir().withCloseable { Connection c -> escritura.aplicarSemilla(c, s) }
+            if (r.aplicado || r.motivo == "YA_APLICADA") {
+                aplicadas << s.huella
+            }
+            r
         }
-        r
     }
 }

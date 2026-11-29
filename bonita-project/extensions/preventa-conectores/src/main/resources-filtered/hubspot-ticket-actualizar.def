@@ -5,6 +5,6 @@
   <input name="urlBase" type="java.lang.String" mandatory="true"/>
   <input name="rutaTickets" type="java.lang.String" mandatory="true"/>
   <input name="ticketId" type="java.lang.String" mandatory="true"/>
-  <input name="stageId" type="java.lang.String" mandatory="true"/>
+  <input name="stageId" type="java.lang.String" mandatory="false"/>
   <input name="ownerId" type="java.lang.String" mandatory="false"/>
 </definition:ConnectorDefinition>

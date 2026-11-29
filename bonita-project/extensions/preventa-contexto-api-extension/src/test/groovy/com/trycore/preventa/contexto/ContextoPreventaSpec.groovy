@@ -20,7 +20,8 @@ class ContextoPreventaSpec extends Specification {
 
         then:
         r.estado == 200
-        r.cuerpo.ticket == [id: "101", properties: [subject: "Preventa ACME", hubspot_owner_id: "501"]]
+        r.cuerpo.ticket == [id: "101", properties: [subject: "Preventa ACME", hubspot_owner_id: "501"], estado: null,
+                           comercialCreadorNombre: null]
         r.cuerpo.deal == [id: "201", properties: [dealname: "ACME BPM", amount: "1000"]]
         r.cuerpo.company == [id: "301", properties: [name: "ACME"]]      // la del Negocio, no la directa del ticket (399)
         r.cuerpo.contacts*.id == ["401", "402"]                            // los del Negocio
@@ -62,7 +63,7 @@ class ContextoPreventaSpec extends Specification {
 
         then:
         r.estado == 200
-        r.cuerpo == [ticket: [id: "103", properties: [subject: "Solo ticket"]], deal: null, company: null, contacts: [], owner: null]
+        r.cuerpo == [ticket: [id: "103", properties: [subject: "Solo ticket"], estado: null, comercialCreadorNombre: null], deal: null, company: null, contacts: [], owner: null]
     }
 
     def "404 si el ticket no existe, sin más llamadas"() {

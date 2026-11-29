@@ -11,7 +11,7 @@
  * sube al enviar con `subirArchivosDe`. Si una subida falla, se lanza: la pantalla no envía y lo dice.
  */
 
-import { obtenerToken } from './cliente';
+import { obtenerToken, olvidarToken } from './cliente';
 import { urlApi } from './config';
 import { codigoHttpDe } from './marcas';
 import { ErrorDeBonita, type ArchivoContrato } from './tipos';
@@ -69,6 +69,19 @@ export async function subirArchivo(archivo: ArchivoContrato): Promise<ArchivoSub
       headers: cabeceras,
       body: datos,
     });
+    // Mismo criterio que `peticion`: un 401 por token viejo se reintenta una vez con un token fresco.
+    if (respuesta.status === 401) {
+      olvidarToken();
+      const fresco = await obtenerToken(true);
+      if (fresco && fresco !== token) {
+        respuesta = await fetch(urlApi(RECURSO_DE_SUBIDA), {
+          method: 'POST',
+          credentials: 'include',
+          headers: { ...cabeceras, 'X-Bonita-API-Token': fresco },
+          body: datos,
+        });
+      }
+    }
   } catch (causa) {
     throw new ErrorDeBonita(`Sin respuesta al subir «${archivo.nombre}»`, 0, causa);
   }

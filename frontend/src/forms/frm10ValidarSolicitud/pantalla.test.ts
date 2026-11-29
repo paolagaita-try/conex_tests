@@ -6,6 +6,7 @@ import { ENTRADAS, type CuerpoDelContrato } from './generado/contrato';
 import { CONCEPTOS_VIABLE, erroresDePantalla } from './validacion';
 import { CASO_EJEMPLO, CONTEXTO_EJEMPLO } from '$lib/preventa/ejemplo';
 import { infraccionesAxe } from '$pruebas/axe';
+import { SinTarea, TareaCompletada } from '$lib/preventa/contexto';
 
 const cargar = vi.fn(async () => ({ caso: CASO_EJEMPLO, hubspot: CONTEXTO_EJEMPLO }));
 const BOTON = { name: 'Enviar validación' };
@@ -19,7 +20,7 @@ async function pintar(enviar = vi.fn(async (_c: unknown) => undefined)) {
 describe('pantalla frm_10_validarSolicitud', () => {
   it('pinta el encabezado y los paneles de solo lectura con la precarga', async () => {
     const { container } = await pintar();
-    expect(screen.getByText('Alta')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Resumen del ticket' })).toHaveTextContent('Alta');
     expect(screen.getByText('laura.preventa')).toBeInTheDocument();
     for (const p of ['ticket', 'negocio', 'empresa', 'contactos', 'comercial']) {
       expect(container.querySelector(`[data-panel="${p}"]`), p).not.toBeNull();
@@ -89,7 +90,13 @@ describe('pantalla frm_10_validarSolicitud', () => {
       notaValidacion: 'Requerimiento claro',
       supuestos: null,
     });
-    expect(await screen.findByText('Validación enviada')).toBeInTheDocument();
+    // El acuse es un aviso flotante visible, anunciado y con el foco (demo v1.5: «después de enviar no sale nada»).
+    const acuse = await screen.findByTestId('acuse-flotante');
+    expect(acuse).toHaveAttribute('role', 'status');
+    expect(acuse).toHaveTextContent('Validación enviada');
+    await waitFor(() => expect(acuse).toHaveFocus());
+    expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/userAppBonita/task-list/');
+    expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
   });
 
   it('«Aprobado con Condiciones» sin condiciones no se envía; con condiciones sí', async () => {
@@ -197,5 +204,177 @@ describe('validación de frm_10_validarSolicitud (espeja las constraints del con
   });
   it('rechaza el antiguo valor «no viable» con espacio (el contrato espera no_viable)', () => {
     expect(erroresDePantalla({ ...base, resultado: 'no viable', conceptoViabilidad: null }).resultado).toBeDefined();
+  });
+});
+
+describe('Frm10ValidarSolicitud: sin tarea que trabajar (demo v1.5)', () => {
+  it('abierta por la dirección general (sin id): guía a la lista de tareas en vez de un error de HubSpot', async () => {
+    const { container } = render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: () => Promise.reject(new SinTarea()) } });
+    expect(
+      await screen.findByRole('heading', { name: 'Abre la tarea desde el correo o desde tu lista de tareas' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('target', '_top');
+    expect(screen.queryByText(/No se pudo cargar la información de HubSpot/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
+    expect(await infraccionesAxe(container)).toEqual([]);
+  });
+
+  it('tarea ya enviada: dice «Esta tarea ya se completó» y no ofrece el formulario', async () => {
+    render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: () => Promise.reject(new TareaCompletada()) } });
+    expect(await screen.findByRole('heading', { name: 'Esta tarea ya se completó' })).toBeInTheDocument();
+    expect(screen.queryByText(/Sin los datos del caso no se puede enviar/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
+  });
+});
+
+describe('Frm10ValidarSolicitud: estado real del ticket y «En validación» al abrir (1.6)', () => {
+  const conEstado = (estado: { id: string; etiqueta: string } | null, comercialCreadorNombre: string | null = null) =>
+    vi.fn(async () => ({
+      caso: CASO_EJEMPLO,
+      hubspot: {
+        ...CONTEXTO_EJEMPLO,
+        ticket: {
+          ...CONTEXTO_EJEMPLO.ticket,
+          properties: { ...CONTEXTO_EJEMPLO.ticket.properties, comercial_creador: '89450376' },
+          estado,
+          comercialCreadorNombre,
+        },
+      },
+    }));
+
+  it('ESTADO muestra el estado real del ticket en HubSpot y «Comercial creador» su nombre', async () => {
+    const marcar = vi.fn(() => new Promise<never>(() => undefined)); // aún sin respuesta
+    render(Frm10ValidarSolicitud, {
+      props: { enviar: vi.fn(), cargar: conEstado({ id: '1', etiqueta: 'Solicitud recibida' }, 'Andrea Comercial'), marcar },
+    });
+    expect(await screen.findByTestId('estado-ticket')).toHaveTextContent('Solicitud recibida');
+    expect(screen.getByText('Andrea Comercial')).toBeInTheDocument();
+    expect(screen.queryByText('89450376')).toBeNull();
+  });
+
+  it('sin estado ni nombre en la respuesta, se queda el respaldo de siempre y el id del comercial', async () => {
+    const marcar = vi.fn(() => new Promise<never>(() => undefined));
+    render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: conEstado(null, null), marcar } });
+    expect(await screen.findByTestId('estado-ticket')).toHaveTextContent(String(CASO_EJEMPLO.estado));
+    expect(screen.getByText('89450376')).toBeInTheDocument();
+  });
+
+  it('al abrir la tarea llama UNA vez a enValidacion con el ticket y refresca el estado con la respuesta', async () => {
+    const marcar = vi.fn(async (_id: string) => ({ stage: '2', cambiado: true }));
+    render(Frm10ValidarSolicitud, {
+      props: { enviar: vi.fn(), cargar: conEstado({ id: '1', etiqueta: 'Solicitud recibida' }), marcar },
+    });
+    await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En validación'));
+    expect(marcar).toHaveBeenCalledTimes(1);
+    expect(marcar).toHaveBeenCalledWith('4821');
+  });
+
+  it('si enValidacion falla (p. ej. 403), la pantalla sigue usable con el estado que trajo HubSpot', async () => {
+    const marcar = vi.fn(async () => {
+      throw new Error('La API de Bonita respondió 403');
+    });
+    render(Frm10ValidarSolicitud, {
+      props: { enviar: vi.fn(), cargar: conEstado({ id: '1', etiqueta: 'Solicitud recibida' }), marcar },
+    });
+    await waitFor(() => expect(marcar).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Solicitud recibida');
+    expect(screen.getByRole('button', { name: 'Enviar validación' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('sin tarea pendiente (ya completada) no llama a enValidacion', async () => {
+    const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
+    render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: () => Promise.reject(new TareaCompletada()), marcar } });
+    await screen.findByRole('heading', { name: 'Esta tarea ya se completó' });
+    expect(marcar).not.toHaveBeenCalled();
+  });
+});
+
+describe('marcarEnValidacion (1.6)', () => {
+  it('es un POST con el ticket y el token CSRF, y se recupera de un token viejo (401 → token fresco)', async () => {
+    const { marcarEnValidacion } = await import('$lib/preventa/contexto');
+    const { olvidarToken } = await import('$lib/bonita/cliente');
+    olvidarToken();
+    Object.defineProperty(document, 'cookie', { get: () => 'X-Bonita-API-Token=viejo', set: () => undefined, configurable: true });
+    const llamadas: { url: string; metodo?: string; token?: string; cuerpo?: string }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const token = (init?.headers as Record<string, string> | undefined)?.['X-Bonita-API-Token'];
+        llamadas.push({ url, metodo: init?.method, token, cuerpo: init?.body as string | undefined });
+        if (url.endsWith('/system/session/unusedId')) return new Response('{}', { status: 200, headers: { 'X-Bonita-API-Token': 'fresco' } });
+        if (token !== 'fresco') return new Response('{}', { status: 401 });
+        return new Response(JSON.stringify({ stage: '2', cambiado: true }), { status: 200 });
+      }),
+    );
+    try {
+      await expect(marcarEnValidacion('4821')).resolves.toEqual({ stage: '2', cambiado: true });
+      const posts = llamadas.filter((l) => l.url.includes('/extension/preventa/enValidacion'));
+      expect(posts.map((l) => [l.metodo, l.token])).toEqual([
+        ['POST', 'viejo'],
+        ['POST', 'fresco'],
+      ]);
+      expect(JSON.parse(posts[0].cuerpo!)).toEqual({ ticketId: '4821' });
+    } finally {
+      vi.unstubAllGlobals();
+      delete (document as unknown as Record<string, unknown>).cookie;
+      olvidarToken();
+    }
+  });
+});
+
+describe('Frm10ValidarSolicitud: ajustes de la prueba en vivo de la 1.6', () => {
+  const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
+
+  async function enviarCon(resultado: 'Viable' | 'Bloqueado' | 'No viable') {
+    const enviar = vi.fn(async (_c: unknown) => undefined);
+    render(Frm10ValidarSolicitud, { props: { enviar, cargar, marcar } });
+    await screen.findByRole('heading', { level: 1, name: /Automatizar la radicación/ });
+    await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En validación'));
+    await fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${resultado}`) }));
+    if (resultado === 'Viable') {
+      await fireEvent.change(await screen.findByRole('combobox', { name: /Concepto de viabilidad/ }), {
+        target: { value: 'Aprobado (Viable)' },
+      });
+    }
+    await fireEvent.input(screen.getByRole('textbox', { name: /Nota de validación/ }), { target: { value: 'ok' } });
+    await fireEvent.click(screen.getByRole('button', BOTON));
+    await waitFor(() => expect(enviar).toHaveBeenCalledOnce());
+  }
+
+  it.each([
+    ['Viable', 'Asignado / En diseño'],
+    ['Bloqueado', 'En espera información del lead'],
+    ['No viable', 'Cerrado'],
+  ] as const)('tras enviar «%s», ESTADO deja «En validación» y muestra «%s»', async (resultado, esperado) => {
+    await enviarCon(resultado);
+    await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent(esperado));
+  });
+
+  it('en Información del caso los valores codificados salen traducidos', async () => {
+    const conCodigos = async () => ({
+      caso: CASO_EJEMPLO,
+      hubspot: {
+        ...CONTEXTO_EJEMPLO,
+        ticket: {
+          ...CONTEXTO_EJEMPLO.ticket,
+          properties: { ...CONTEXTO_EJEMPLO.ticket.properties, hs_pipeline_stage: '1', hs_ticket_priority: 'HIGH' },
+          estado: { id: '1', etiqueta: 'Nueva solicitud' },
+        },
+        deal: { ...CONTEXTO_EJEMPLO.deal!, properties: { ...CONTEXTO_EJEMPLO.deal!.properties, dealtype: 'newbusiness', hs_priority: 'low' } },
+      },
+    });
+    const { container } = render(Frm10ValidarSolicitud, {
+      props: { enviar: vi.fn(), cargar: conCodigos, marcar: vi.fn(() => new Promise<never>(() => undefined)) },
+    });
+    await screen.findByRole('heading', { level: 1, name: /Automatizar la radicación/ });
+    const ticket = container.querySelector('[data-panel="ticket"]')!;
+    expect(ticket).toHaveTextContent(/Etapa del ticket\s*Nueva solicitud/);
+    expect(ticket).toHaveTextContent(/Prioridad del ticket\s*Alta/);
+    expect(ticket).not.toHaveTextContent('HIGH');
+    const negocio = container.querySelector('[data-panel="negocio"]')!;
+    expect(negocio).toHaveTextContent('Negocio nuevo');
+    expect(negocio).toHaveTextContent(/Prioridad\s*Baja/);
+    expect(negocio).not.toHaveTextContent('newbusiness');
   });
 });

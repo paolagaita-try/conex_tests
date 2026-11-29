@@ -21,7 +21,7 @@ total_contratos: 3
 
 ## Contrato de instanciación — `ctr_instanciacion`
 
-### `GestionPreventa` 1.5
+### `GestionPreventa` 1.6
 
 Formulario asociado (capa 3): `frm_instanciacion` (`No form`). Fuente: el middleware instancia el caso por la API REST al recibir el webhook `ticket.creation` de HubSpot.
 
@@ -122,8 +122,9 @@ Los scripts de `5_asignarConsultor` leen solo la process variable `ownerElegido`
 | Tarea de Proceso | Regla del AC | Cubierta por | Tipo |
 |---|---|---|---|
 | `A02` | Un ticket genera un solo caso | unique constraint `Preventa.ticketId` (rechazo del duplicado `[no verificado]` en ejecución) | BDM |
-| `A04`, `A05` | El ticket se asigna a quien tiene menor carga ponderada en «En validación» y «Asignado/En diseño» | `conn_hubspotCarga` (regla completa en `bpmn.md` → Conectores por tarea) | tarea de servicio |
-| `A06` | Al asignar, el ticket queda con propietario y en «En validación» | `conn_hubspotActualizar` en `6_actualizarTicket` | tarea de servicio |
+| `A04`, `A05` | El ticket se asigna a quien tiene menor carga ponderada en «Solicitud recibida», «En validación» y «Asignado/En diseño» (los tres desde la versión 1.6) | `conn_hubspotCarga` (regla completa en `bpmn.md` → Conectores por tarea) | tarea de servicio |
+| `A06` | Al asignar, el ticket queda con propietario y **sigue en «Solicitud recibida»** (versión 1.6, decisión de la usuaria del 2026-11-27) | `conn_hubspotActualizar` en `6_actualizarTicket` (sin `stageId`) | tarea de servicio |
+| decisión de la usuaria, 2026-11-27 | El ticket pasa a «En validación» solo cuando la consultora abre la tarea «Validar la solicitud», y solo desde «Solicitud recibida» | REST API extension `preventaContexto`, `POST preventa/enValidacion` (lo llama `frm10ValidarSolicitud` al cargar) | REST API extension |
 | plan v2 paso 3 | La validación solo concluye viable, bloqueado o no viable, siempre con nota | `resultado_valido`, `notaValidacion_presente` | constraint de contrato |
 | versión 1.4 | Viable admite solo «Aprobado (Viable)» o «Aprobado con Condiciones»; «Aprobado con Condiciones» exige las condiciones (supuestos) | `conceptoViabilidad_viable`, `supuestos_siCondiciones` | constraint de contrato |
 | versión 1.4 | Bloqueado escribe «Requiere más información» y no viable «No Viable (Rechazado)» en el Negocio, sin que la consultora los elija | `conceptoViabilidad_bloqueado`, `conceptoViabilidad_noViable`, `op_10_validarSolicitud.conceptoViabilidad`, `12_pasarAEnEspera` y `13_registrarNoViable` (`conn_hubspotNegocio`) | constraint de contrato, operación y tarea de servicio |

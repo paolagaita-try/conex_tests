@@ -68,6 +68,7 @@ Traza a: ticket del pipeline «Mesa de preventa», actividades `A03`–`A06` y `
 |---|---|---|---|---|
 | `param_hubspotUrlBase` | String | parámetro de proceso | `GestionPreventa` › `param_hubspotUrlBase` | Equipo de operación (configuración del entorno) |
 | `param_hubspotRutaTickets` | String | parámetro de proceso | `GestionPreventa` › `param_hubspotRutaTickets` | Equipo de operación (configuración del entorno) |
+| `param_stageRecibido` | String | parámetro de proceso | `GestionPreventa` › `param_stageRecibido` | Equipo de operación (configuración del entorno) |
 | `param_stageEnValidacion` | String | parámetro de proceso | `GestionPreventa` › `param_stageEnValidacion` | Equipo de operación (configuración del entorno) |
 | `param_stageEnDiseno` | String | parámetro de proceso | `GestionPreventa` › `param_stageEnDiseno` | Equipo de operación (configuración del entorno) |
 | `param_stageEntregado` | String | parámetro de proceso | `GestionPreventa` › `param_stageEntregado` | Equipo de operación (configuración del entorno) |
@@ -93,6 +94,7 @@ Valores por entorno (Local apunta al doble de pruebas `mock.json`; los `stageId`
 |---|---|---|---|
 | `param_hubspotUrlBase` | `http://localhost:8099/hubspot` | `https://api.hubapi.com` | `https://api.hubapi.com` |
 | `param_hubspotRutaTickets` | `/crm/v3/objects/tickets` | `/crm/v3/objects/tickets` | `/crm/v3/objects/tickets` |
+| `param_stageRecibido` | `1` | `1` | `1` |
 | `param_stageEnValidacion` | `2` | `2` | `2` |
 | `param_stageEnDiseno` | `3` | `3` | `3` |
 | `param_stageEntregado` | `1425810258` | `1425810258` | `1425810258` |

@@ -23,31 +23,44 @@ import { codigoHttpDe } from '$lib/bonita/marcas';
 
 let tokenEnMemoria: string | null = null;
 
-/** Lee el token CSRF de la cookie que deja la plataforma. */
-function tokenDeCookie(): string | null {
-  if (typeof document === 'undefined') return null;
-  const coincidencia = document.cookie.match(/(?:^|;\s*)X-Bonita-API-Token=([^;]+)/);
-  return coincidencia ? decodeURIComponent(coincidencia[1]) : null;
+/** Todos los valores de la cookie del token CSRF, en el orden en que los da el navegador. */
+function tokensDeCookie(): string[] {
+  if (typeof document === 'undefined') return [];
+  return [...document.cookie.matchAll(/(?:^|;\s*)X-Bonita-API-Token=([^;]+)/g)].map((m) => decodeURIComponent(m[1]));
 }
 
 /**
- * Obtiene el token CSRF. Prefiere la cookie (es lo que hay en producción) y, si no
- * está, lo pide a la API de sesión, que lo devuelve en una cabecera de respuesta.
+ * El token de la cookie, **solo si no hay duda de cuál es**. Con dos o más cookies del mismo nombre (una vieja de
+ * otra sesión con una ruta más específica, por ejemplo tras reiniciar el servidor), el navegador pone primero la de
+ * ruta más larga, que suele ser la caducada: tomar «la primera» era el 401 de la demo v1.5. Con duda, se pregunta a
+ * la API de sesión.
  */
-export async function obtenerToken(): Promise<string | null> {
-  const deCookie = tokenDeCookie();
-  if (deCookie) {
-    tokenEnMemoria = deCookie;
-    return deCookie;
+function tokenDeCookie(): string | null {
+  const tokens = tokensDeCookie();
+  return tokens.length === 1 ? tokens[0] : null;
+}
+
+/**
+ * Obtiene el token CSRF. Prefiere la cookie (es lo que hay en producción) cuando hay una sola y, si no, lo pide a
+ * la API de sesión, que lo devuelve en una cabecera de respuesta. Con `fresco` ignora la cookie y la memoria: es
+ * lo que se usa tras un 401.
+ */
+export async function obtenerToken(fresco = false): Promise<string | null> {
+  if (!fresco) {
+    const deCookie = tokenDeCookie();
+    if (deCookie) {
+      tokenEnMemoria = deCookie;
+      return deCookie;
+    }
+    if (tokenEnMemoria) return tokenEnMemoria;
   }
-  if (tokenEnMemoria) return tokenEnMemoria;
 
   const respuesta = await fetch(urlApi('/system/session/unusedId'), {
     credentials: 'include',
   });
   if (!respuesta.ok) return null;
-  tokenEnMemoria =
-    respuesta.headers.get('X-Bonita-API-Token') ?? tokenDeCookie() ?? null;
+  // Sin cabecera y con varias cookies, la de la sesión actual es la de ruta más corta: la última.
+  tokenEnMemoria = respuesta.headers.get('X-Bonita-API-Token') ?? tokensDeCookie().at(-1) ?? null;
   return tokenEnMemoria;
 }
 
@@ -120,6 +133,14 @@ export async function peticion<T>(
   let respuesta: Response;
   if (tiempoMaximoMs === undefined) {
     respuesta = await fetch(urlApi(recurso), init);
+    // Un 401 en una escritura suele ser un token viejo (otra sesión): se pide uno fresco y se reintenta UNA vez.
+    if (respuesta.status === 401 && requiereToken) {
+      olvidarToken();
+      const fresco = await obtenerToken(true);
+      if (fresco && fresco !== cabeceras['X-Bonita-API-Token']) {
+        respuesta = await fetch(urlApi(recurso), { ...init, headers: { ...cabeceras, 'X-Bonita-API-Token': fresco } });
+      }
+    }
   } else {
     const controlador = new AbortController();
     const reloj = setTimeout(() => controlador.abort(), tiempoMaximoMs);

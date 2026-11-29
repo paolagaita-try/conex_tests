@@ -144,6 +144,60 @@ describe('emisor · instanciarProceso', () => {
   });
 });
 
+describe('contenedor = layout de la aplicación viva (/bonita/apps/…)', () => {
+  /**
+   * El `layout.js` de la plataforma (layout-bonita, 2026.2-u0) hace `window.location.reload()` con un
+   * «Submit task / success»: la consultora perdía el acuse y veía la tarea terminada como un error (demo v1.5).
+   */
+  function conPadre(pathname: string): () => void {
+    const original = Object.getOwnPropertyDescriptor(window, 'parent');
+    const padre = {
+      location: { pathname },
+      postMessage: (datos: unknown, origen?: unknown) => enviados.push({ datos, origen }),
+    };
+    Object.defineProperty(window, 'parent', { value: padre, configurable: true });
+    return () => {
+      if (original) Object.defineProperty(window, 'parent', original);
+    };
+  }
+
+  it('tras el 204 NO avisa «success» al layout de la aplicación (que recargaría la página)', async () => {
+    dentroDelMarco(true);
+    const restaurar = conPadre('/bonita/apps/hubspotBonita/frm10ValidarSolicitud/');
+    try {
+      vi.stubGlobal('fetch', vi.fn(async () => respuesta(204)));
+      await ejecutarTarea('233', {});
+      expect(enviados).toEqual([]);
+    } finally {
+      restaurar();
+    }
+  });
+
+  it('un rechazo sí se avisa al layout (no recarga con «error»)', async () => {
+    dentroDelMarco(true);
+    const restaurar = conPadre('/bonita/apps/hubspotBonita/frm10ValidarSolicitud/');
+    try {
+      vi.stubGlobal('fetch', vi.fn(async () => respuesta(400, { message: 'x' })));
+      await expect(ejecutarTarea('233', {})).rejects.toBeInstanceOf(ErrorDeBonita);
+      expect(mensajeEnviado()).toMatchObject({ action: 'Submit task', message: 'error' });
+    } finally {
+      restaurar();
+    }
+  });
+
+  it('dentro de la bandeja propia (/bonita/portal/resource/…) sigue avisando el «success»', async () => {
+    dentroDelMarco(true);
+    const restaurar = conPadre('/bonita/portal/resource/app/hubspotBonita/bandeja/content/');
+    try {
+      vi.stubGlobal('fetch', vi.fn(async () => respuesta(204)));
+      await ejecutarTarea('233', {});
+      expect(mensajeEnviado()).toEqual({ action: 'Submit task', message: 'success', taskId: '233' });
+    } finally {
+      restaurar();
+    }
+  });
+});
+
 describe('avisarAlContenedor', () => {
   it('rechaza una forma que no es del protocolo aunque esté en un marco', () => {
     dentroDelMarco(true);

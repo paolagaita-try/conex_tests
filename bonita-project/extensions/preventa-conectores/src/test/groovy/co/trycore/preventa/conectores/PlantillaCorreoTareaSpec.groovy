@@ -50,6 +50,38 @@ class PlantillaCorreoTareaSpec extends Specification {
         !html.contains('Si el botón no abre')
     }
 
+    def "el aviso de «Diseñar la propuesta» dice que la solicitud avanzó y no repite el del primer aviso"() {
+        when:
+        def validar = [nombre: 'Viviana', tarea: 'Validar la solicitud', ticketId: '9', enlace: 'http://x/?id=1']
+        def disenar = [nombre: 'Viviana', tarea: 'Diseñar la propuesta', ticketId: '9', enlace: 'http://x/?id=2']
+        def hValidar = PlantillaCorreoTarea.html(validar)
+        def hDisenar = PlantillaCorreoTarea.html(disenar)
+        def tDisenar = PlantillaCorreoTarea.texto(disenar)
+
+        then: 'el primer aviso conserva el párrafo aprobado y el estado «Solicitud recibida» (1.6: el ticket aún no está en validación)'
+        hValidar.contains(PlantillaCorreoTarea.INTRO_VALIDAR)
+        hValidar.contains('>Estado<') && hValidar.contains('>Solicitud recibida<')
+        !hValidar.contains('>En validación<')
+
+        and: 'el segundo dice que la solicitud fue validada y que el ticket está en diseño'
+        hDisenar.contains('La solicitud fue validada como viable. Ahora te toca diseñar la propuesta: ' +
+                'registra la valoración, la propuesta, el repositorio y los adjuntos.')
+        !hDisenar.contains(PlantillaCorreoTarea.INTRO_VALIDAR)
+        hDisenar.contains('>Asignado / En diseño<')
+
+        and: 'la versión de texto plano dice lo mismo'
+        tDisenar.contains(PlantillaCorreoTarea.INTRO_DISENAR)
+        tDisenar.contains('Estado:    Asignado / En diseño')
+        !tDisenar.contains(PlantillaCorreoTarea.INTRO_VALIDAR)
+    }
+
+    def "una tarea sin texto propio usa el párrafo del primer aviso y el estado sin dato"() {
+        expect:
+        PlantillaCorreoTarea.segunTarea('Otra tarea') ==
+                [introduccion: PlantillaCorreoTarea.INTRO_VALIDAR, estado: PlantillaCorreoTarea.SIN_DATO]
+        PlantillaCorreoTarea.segunTarea(' DISEÑAR LA PROPUESTA ').estado == 'Asignado / En diseño'
+    }
+
     def "SMTP: duplica el punto inicial de línea"() {
         expect:
         ClienteSmtp.conPuntos('a\r\n.b\r\n..c') == 'a\r\n..b\r\n...c\r\n'
