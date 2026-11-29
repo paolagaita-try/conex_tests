@@ -115,8 +115,11 @@ El borrador del proceso completo queda archivado, sin uso, en `insumo-preventa/b
   el ticket queda con propietaria pero **sigue en «Solicitud recibida»** (puede quedarse horas o días); pasa a **«En
   validación»** cuando la consultora abre la tarea desde el correo; a **«Asignado/En diseño»** al enviar la validación
   viable; a **«Entregado a ventas»** al enviar los artefactos. Consecuencia: «Solicitud recibida» entra en la carga del
-  reparto (si no, los tickets asignados y sin abrir no pesarían). **Por confirmar con la usuaria:** la regla anterior
-  decía «solo cuentan los stages 2 y 3».
+  reparto (si no, los tickets asignados y sin abrir no pesarían).
+- **Carga del reparto (decisión aprobada por la usuaria el 2026-11-29):** cuentan para la carga los tickets en los
+  stages 1 «Solicitud recibida» (`param_stageRecibido`), 2 «En validación» y 3 «Asignado/En diseño», ponderados por
+  prioridad; se excluyen el ticket que se está asignando y el bot `88449388`. Sustituye a la regla anterior («solo
+  cuentan los stages 2 y 3»).
 - **Aviso por correo de cada tarea nueva (versión 1.5, aprobado por la usuaria el 2026-11-26):** al crearse `10_validarSolicitud` (también al volver tras «bloqueado») y `20_disenarPropuesta`, la consultora asignada recibe un correo (Gmail / Google Workspace, plantilla aprobada con el logo de Trycore) con la tarea, el ticket, el Negocio, la prioridad y un botón que abre la tarea en Bonita (`conn_correoTarea`, `IGNORE`: si el correo falla, la tarea se asigna igual y queda en el log). Pendiente: la cuenta remitente, su contraseña de aplicación (variable `PREVENTA_SMTP_CONTRASENA` del servidor) y la URL pública de Bonita para el enlace.
   «Aprobado (Viable)» o «Aprobado con Condiciones» (con condiciones obligatorias); bloqueado escribe «Requiere más
   información» y no viable «No Viable (Rechazado)», sin que la consultora los elija.
