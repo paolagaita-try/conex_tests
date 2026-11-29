@@ -312,7 +312,7 @@
     --d-verde: #1e8e4e;
     font-family: 'Poppins', var(--fuente-base, system-ui), sans-serif;
     color: var(--d-texto);
-    background: #f3f4f7;
+    background: var(--tc-fondo, #f7f8fa);
     max-inline-size: 56rem;
     margin-inline: auto;
   }

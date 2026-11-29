@@ -5,22 +5,41 @@
  *
  * `scripts/build-form.js` empaqueta `resources/theme.css` = Bootstrap 3.4.1 (lo que espera el layout de Bonita)
  * + este fichero, las fuentes de Bootstrap y la carpeta `images/` de aquí. El layout pinta el logo desde
- * `../theme/images/logo.png` (variable `logoURL` del layout 11.1.0): `images/logo.png` es el logo Trycore en su
- * versión para fondo oscuro (el azul marino de docs/08-construccion/marca/trycore-logo.png pasado a blanco, el
- * turquesa intacto).
+ * `../theme/images/logo.png` (variable `logoURL` del layout 11.1.0): desde 1.6.1, `images/logo.png` es el logo
+ * Trycore original (marino y turquesa, docs/08-construccion/marca/trycore-logo.png), porque va dentro de una caja
+ * blanca como en el diseño de la usuaria.
  *
- * ALCANCE: solo la cabecera y la barra de menú del layout. Las páginas Svelte enlazan también este tema
- * (`../theme/theme.css`, después de sus estilos), así que aquí NO se tocan `body`, `:root` ni las variables
- * `--color-*` de `$lib/estilos/tokens.css`: la marca de los formularios sigue viniendo de sus propios estilos y de
- * los parámetros `marca_*`.
+ * ALCANCE: solo la cabecera y la barra de menú del layout (y el fondo del área de contenido del layout). Las páginas
+ * Svelte enlazan también este tema (`../theme/theme.css`, después de sus estilos), así que aquí NO se tocan `body`,
+ * `:root` ni las variables `--color-*` de `$lib/estilos/tokens.css`: la marca de los formularios sigue viniendo de sus
+ * propios estilos y de los parámetros `marca_*`.
  *
- * Marca: azul marino #000C4C (fondo de la barra), turquesa #00CCC0 (acento).
+ * DOM medido en layout-bonita 11.1.0 (2026.2-u0, `resources/index.html` y `assets/css/layout.css`):
+ *   .layout-header > … .row-centered > .row  con tres columnas:
+ *     1. `.resized-image img` (el logo),
+ *     2. `.app-title a` (nombre de la aplicación),
+ *     3. `.user-info`: `.user-menu-name button > span[title=<nombre>]` (nombre = firstName + " " + lastName),
+ *        `.image-circle button > i.fa-user-circle[title=<nombre>]` (o `<img>` si el usuario tiene icono propio)
+ *        y `.user-menu button > .glyphicon-th` (selector de aplicaciones).
+ *   Debajo, `.navbar-inverse` (widget de menú): en esta aplicación no hay menús (`<applicationMenus />`), así que en
+ *   escritorio es una franja vacía; en móvil lleva el botón de menú, el nombre y el usuario, y se conserva.
+ *
+ * Marca (diseño de la usuaria, 1.6.1): barra marino #0C1652 compacta (~52 px), línea turquesa #00CCC0 fina,
+ * contenido sobre #F7F8FA.
  */
 
-/* Cabecera del layout: logo, nombre de la aplicación y usuario. */
+/* ── Barra superior compacta ─────────────────────────────────────────────────────────────────────────────── */
+
 .layout-header {
-  background-color: #000c4c;
-  border-bottom: 3px solid #00ccc0;
+  background-color: #0c1652;
+  border-bottom: 2px solid #00ccc0;
+  font-family: 'Poppins', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+}
+
+.layout-header .row-centered > .row {
+  margin-top: 0;
+  min-height: 52px;
+  align-items: center;
 }
 
 .layout-header,
@@ -45,10 +64,154 @@
   color: #00ccc0;
 }
 
-/* Barra de menú (`navbar-inverse` del widget de menú del layout). */
+.layout-header .btn-link:focus-visible,
+.layout-header a:focus-visible {
+  outline: 2px solid #00ccc0;
+  outline-offset: 2px;
+}
+
+/* Logo pequeño dentro de una caja blanca redondeada. */
+.layout-header .resized-image img {
+  height: 22px;
+  padding: 6px 12px;
+  box-sizing: content-box;
+  background: #ffffff;
+  border-radius: 6px;
+}
+
+/*
+ * Nombre junto al logo: «Gestión de Preventa», tras un separador vertical tenue. El layout escribe el displayName de
+ * la aplicación (el nombre del proyecto, «hubspot-bonita», que da también el token /apps/hubspotBonita y no se
+ * cambia). Aquí solo se sustituye a la vista: el texto original queda con tamaño 0 y el nombre visible lo pone
+ * `::after`. `.app-title` es el enlace a la página de inicio en escritorio; `.navbar-brand` el mismo nombre en móvil.
+ * Limitación: un lector de pantalla puede anunciar los dos textos (CSS no puede cambiar el nombre accesible).
+ */
+.layout-header .app-title {
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+  padding-left: 20px;
+  margin-left: 4px;
+}
+
+.layout-header .app-title a,
+.navbar-inverse .navbar-brand {
+  font-size: 0;
+}
+
+.layout-header .app-title a::after,
+.navbar-inverse .navbar-brand::after {
+  content: 'Gestión de Preventa';
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* ── Usuario: nombre en negrita, rol debajo, círculo turquesa con iniciales y cuadrícula ──────────────────── */
+
+.layout-header .user-menu-name button {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/*
+ * El layout muestra «firstName lastName». La organización la genera el arnés con firstName = el usuario de Bonita
+ * («Viviana.velasquez») y lastName = el rol («Consultora»), y el generador no admite otros nombres. El nombre de cada
+ * consultora se pone aquí, a la vista, sobre ese texto exacto (atributo `title`, que el layout rellena con el mismo
+ * nombre). Una consultora nueva necesita su par de reglas en este bloque y en el de iniciales.
+ */
+.layout-header .user-menu-name span[title='Viviana.velasquez Consultora'],
+.layout-header .user-menu-name span[title='Linda.lozano Consultora'] {
+  font-size: 0;
+}
+
+.layout-header .user-menu-name span[title='Viviana.velasquez Consultora']::before {
+  content: 'Viviana Velasquez';
+}
+
+.layout-header .user-menu-name span[title='Linda.lozano Consultora']::before {
+  content: 'Linda Lozano';
+}
+
+.layout-header .user-menu-name span[title='Viviana.velasquez Consultora']::before,
+.layout-header .user-menu-name span[title='Linda.lozano Consultora']::before {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* El rol, en una segunda línea pequeña, para toda persona cuyo apellido generado es el rol «Consultora». */
+.layout-header .user-menu-name span[title$=' Consultora']::after {
+  content: 'Consultora';
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* Círculo turquesa. Sin icono propio el layout pinta `i.fa-user-circle`; se convierte en un círculo de 32 px. */
+.layout-header .image-circle button {
+  padding: 0 4px 0 10px;
+}
+
+.layout-header .image-circle i.fa-user-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #00ccc0;
+  color: #0c1652;
+  font-size: 18px;
+  vertical-align: middle;
+}
+
+/* Iniciales de cada consultora (CSS no puede calcularlas: sale del mismo `title` que el nombre). */
+.layout-header .image-circle i[title='Viviana.velasquez Consultora']::before,
+.layout-header .image-circle i[title='Linda.lozano Consultora']::before {
+  font-family: 'Poppins', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+.layout-header .image-circle i[title='Viviana.velasquez Consultora']::before {
+  content: 'VV';
+}
+
+.layout-header .image-circle i[title='Linda.lozano Consultora']::before {
+  content: 'LL';
+}
+
+/* Con icono propio (avatar en el perfil del usuario), el mismo círculo. */
+.layout-header .image-circle span {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 0;
+}
+
+/* Cuadrícula de aplicaciones: discreta. */
+.layout-header .user-menu button .glyphicon-th {
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+/* ── Barra de menú ───────────────────────────────────────────────────────────────────────────────────────── */
+
 .navbar-inverse {
-  background-color: #000c4c;
-  border-color: #000c4c;
+  background-color: #0c1652;
+  border-color: #0c1652;
+}
+
+/* Sin menús en esta aplicación: en escritorio la franja vacía sobraba (doblaba la altura de la cabecera). */
+@media (min-width: 768px) {
+  .navbar-inverse {
+    display: none;
+  }
 }
 
 .navbar-inverse .navbar-brand,
@@ -93,23 +256,12 @@
 .navbar-inverse .dropdown-menu > li > a:focus,
 .navbar-inverse .dropdown-menu > .active > a {
   color: #ffffff;
-  background-color: #000c4c;
+  background-color: #0c1652;
 }
 
-/*
- * Nombre junto al logo: «Gestión de Preventa». El layout escribe el displayName de la aplicación (el nombre del
- * proyecto, «hubspot-bonita», que da también el token /apps/hubspotBonita y no se cambia). Aquí solo se sustituye a
- * la vista: el texto original queda con tamaño 0 y el nombre visible lo pone `::after`. `.app-title` es el enlace a
- * la página de inicio en escritorio; `.navbar-brand` el mismo nombre en móvil. Limitación: un lector de pantalla
- * puede anunciar los dos textos (CSS no puede cambiar el nombre accesible).
- */
-.layout-header .app-title a,
-.navbar-inverse .navbar-brand {
-  font-size: 0;
-}
+/* ── Área de contenido del layout: fondo casi blanco, como el diseño ─────────────────────────────────────── */
 
-.layout-header .app-title a::after,
-.navbar-inverse .navbar-brand::after {
-  content: 'Gestión de Preventa';
-  font-size: 20px;
+body > .container-fluid,
+.layout-content {
+  background-color: #f7f8fa;
 }

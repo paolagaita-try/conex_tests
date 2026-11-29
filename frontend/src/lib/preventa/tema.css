@@ -8,7 +8,7 @@
   --tc-turquesa: #00ccc0;
   --tc-turquesa-texto: #006b65;
   --tc-turquesa-suave: #e3faf8;
-  --tc-fondo: #f4f6fb;
+  --tc-fondo: #f7f8fa; /* 1.6.1: casi blanco, como el diseño de la usuaria (antes #f4f6fb) */
   --tc-tarjeta: #ffffff;
   --tc-borde: #e2e6f0;
   --tc-texto: #141a33;

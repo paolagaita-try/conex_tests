@@ -19,14 +19,15 @@ flotante con el foco, desde 1.5.1), error del motor, **sin tarea** (abierta sin 
 
 - Azul marino `#000C4C` (encabezado, títulos, botón primario) y turquesa `#00CCC0` (acentos, selección, focus, línea de
   tiempo). El turquesa nunca es texto sobre blanco; para texto se usa `#006B65` (AA).
-- Fondo `#F4F6FB`, tarjetas blancas con sombra suave y radio 14 px, Inter (con caída a la fuente del sistema).
+- Fondo `#F7F8FA` (1.6.1; antes `#F4F6FB`), tarjetas blancas con sombra suave y radio 14 px, Inter (con caída a la fuente del sistema).
 - Logo `frontend/src/lib/preventa/trycore-logo.png` (copia de `docs/08-construccion/marca/`).
 - Dos columnas desde 64 rem; una columna en móvil. Focus visible con anillo marino + halo turquesa.
 - Barra superior de la aplicación (layout de Bonita `custompage_layoutBonita`): tema propio `custompage_temaTrycore`,
   declarado en `docs/07-bonita/matriz-formularios.md` › Aplicación › «Layout / tema» y generado por el arnés
   (`theme` del descriptor y entrada `tipo: tema` del manifiesto). Fuente: `frontend/src/forms/temaTrycore/tema.css`
-  (solo cabecera y menú del layout; no toca `body` ni las variables de los formularios) y `images/logo.png` (el logo
-  con el marino pasado a blanco para el fondo `#000C4C`; el layout lo lee de `../theme/images/logo.png`).
+  (solo cabecera y menú del layout; no toca `body` ni las variables de los formularios) y `images/logo.png` (desde
+  1.6.1 el logo Trycore original, que va en una caja blanca; el layout lo lee de `../theme/images/logo.png`).
+  Cómo queda desde 1.6.1: ver «Barra superior del portal (1.6.1)» más abajo.
 
 ## Componentes (`frontend/src/lib/preventa/`)
 
@@ -87,7 +88,7 @@ Diseño de la usuaria (capturas fuera del repositorio). Solo cambia la presentac
 contrato y sus entradas son los mismos.
 
 - **Tipografía y color**: Poppins (con caída a Inter y la del sistema), marino `#0C1652`, turquesa `#00CCC0` (para
-  texto sobre blanco, `#00756E`, AA), fondo gris claro `#F3F4F7`, tarjetas blancas de radio 6 px. Variables `--d-*`
+  texto sobre blanco, `#00756E`, AA), fondo casi blanco `#F7F8FA` (el `--tc-fondo` común desde 1.6.1), tarjetas blancas de radio 6 px. Variables `--d-*`
   locales a la pantalla: `frm10` y el resto no cambian.
 - **Cabecera**: migas «Preventa / Diseñar la propuesta», asunto del ticket como título y la etapa «Diseño de la
   propuesta»; cuatro tarjetas: ticket (`#id`), prioridad con punto de color (urgente y alta en rojo, media en ámbar,
@@ -101,10 +102,7 @@ contrato y sus entradas son los mismos.
   icono, la nota «· Opcional» (`NotaRica` admite ahora `placeholder` y `opcional`), los adjuntos (zona punteada,
   «elija archivos» y arrastrar-y-soltar) y el pie gris con «Enviar propuesta».
 - Una columna por debajo de 52 rem; las tarjetas de resumen pasan a 2 y luego a 1.
-- **Propuesta, sin hacer**: el círculo con las iniciales de la usuaria en la barra superior (VV para
-  `viviana.velasquez`, LL para `linda.lozano`, sacadas del `userName` y no de `firstName`+`lastName`, que daría «VC»).
-  La barra es del layout de la plataforma y el tema `custompage_temaTrycore` es solo CSS: no puede calcular iniciales.
-  Hace falta un layout propio o un script en el tema; queda para decidir.
+- Las iniciales de la barra superior se resolvieron en 1.6.1 (ver «Barra superior del portal (1.6.1)»).
 
 ## Estado real del ticket y «En validación» al abrir (frontend 1.6)
 
@@ -136,6 +134,34 @@ Contrato con el backend (rama `feature/v1.6-estados`, encima de esta; implementa
 - **Valores traducidos en «Información del caso»** (también en `PanelesContexto` de frm10): «Etapa del ticket» con el
   nombre del stage (`ticket.estado.etiqueta` si es el mismo id; si no, `ETAPAS_TICKET`), prioridades (HIGH → Alta,
   low → Baja) y tipo de negocio (newbusiness → Negocio nuevo).
+
+## Barra superior del portal (1.6.1)
+
+Diseño de la usuaria (captura fuera del repositorio). Todo en el tema `custompage_temaTrycore` (CSS), medido contra el
+DOM del layout-bonita 11.1.0 de 2026.2 (`resources/index.html`, `assets/css/layout.css`):
+
+- **Barra compacta** (~52 px) marino `#0C1652` con línea turquesa de 2 px. Antes medía ~128 px porque debajo de la
+  cabecera iba la barra de menú del layout, vacía en esta aplicación (`<applicationMenus />`): se oculta en escritorio
+  (≥ 768 px) y se conserva en móvil, donde lleva el botón de menú, el nombre y el usuario.
+- **Logo** original en una caja blanca redondeada (22 px de alto), separador vertical tenue y «Gestión de Preventa»
+  en blanco.
+- **Usuario**: el layout escribe `firstName + " " + lastName`; la organización generada da «Viviana.velasquez
+  Consultora» porque el generador del arnés pone `firstName` = usuario de Bonita y `lastName` = rol, y no admite otros
+  nombres (`tools/arnes/generadores/escribir/organizacion.py`, no se edita). El tema sustituye ese texto exacto (atributo
+  `title`, que el layout rellena con el nombre) por «Viviana Velasquez» / «Linda Lozano» en negrita y añade «Consultora»
+  como segunda línea (para todo `title` que acaba en « Consultora»).
+- **Iniciales**: el icono genérico (`i.fa-user-circle`) pasa a círculo turquesa de 32 px y, por el mismo `title`,
+  muestra «VV» o «LL». Una consultora nueva necesita su par de reglas (nombre e iniciales) en el tema; para cualquier
+  otra persona se queda el icono, dentro del mismo círculo.
+- **Avatar PNG en el perfil (evaluado, no viable desde el proyecto)**: el layout sí muestra la imagen del usuario si
+  `loggedUser.icon` no es el icono por defecto (`userIconHtmlContent` del layout 11.1.0), y el XSD de la organización
+  acepta `iconName`/`iconPath`, pero el importador de 2026.2 (`UserImporter` de `bonita-server-11.1.0`) no los lee: solo
+  la API de identidad (`IdentityAPI.updateUser` con `setIcon`) asigna iconos. Sería un paso de puesta en marcha por API
+  tras cada despliegue, fuera de la organización generada; con las iniciales en CSS no hace falta. `[no verificado]` en la
+  documentación de Bonita (sin el MCP `bonita-doc-index`); comprobado en las clases del bundle.
+- **Pendiente para el arnés** (otro equipo): que `bdm.md` › Organización admita nombre y apellido reales por usuario;
+  con eso sobra la sustitución del nombre en el tema.
+- **Fondo** del contenido casi blanco `#F7F8FA`: área de contenido del layout, `--tc-fondo` (frm10 y las demás) y frm20.
 
 ## Excepción: permiso `extension/preventa/contexto` (opción B, temporal)
 

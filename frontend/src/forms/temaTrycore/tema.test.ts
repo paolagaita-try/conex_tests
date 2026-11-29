@@ -1,0 +1,107 @@
+/**
+ * Barra superior del portal (tema `custompage_temaTrycore`, 1.6.1) contra el diseño de la usuaria.
+ *
+ * jsdom no aplica media queries ni pinta pseudo-elementos, así que se mide en dos partes:
+ *  1. que las reglas están (altura compacta, línea fina, logo en caja blanca, nombre e iniciales de cada consultora,
+ *     rol en segunda línea, franja de menú vacía oculta en escritorio, fondo casi blanco) y que el tema no toca
+ *     `body` ni `:root` (lo enlazan también las páginas Svelte);
+ *  2. que sus selectores encuentran los nodos en el DOM del layout-bonita 11.1.0 (2026.2-u0), reproducido aquí con la
+ *     forma medida en su `index.html` (`userName` = firstName + " " + lastName, que la organización generada da como
+ *     «Viviana.velasquez Consultora»).
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const CSS = readFileSync(resolve(process.cwd(), 'src/forms/temaTrycore/tema.css'), 'utf8');
+const TOKENS = readFileSync(resolve(process.cwd(), 'src/lib/preventa/tema.css'), 'utf8');
+
+/** Las declaraciones de todos los bloques cuyo selector incluye `selector` (sin comentarios). */
+function bloque(selector: string): string {
+  const limpio = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  const re = /([^{}]+)\{([^{}]*)\}/g;
+  const encontrados: string[] = [];
+  for (let m = re.exec(limpio); m; m = re.exec(limpio)) {
+    if (m[1].split(',').some((s) => s.trim() === selector)) encontrados.push(m[2]);
+  }
+  if (encontrados.length === 0) throw new Error(`no hay regla para ${selector}`);
+  return encontrados.join('\n');
+}
+
+/** El DOM de la cabecera del layout 11.1.0 para un usuario sin icono propio. */
+function cabeceraDelLayout(nombre: string): HTMLElement {
+  const raiz = document.createElement('div');
+  raiz.innerHTML = `
+    <div class="layout-header"><div class="row-centered"><div class="row">
+      <div><div class="resized-image"><img src="../theme/images/logo.png"></div></div>
+      <div><div class="remove-padding-and-margin app-title"><a href="../frm10ValidarSolicitud/">hubspot-bonita</a></div></div>
+      <div><div class="user-info"><div class="row">
+        <div><div class="remove-padding-and-margin user-menu user-menu-name"><button class="btn btn-link"><span title="${nombre}">${nombre}</span></button></div></div>
+        <div><div class="remove-padding-and-margin user-menu image-circle"><button class="btn btn-link"><i title="${nombre}" class="fa fa-user-circle"></i></button></div></div>
+        <div><div class="remove-padding-and-margin user-menu"><button class="btn btn-link"><span class="glyphicon glyphicon-th"></span></button></div></div>
+      </div></div></div>
+    </div></div></div>
+    <div class="navbar navbar-inverse"><a class="navbar-brand visible-xs">hubspot-bonita</a></div>`;
+  return raiz;
+}
+
+describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
+  it('barra marino compacta (~52 px) con línea turquesa fina', () => {
+    expect(bloque('.layout-header')).toMatch(/background-color:\s*#0c1652/);
+    expect(bloque('.layout-header')).toMatch(/border-bottom:\s*2px solid #00ccc0/);
+    expect(bloque('.layout-header .row-centered > .row')).toMatch(/min-height:\s*52px/);
+    expect(bloque('.layout-header .row-centered > .row')).toMatch(/margin-top:\s*0/);
+  });
+
+  it('la franja de menú vacía se oculta en escritorio y se conserva en móvil', () => {
+    expect(CSS).toMatch(/@media \(min-width: 768px\)\s*\{\s*\.navbar-inverse\s*\{\s*display:\s*none;/);
+  });
+
+  it('logo pequeño en una caja blanca redondeada, separador tenue y «Gestión de Preventa»', () => {
+    const logo = bloque('.layout-header .resized-image img');
+    expect(logo).toMatch(/height:\s*22px/);
+    expect(logo).toMatch(/background:\s*#ffffff/);
+    expect(logo).toMatch(/border-radius:\s*6px/);
+    expect(bloque('.layout-header .app-title')).toMatch(/border-left:\s*1px solid rgba\(255, 255, 255, 0\.22\)/);
+    expect(bloque('.layout-header .app-title a::after')).toMatch(/content:\s*'Gestión de Preventa'/);
+  });
+
+  it('nombre legible, rol en segunda línea e iniciales en el círculo turquesa de cada consultora', () => {
+    expect(bloque(".layout-header .user-menu-name span[title='Viviana.velasquez Consultora']::before")).toMatch(
+      /content:\s*'Viviana Velasquez'/,
+    );
+    expect(bloque(".layout-header .user-menu-name span[title='Linda.lozano Consultora']::before")).toMatch(
+      /content:\s*'Linda Lozano'/,
+    );
+    expect(bloque(".layout-header .user-menu-name span[title$=' Consultora']::after")).toMatch(/content:\s*'Consultora'/);
+    expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/background:\s*#00ccc0/);
+    expect(bloque(".layout-header .image-circle i[title='Viviana.velasquez Consultora']::before")).toMatch(/content:\s*'VV'/);
+    expect(bloque(".layout-header .image-circle i[title='Linda.lozano Consultora']::before")).toMatch(/content:\s*'LL'/);
+  });
+
+  it('los selectores encuentran los nodos del layout 11.1.0 para cada consultora, y no los de otra persona', () => {
+    for (const nombre of ['Viviana.velasquez Consultora', 'Linda.lozano Consultora']) {
+      const dom = cabeceraDelLayout(nombre);
+      const corto = nombre.startsWith('Viviana') ? 'Viviana.velasquez Consultora' : 'Linda.lozano Consultora';
+      expect(dom.querySelector(`.layout-header .user-menu-name span[title='${corto}']`)).not.toBeNull();
+      expect(dom.querySelector(`.layout-header .image-circle i[title='${corto}']`)).not.toBeNull();
+      expect(dom.querySelector(".layout-header .user-menu-name span[title$=' Consultora']")).not.toBeNull();
+      expect(dom.querySelector('.layout-header .resized-image img')).not.toBeNull();
+      expect(dom.querySelector('.layout-header .app-title a')).not.toBeNull();
+      expect(dom.querySelector('.layout-header .user-menu button .glyphicon-th')).not.toBeNull();
+    }
+    const otro = cabeceraDelLayout('Walter.bates');
+    expect(otro.querySelector(".layout-header .user-menu-name span[title$=' Consultora']")).toBeNull();
+    expect(otro.querySelector(".layout-header .image-circle i[title='Viviana.velasquez Consultora']")).toBeNull();
+  });
+
+  it('el fondo del contenido es casi blanco (#F7F8FA) en el layout y en los formularios', () => {
+    expect(bloque('.layout-content')).toMatch(/background-color:\s*#f7f8fa/);
+    expect(TOKENS).toMatch(/--tc-fondo:\s*#f7f8fa;/);
+  });
+
+  it('el tema no toca body ni :root (las páginas Svelte también lo enlazan)', () => {
+    const limpio = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(limpio).not.toMatch(/(^|[},]\s*)(body|:root)\s*[{,]/m);
+  });
+});
