@@ -5,6 +5,27 @@ import PortalTareas from './PortalTareas.svelte';
 
 // El portal tiene su propio diseño (menú lateral vino, cabecera blanca): no carga los tokens ni la marca de los
 // formularios. Tampoco `enMarco`: es la página de inicio de la aplicación, no una pantalla embebida en una bandeja.
+// Sin la barra de Bonita: el portal trae su propia cabecera. La regla equivalente vive en el tema, pero el tema se
+// cachea hasta 10 h en el navegador; por eso el propio portal, que comparte origen con el layout, oculta la barra
+// del documento padre mientras está abierto y la devuelve al salir (los formularios abiertos solos la conservan).
+const ID_ESTILO = 'portal-tareas-sin-barra';
+function documentoDelLayout(): Document | null {
+  try {
+    const padre = window.parent;
+    return padre && padre !== window ? padre.document : null;
+  } catch {
+    return null; // otro origen: no se toca
+  }
+}
+const layout = documentoDelLayout();
+if (layout && !layout.getElementById(ID_ESTILO)) {
+  const estilo = layout.createElement('style');
+  estilo.id = ID_ESTILO;
+  estilo.textContent = '.layout-header,.navbar-inverse{display:none!important}';
+  layout.head.appendChild(estilo);
+}
+window.addEventListener('pagehide', () => layout?.getElementById(ID_ESTILO)?.remove());
+
 const destino = document.getElementById('app');
 if (!destino) throw new Error('No existe el contenedor #app');
 
