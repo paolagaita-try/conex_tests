@@ -1,11 +1,15 @@
 /* Inicio de sesión de Gestión de Preventa: vistas login / forgot / sent del diseño «Bonita Login».
    El login es el POST nativo del formulario a loginservice (contrato de Bonita); la recuperación de contraseña
-   llama al middleware: POST {MW}/password/olvido con {"usuario": "..."} y espera 202. */
+   llama al middleware: POST {MW}/password/olvido con {"usuario": "<correo>"} y espera 202. La vista forgot pide
+   solo el correo (decisión de la usuaria, 2026-11-30), aunque el middleware también acepte el usuario. */
 (function () {
   'use strict';
 
   var MSG_VACIO = 'Ingresa tu usuario y contraseña.';
-  var MSG_MAIL_VACIO = 'Escribe tu usuario o correo.';
+  var MSG_MAIL_VACIO = 'Escribe tu correo.';
+  var MSG_MAIL_INVALIDO = 'Escribe un correo válido.';
+  // Formato mínimo: algo@algo.algo, sin espacios.
+  var FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var MSG_ENVIO_FALLO = 'No se pudo enviar el enlace. Inténtalo de nuevo en unos minutos.';
   var TIEMPO_MAXIMO_MS = 15000;
 
@@ -110,9 +114,11 @@
     });
 
     document.getElementById('lp-ir-olvido').addEventListener('click', function () {
-      mail.value = usuario.value;
+      // Solo se copia lo escrito en «Usuario» si ya es un correo.
+      mail.value = FORMATO_CORREO.test(usuario.value.trim()) ? usuario.value.trim() : '';
       mailError.hidden = true;
       mail.classList.remove('lp-invalido');
+      mail.removeAttribute('aria-invalid');
       alerta(error, '');
       alerta(errorOlvido, '');
       mostrarVista('forgot');
@@ -152,6 +158,7 @@
     mail.addEventListener('input', function () {
       mailError.hidden = true;
       mail.classList.remove('lp-invalido');
+      mail.removeAttribute('aria-invalid');
       alerta(errorOlvido, '');
     });
 
@@ -159,10 +166,12 @@
       e.preventDefault();
       if (botonEnviar.disabled) return;
       var valor = mail.value.trim();
-      if (!valor) {
-        mailError.textContent = MSG_MAIL_VACIO;
+      if (!valor || !FORMATO_CORREO.test(valor)) {
+        mailError.textContent = valor ? MSG_MAIL_INVALIDO : MSG_MAIL_VACIO;
         mailError.hidden = false;
         mail.classList.add('lp-invalido');
+        mail.setAttribute('aria-invalid', 'true');
+        mail.focus();
         return;
       }
       alerta(errorOlvido, '');

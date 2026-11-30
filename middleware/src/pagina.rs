@@ -1,6 +1,6 @@
 //! Página «Crea una nueva contraseña» (`GET /password/restablecer`). Autocontenida: CSS y JS en línea, logo como
-//! data URI, sin CDNs ni fuentes externas. Copia la tarjeta del login de Bonita (fondo #F6F3F4 con círculos,
-//! tarjeta blanca de 400px, Poppins/Karla, botón #5E1832).
+//! data URI, sin CDNs ni fuentes externas. Copia la tarjeta del login de Bonita (diseño «Bonita Login»: fondo #F6F3F4
+//! con formas que flotan despacio, tarjeta blanca de 410px y esquinas de 22px, campos con icono y botón en degradado).
 //!
 //! El servidor solo decide la vista inicial (formulario o enlace inválido) y no interpola el token: el script lo
 //! lee de la URL y la limpia con `history.replaceState`.
@@ -53,11 +53,29 @@ const PLANTILLA: &str = r##"<!doctype html>
   a{color:#7A1F42;text-decoration:none}
   a:hover{color:#5E1832;text-decoration:underline}
   .fondo{min-height:100vh;position:relative;overflow:hidden;background:#F6F3F4;display:flex;align-items:center;justify-content:center;padding:32px 20px}
-  .circulo{position:absolute;left:50%;top:50%;border-radius:999px;pointer-events:none}
-  .c1{width:900px;height:900px;margin:-450px 0 0 -450px;border:1px solid #E8D5DC}
-  .c2{width:660px;height:660px;margin:-330px 0 0 -330px;border:1px dashed #E2C7D1}
-  .c3{width:8px;height:8px;margin:180px 0 0 400px;background:#C98AA2}
-  .tarjeta{position:relative;width:100%;max-width:400px;background:#fff;border:1px solid #EADDE2;border-radius:6px;box-shadow:0 12px 40px rgba(60,15,30,.12);padding:36px 36px 28px;display:flex;flex-direction:column;gap:18px}
+  .formas{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+  .forma{position:absolute;will-change:transform}
+  .forma svg{display:block}
+  .f1{left:-170px;top:-150px;width:430px;height:430px;border-radius:999px;border:1.5px solid #E8D5DC;animation:drift1 9s ease-in-out infinite}
+  .f2{right:-150px;bottom:-170px;width:430px;height:430px;border-radius:999px;background:#F2E3EA;animation:drift2 11s ease-in-out infinite}
+  .f3{right:-110px;top:28%;width:300px;height:300px;border-radius:999px;border:1.5px solid #EBD9E0;animation:flotar 10s ease-in-out infinite}
+  .f4{left:5%;top:44%;width:200px;height:200px;border-radius:999px;border:1.5px dashed #E4CAD4;animation:drift3 8.5s ease-in-out infinite}
+  .f5{right:12%;top:13%;width:130px;height:130px;border-radius:30px;background:#F7EBEF;animation:cuadrado1 7.5s ease-in-out infinite}
+  .f6{left:11%;bottom:12%;width:104px;height:104px;border-radius:24px;border:1.5px solid #E6D0D8;animation:cuadrado2 9.5s ease-in-out infinite}
+  .f7{right:17%;bottom:15%;width:120px;height:120px;animation:triangulo 8s ease-in-out infinite}
+  .f8{left:29%;top:16%;width:12px;height:12px;border-radius:999px;background:#D79AB1;animation:flotar 5.5s ease-in-out infinite}
+  .f9{right:33%;bottom:21%;width:9px;height:9px;border-radius:999px;background:#C98AA2;animation:drift1 6.5s ease-in-out infinite}
+  .f10{left:19%;bottom:29%;width:14px;height:14px;border-radius:5px;background:#EAD1DB;animation:cuadrado1 7s ease-in-out infinite}
+  @keyframes drift1{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(52px,-60px) rotate(20deg)}}
+  @keyframes drift2{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(-58px,48px) rotate(-18deg)}}
+  @keyframes drift3{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(44px,52px) rotate(16deg)}}
+  @keyframes cuadrado1{0%,100%{transform:translate(0,0) rotate(16deg)}50%{transform:translate(-40px,42px) rotate(42deg)}}
+  @keyframes cuadrado2{0%,100%{transform:translate(0,0) rotate(-12deg)}50%{transform:translate(46px,-32px) rotate(-38deg)}}
+  @keyframes triangulo{0%,100%{transform:translate(0,0) rotate(-8deg)}50%{transform:translate(-42px,-46px) rotate(18deg)}}
+  @keyframes flotar{0%,100%{transform:translateY(0)}50%{transform:translateY(-58px)}}
+  @media (prefers-reduced-motion:reduce){.forma{animation:none!important}.boton{transition:none}}
+  @media (max-width:480px){.fondo{padding:32px 16px}}
+  .tarjeta{position:relative;z-index:1;width:100%;max-width:410px;background:#fff;border:1px solid rgba(255,255,255,.8);border-radius:22px;box-shadow:0 2px 6px rgba(60,15,30,.05),0 30px 70px rgba(60,15,30,.16);padding:40px 38px 32px;display:flex;flex-direction:column;gap:20px}
   .logo{height:40px;align-self:center;display:block}
   .vista{display:flex;flex-direction:column;gap:18px;margin:0}
   .vista[hidden]{display:none}
@@ -69,8 +87,9 @@ const PLANTILLA: &str = r##"<!doctype html>
   .campo{display:flex;flex-direction:column;gap:6px}
   label{font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:12.5px;font-weight:600;color:#3F0F21}
   .caja{position:relative;display:flex;align-items:center}
-  input{width:100%;height:44px;padding:0 46px 0 14px;font-family:Karla,'Segoe UI',Arial,sans-serif;font-size:15px;color:#3F0F21;border:1px solid #DCCCD2;border-radius:4px;outline:none}
-  input:focus{border-color:#7A1F42;box-shadow:0 0 0 3px rgba(122,31,66,.14)}
+  .icono-campo{position:absolute;left:15px;color:#B094A0;pointer-events:none}
+  input{width:100%;height:50px;padding:0 48px 0 44px;font-family:Karla,'Segoe UI',Arial,sans-serif;font-size:15px;color:#3F0F21;background:#F8F3F5;border:1px solid #DCCCD2;border-radius:12px;outline:none;transition:background .15s,border-color .15s,box-shadow .15s}
+  input:focus{background:#fff;border-color:#7A1F42;box-shadow:0 0 0 4px rgba(122,31,66,.12)}
   input.mal{border-color:#DC2626}
   .ojo{position:absolute;right:5px;width:34px;height:34px;border:0;border-radius:4px;background:transparent;color:#7A6B71;cursor:pointer;display:flex;align-items:center;justify-content:center}
   .ojo:hover{background:#F7EBEF;color:#5E1832}
@@ -78,8 +97,8 @@ const PLANTILLA: &str = r##"<!doctype html>
   .ojo.visible .abierto{display:none}
   .ojo.visible .cerrado{display:block}
   .ayuda{font-size:12.5px;color:#7A6B71}
-  .boton{display:flex;align-items:center;justify-content:center;width:100%;height:46px;border:0;border-radius:6px;background:#5E1832;color:#fff;font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
-  .boton:hover{background:#4A1228;color:#fff;text-decoration:none}
+  .boton{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#7A1F42 0%,#5E1832 100%);color:#fff;font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:14.5px;font-weight:600;cursor:pointer;text-decoration:none;box-shadow:0 10px 24px rgba(94,24,50,.28);transition:transform .15s cubic-bezier(.4,0,.2,1),box-shadow .15s}
+  .boton:hover:not([disabled]){color:#fff;text-decoration:none;transform:translateY(-1px);box-shadow:0 14px 30px rgba(94,24,50,.38)}
   .boton[disabled]{opacity:.75;cursor:default}
   .volver{align-self:center;display:inline-flex;align-items:center;gap:6px;padding:4px 6px;color:#7A1F42;font-size:13.5px;font-weight:500}
   .icono{width:56px;height:56px;border-radius:999px;background:#F7EBEF;color:#7A1F42;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px #FBF4F6;align-self:center}
@@ -88,7 +107,12 @@ const PLANTILLA: &str = r##"<!doctype html>
 </head>
 <body>
 <div class="fondo">
-  <div class="circulo c1"></div><div class="circulo c2"></div><div class="circulo c3"></div>
+  <div class="formas" aria-hidden="true">
+    <div class="forma f1"></div><div class="forma f2"></div><div class="forma f3"></div><div class="forma f4"></div>
+    <div class="forma f5"></div><div class="forma f6"></div>
+    <div class="forma f7"><svg width="120" height="120" viewBox="0 0 120 120" fill="none"><path d="M60 12 L108 104 L12 104 Z" stroke="#E6CAD5" stroke-width="2" stroke-linejoin="round"></path></svg></div>
+    <div class="forma f8"></div><div class="forma f9"></div><div class="forma f10"></div>
+  </div>
   <main class="tarjeta">
     <img class="logo" src="{{logo}}" alt="Ofelia">
 
@@ -103,6 +127,7 @@ const PLANTILLA: &str = r##"<!doctype html>
       <div class="campo">
         <label for="pwd">Nueva contraseña</label>
         <div class="caja">
+          <svg class="icono-campo" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
           <input id="pwd" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required>
           <button type="button" class="ojo" data-para="pwd" title="Mostrar contraseña" aria-label="Mostrar contraseña">
             <svg class="abierto" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -113,6 +138,7 @@ const PLANTILLA: &str = r##"<!doctype html>
       <div class="campo">
         <label for="pwd2">Confirmar contraseña</label>
         <div class="caja">
+          <svg class="icono-campo" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
           <input id="pwd2" type="password" autocomplete="new-password" placeholder="••••••••" required>
           <button type="button" class="ojo" data-para="pwd2" title="Mostrar contraseña" aria-label="Mostrar contraseña">
             <svg class="abierto" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -230,5 +256,8 @@ mod tests {
         assert!(!h.contains("https://fonts"));
         assert!(!h.contains("<script src"));
         assert!(!h.contains("{{"));
+        // diseño «Bonita Login»: formas que flotan, quietas si la persona pide menos movimiento
+        assert_eq!(h.matches("class=\"forma f").count(), 10);
+        assert!(h.contains("prefers-reduced-motion:reduce"));
     }
 }

@@ -1,8 +1,11 @@
 # Inicio de sesión (diseño «Bonita Login»)
 
-La página de inicio de sesión de Bonita (`server/webapps/bonita/login.jsp`) se sustituye por la del diseño de Trycore:
-tarjeta blanca sobre fondo con círculos, logo Ofelia, Poppins y Karla, ojo para mostrar la contraseña y tres vistas:
-`login`, `forgot` («¿Olvidaste tu contraseña?») y `sent` («Revisa tu correo»).
+La página de inicio de sesión de Bonita (`server/webapps/bonita/login.jsp`) se sustituye por la del diseño de Trycore
+(«Bonita Login», segunda versión del 2026-11-30): tarjeta blanca de esquinas redondeadas (22 px) sobre un fondo con
+formas (círculos, cuadrados, un triángulo y puntos) que flotan despacio, logo Ofelia, Poppins y Karla, campos con icono
+(usuario y candado), ojo para mostrar la contraseña, botón en degradado y tres vistas: `login`, `forgot` («¿Olvidaste
+tu contraseña?») y `sent` («Revisa tu correo»). Cada forma completa su vaivén en 5,5 a 11 s; con «reducir movimiento»
+activado en el sistema (`prefers-reduced-motion: reduce`) se quedan quietas.
 
 ## Ficheros
 
@@ -31,8 +34,11 @@ protege: se sirve sin sesión (comprobado con `curl` sin cookie: css, js, logo y
 
 ## Recuperación de contraseña (middleware)
 
-La vista `forgot` llama a `POST {MW}/password/olvido` con `Content-Type: application/json` y cuerpo
-`{"usuario": "<lo escrito>"}`. Una respuesta 2xx (el contrato es 202) lleva a `sent`; «¿No llegó? Reenviar enlace»
+La vista `forgot` pide **solo el correo** (decisión de la usuaria del 2026-11-30; el diseño decía «Usuario o
+correo»): campo «Correo» de tipo `email`; vacío → «Escribe tu correo.»; sin forma de correo (`algo@algo.algo`) →
+«Escribe un correo válido.». Al abrirla se copia lo escrito en «Usuario» solo si ya es un correo. Llama a
+`POST {MW}/password/olvido` con `Content-Type: application/json` y cuerpo `{"usuario": "<correo>"}` (el middleware
+también acepta un nombre de usuario en ese campo, pero la página ya no lo ofrece). Una respuesta 2xx (el contrato es 202) lleva a `sent`; «¿No llegó? Reenviar enlace»
 repite la llamada y muestra «Enlace reenviado». Error de red, tiempo agotado (15 s) o respuesta no 2xx → «No se pudo
 enviar el enlace. Inténtalo de nuevo en unos minutos.» en la alerta roja. El middleware debe responder con CORS para
 el origen de Bonita (incluido el preflight `OPTIONS`, porque el cuerpo es JSON).
@@ -72,6 +78,7 @@ login original basta con restaurar la copia del paso 1 (la carpeta `login-preven
 ## Diferencias con el diseño
 
 - En móvil (≤ 480 px) el margen lateral es 16 px (el diseño usa 20 px en todos los anchos).
+- La vista `forgot` pide «Correo» y no «Usuario o correo» (ver «Recuperación de contraseña»).
 - Las vistas `forgot` y `sent` tienen la misma alerta roja de la vista `login` para los fallos del middleware (el
   diseño no trae alerta en esas vistas porque no tiene llamadas reales).
 - Durante el reenvío el enlace queda deshabilitado (sin texto intermedio); el diseño no tiene ese estado.

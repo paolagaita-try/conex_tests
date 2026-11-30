@@ -76,9 +76,18 @@
 </head>
 <body>
 <div class="lp-fondo">
-  <div class="lp-circulo lp-circulo--grande" aria-hidden="true"></div>
-  <div class="lp-circulo lp-circulo--medio" aria-hidden="true"></div>
-  <div class="lp-circulo lp-circulo--punto" aria-hidden="true"></div>
+  <div class="lp-formas" aria-hidden="true">
+    <div class="lp-forma lp-forma--1"></div>
+    <div class="lp-forma lp-forma--2"></div>
+    <div class="lp-forma lp-forma--3"></div>
+    <div class="lp-forma lp-forma--4"></div>
+    <div class="lp-forma lp-forma--5"></div>
+    <div class="lp-forma lp-forma--6"></div>
+    <div class="lp-forma lp-forma--7"><svg width="120" height="120" viewBox="0 0 120 120" fill="none"><path d="M60 12 L108 104 L12 104 Z" stroke="#E6CAD5" stroke-width="2" stroke-linejoin="round"></path></svg></div>
+    <div class="lp-forma lp-forma--8"></div>
+    <div class="lp-forma lp-forma--9"></div>
+    <div class="lp-forma lp-forma--10"></div>
+  </div>
 
   <main class="lp-tarjeta" id="lp" data-mw="<%= StringEscapeUtils.escapeHtml4(middlewareUrl) %>">
     <img class="lp-logo" src="login-preventa/logo-ofelia.png" alt="Ofelia">
@@ -92,17 +101,21 @@
       <div class="lp-alerta" role="alert" id="lp-error"<%= errorMessage.isEmpty() ? " hidden" : "" %>>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><span class="lp-alerta-texto"><%= StringEscapeUtils.escapeHtml4(errorMessage) %></span>
       </div>
-      <div class="lp-campo">
+      <div class="lp-campo lp-campo--usuario">
         <label class="lp-etiqueta" for="username">Usuario</label>
-        <input class="lp-input" id="username" name="username" type="text" autocomplete="username" maxlength="255" placeholder="nombre.apellido" value="<%= StringEscapeUtils.escapeHtml4(username) %>"<%= disabled %>>
+        <div class="lp-caja">
+          <svg class="lp-icono" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <input class="lp-input lp-input--icono" id="username" name="username" type="text" autocomplete="username" maxlength="255" placeholder="nombre.apellido" value="<%= StringEscapeUtils.escapeHtml4(username) %>"<%= disabled %>>
+        </div>
       </div>
       <div class="lp-campo">
         <div class="lp-fila">
           <label class="lp-etiqueta" for="password">Contraseña</label>
           <button type="button" class="lp-enlace lp-enlace--olvido" id="lp-ir-olvido">¿Olvidaste tu contraseña?</button>
         </div>
-        <div class="lp-clave">
-          <input class="lp-input lp-input--clave" id="password" name="password" type="password" autocomplete="current-password" maxlength="50" placeholder="••••••••"<%= disabled %>>
+        <div class="lp-caja">
+          <svg class="lp-icono" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          <input class="lp-input lp-input--icono lp-input--clave" id="password" name="password" type="password" autocomplete="current-password" maxlength="50" placeholder="••••••••"<%= disabled %>>
           <button type="button" class="lp-ojo" id="lp-ojo" title="Mostrar contraseña" aria-label="Mostrar contraseña">
             <svg class="lp-ojo-ver" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             <svg class="lp-ojo-ocultar" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9.9 4.2A10 10 0 0 1 12 4c7 0 10 8 10 8a13 13 0 0 1-1.7 2.7"></path><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"></path><path d="m2 2 20 20"></path><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"></path></svg>
@@ -110,21 +123,21 @@
         </div>
         <input name="_l" type="hidden" value="<%= StringEscapeUtils.escapeHtml4(String.valueOf(i18n.getLocale())) %>">
       </div>
-      <button type="submit" class="lp-boton" id="lp-ingresar"<%= disabled %>>Ingresar</button>
+      <button type="submit" class="lp-boton lp-boton--ingresar" id="lp-ingresar"<%= disabled %>>Ingresar</button>
     </form>
 
     <%-- Vista forgot --%>
     <form class="lp-vista" data-vista="forgot" id="lp-form-olvido" novalidate hidden>
       <div class="lp-cabecera lp-cabecera--amplia">
         <h1 class="lp-titulo">Recupera tu contraseña</h1>
-        <span class="lp-sub lp-sub--parrafo">Escribe tu usuario o correo y te enviaremos un enlace para crear una nueva.</span>
+        <span class="lp-sub lp-sub--parrafo">Escribe tu correo y te enviaremos un enlace para crear una nueva.</span>
       </div>
       <div class="lp-alerta" role="alert" id="lp-error-olvido" hidden>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><span class="lp-alerta-texto"></span>
       </div>
       <div class="lp-campo">
-        <label class="lp-etiqueta" for="mail">Usuario o correo</label>
-        <input class="lp-input" id="mail" type="text" autocomplete="username" maxlength="255" placeholder="nombre.apellido@empresa.com">
+        <label class="lp-etiqueta" for="mail">Correo</label>
+        <input class="lp-input" id="mail" type="email" inputmode="email" autocomplete="email" maxlength="255" placeholder="nombre.apellido@empresa.com" aria-describedby="lp-mail-error">
         <span class="lp-error-campo" id="lp-mail-error" hidden></span>
       </div>
       <button type="submit" class="lp-boton" id="lp-enviar">Enviar enlace</button>
