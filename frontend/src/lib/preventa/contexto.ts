@@ -138,9 +138,14 @@ export function etiquetaPara(o: ObjetoHubspot, clave: string): string {
   return ETIQUETAS_HUBSPOT[clave] ?? o.etiquetas?.[clave] ?? etiquetaDe(clave);
 }
 
-/** El valor de una propiedad del objeto: el legible real de HubSpot si lo hay; si no, el crudo con formato (fechas…). */
+/**
+ * El valor de una propiedad del objeto. Las estándar con traducción propia (`VALORES_HUBSPOT`: prioridades, tipo de
+ * negocio) van en español: HubSpot las da con la etiqueta inglesa del portal («High», «New Business»). Para lo demás, el
+ * legible real de HubSpot si lo hay; si no, el crudo con formato (fechas…).
+ */
 export function valorPara(o: ObjetoHubspot, clave: string, v: unknown): string {
-  return o.legibles?.[clave] ?? valorDe(clave, v);
+  const traducido = typeof v === 'string' ? VALORES_HUBSPOT[clave]?.[v.toLowerCase()] : undefined;
+  return traducido ?? o.legibles?.[clave] ?? valorDe(clave, v);
 }
 
 /** Etiqueta legible de una clave de HubSpot (`hs_ticket_priority` → «Prioridad del ticket»; sin traducción, «Mi campo»). */

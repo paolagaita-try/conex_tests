@@ -92,4 +92,20 @@ describe('Información del caso: datos reales y legibles de HubSpot', () => {
     expect(panel(container, 'ticket')).toHaveTextContent(/Etapa del ticket\s*En validación/);
     expect(panel(container, 'ticket')).not.toHaveTextContent('Solicitud recibida');
   });
+
+  it('las opciones estándar con traducción propia van en español, no con la etiqueta inglesa del portal', () => {
+    const conIngles: ContextoPreventa = {
+      ...BASE,
+      ticket: { ...BASE.ticket, properties: { ...BASE.ticket.properties, hs_ticket_priority: 'HIGH' }, legibles: { ...BASE.ticket.legibles, hs_ticket_priority: 'High' } },
+      deal: { ...BASE.deal!, properties: { ...BASE.deal!.properties, hs_priority: 'low', dealtype: 'newbusiness', sector: 'banca' }, legibles: { ...BASE.deal!.legibles, hs_priority: 'Low', dealtype: 'New Business', sector: 'Banca y finanzas' } },
+    };
+    const { container } = render(InformacionDelCaso, { props: { hubspot: conIngles } });
+    expect(panel(container, 'ticket')).toHaveTextContent(/Prioridad del ticket\s*Alta/);
+    const negocio = panel(container, 'negocio');
+    expect(negocio).toHaveTextContent(/Prioridad\s*Baja/);
+    expect(negocio).toHaveTextContent(/Tipo de negocio\s*Negocio nuevo/);
+    expect(negocio).not.toHaveTextContent(/High|Low|New Business/);
+    // una propiedad personalizada del portal sigue con su etiqueta de HubSpot
+    expect(negocio).toHaveTextContent('Banca y finanzas');
+  });
 });
