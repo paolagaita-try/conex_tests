@@ -311,8 +311,11 @@
   }
   .resultado legend {
     margin-bottom: 8px;
+    border: 0;
   }
   .opcion {
+    font-weight: 400;
+    margin: 0;
     display: flex;
     align-items: flex-start;
     gap: 14px;
@@ -388,6 +391,7 @@
     color: var(--ds-navy);
   }
   .texto span {
+    font-weight: 400;
     font-size: 13.5px;
     line-height: 1.45;
     color: var(--ds-texto-m);

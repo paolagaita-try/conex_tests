@@ -84,9 +84,18 @@
 }
 
 .layout-header .row-centered {
+  /* El contenedor es una columna de Bootstrap (flotada): sin `float: none` el margen automático no la centra y el
+     logo quedaba pegado al borde de la ventana (medido en Bonita real, layout 11.1.0). */
+  float: none;
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 24px;
+  box-sizing: border-box;
+}
+
+.layout-header .row-centered > .row {
+  margin-left: 0;
+  margin-right: 0;
 }
 
 .layout-header .row-centered > .row {
@@ -128,6 +137,20 @@
   flex: 0 0 auto;
   width: auto;
   padding-right: 0;
+}
+
+/* Cada columna del layout va dentro de un `div.ng-scope`; la del logo trae además el relleno de Bootstrap. */
+.layout-header .row-centered > .row > div:nth-child(1) [class*='col-'] {
+  float: none;
+  width: auto;
+  padding-left: 0;
+  padding-right: 0;
+  text-align: left;
+}
+
+.layout-header .row-centered > .row > div:nth-child(1) .row {
+  margin-left: 0;
+  margin-right: 0;
 }
 
 .layout-header .row-centered > .row > div:nth-child(2) {
@@ -225,7 +248,12 @@
 
 /* Círculo turquesa. Sin icono propio el layout pinta `i.fa-user-circle`; se convierte en un círculo de 32 px. */
 .layout-header .image-circle button {
-  padding: 0 4px 0 10px;
+  padding: 0 0 0 10px;
+}
+
+/* Nombre pegado al círculo (10 px, como el diseño): sin el relleno derecho del botón. */
+.layout-header .user-menu-name button {
+  padding-right: 0;
 }
 
 .layout-header .image-circle i.fa-user-circle {

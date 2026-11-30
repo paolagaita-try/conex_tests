@@ -107,3 +107,23 @@ describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
     expect(limpio).not.toMatch(/(^|[},]\s*)(body|:root)\s*[{,]/m);
   });
 });
+
+describe('tema Trycore: barra alineada con el contenido (revisión en Bonita real, 1.6.1)', () => {
+  it('el contenedor de la barra deja de flotar para centrarse a 1240 px con 24 px de relleno', () => {
+    const c = bloque('.layout-header .row-centered');
+    expect(c).toMatch(/float:\s*none/);
+    expect(c).toMatch(/margin:\s*0 auto/);
+    expect(c).toMatch(/padding:\s*0 24px/);
+    expect(bloque('.layout-header .row-centered > .row')).toMatch(/margin-left:\s*0/);
+  });
+
+  it('la columna del logo se ajusta al logo (sin relleno ni márgenes de Bootstrap) y el nombre queda a 10 px del círculo', () => {
+    const col = bloque(".layout-header .row-centered > .row > div:nth-child(1) [class*='col-']");
+    expect(col).toMatch(/width:\s*auto/);
+    expect(col).toMatch(/padding-left:\s*0/);
+    expect(col).toMatch(/padding-right:\s*0/);
+    expect(bloque('.layout-header .row-centered > .row > div:nth-child(1) .row')).toMatch(/margin-left:\s*0/);
+    expect(bloque('.layout-header .user-menu-name button')).toMatch(/padding-right:\s*0/);
+    expect(bloque('.layout-header .image-circle button')).toMatch(/padding:\s*0 0 0 10px/);
+  });
+});

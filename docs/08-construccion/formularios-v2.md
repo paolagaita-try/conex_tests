@@ -163,6 +163,20 @@ creador, reintento, sin tarea, tarea completada, traducciones) no cambia.
   130 px, cabecera del formulario 82 px, pie 66 px, botón 154 x 34, campo de enlace 42 px, zona de adjuntos 128 px,
   tarjeta de cierre 520 px).
 
+**Ajustes tras revisarlo en Bonita real** (layout 11.1.0, `/bonita/apps/hubspotBonita/`):
+
+- Dentro de la aplicación la página enlaza también el tema del portal (Bootstrap 3) después de sus estilos: su
+  `body { background-color: #fff }` dejaba el fondo blanco y `label { font-weight: 700 }` ponía en seminegrita las
+  descripciones de las opciones. `disenio.css` les gana por especificidad (`html body`, `.ds-pagina label`), sin
+  `!important`, y las etiquetas siguen en 600 (`.ds-pagina .ds-etiqueta`).
+- `tokens.css` (arnés) recorta el relleno superior de `main` dentro de un marco; el diseño pide 28 px
+  (`html .ds-pagina.ds-pagina`).
+- Barra: el contenedor del layout es una columna de Bootstrap flotada, así que el margen automático no la centraba
+  (logo pegado al borde). Ahora `float: none`, 1240 px y 24 px de relleno; la columna del logo se ajusta al logo y el
+  nombre queda a 10 px del círculo. Medido en vivo a 1280 px: logo a 45 px (diseño 44), título a 201 px (diseño 201).
+  Con la barra de desplazamiento del marco, el contenido del formulario queda unos 5 px a la izquierda de la barra.
+- `disenio.test.ts` comprueba la especificidad de esas reglas (jsdom no ordena la cascada por especificidad).
+
 **Lo que no se igualó, y por qué**
 
 - **La barra superior** del diseño no va dentro de los formularios: en Bonita la pinta el layout de la aplicación y se
