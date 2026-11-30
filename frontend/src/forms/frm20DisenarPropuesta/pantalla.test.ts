@@ -71,7 +71,7 @@ describe('pantalla frm_20_disenarPropuesta', () => {
     expect(screen.getByRole('heading', { name: 'Propuesta enviada' })).toBeInTheDocument();
     expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Entregado a ventas');
     await waitFor(() => expect(acuse).toHaveFocus());
-    expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/userAppBonita/task-list/');
+    expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/hubspotBonita/portalTareas/');
     expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
   });
 

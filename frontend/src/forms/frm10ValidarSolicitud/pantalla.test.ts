@@ -97,7 +97,7 @@ describe('pantalla frm_10_validarSolicitud', () => {
     // Y queda la tarjeta «Tarea completada» del diseño, con el título del acuse.
     expect(screen.getByRole('heading', { name: 'Validación enviada' })).toBeInTheDocument();
     await waitFor(() => expect(acuse).toHaveFocus());
-    expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/userAppBonita/task-list/');
+    expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/hubspotBonita/portalTareas/');
     expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
   });
 

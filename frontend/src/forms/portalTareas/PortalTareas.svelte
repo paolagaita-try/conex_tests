@@ -77,7 +77,6 @@
   import {
     COLOR_VENCIMIENTO,
     ROTULO_VENCIMIENTO,
-    URL_APLICACIONES,
     URL_SALIR,
     alertas as calcularAlertas,
     cookieDeIdioma,
@@ -410,9 +409,8 @@
             <span class="avatar" aria-hidden="true">{usuaria.iniciales}</span>
           </button>
         {/if}
-        <a class="apps" href={URL_APLICACIONES} target="_top" title="Aplicaciones" aria-label="Aplicaciones">
-          <Iconos nombre="apps" tam={18} />
-        </a>
+        <!-- Sin «Aplicaciones» (1.7): la consultora solo usa esta aplicación; el directorio de Bonita mostraba la bandeja
+             genérica y la administración de parámetros, que no son para ella. -->
       </div>
     </header>
 

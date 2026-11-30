@@ -177,8 +177,11 @@ export interface Precarga {
   readonly hubspot: ContextoPreventa;
 }
 
-/** Dirección de la lista de tareas de la consultora (aplicación de usuario de la plataforma, `userAppBonita`). */
-export const URL_LISTA_DE_TAREAS = '/bonita/apps/userAppBonita/task-list/';
+/**
+ * Dirección de la lista de tareas de la consultora: el portal propio de la aplicación (1.7), no la bandeja genérica de
+ * la plataforma (`userAppBonita`), que la usuaria no quiere que se vea.
+ */
+export const URL_LISTA_DE_TAREAS = '/bonita/apps/hubspotBonita/portalTareas/';
 
 /** La pantalla se abrió sin tarea ni caso (p. ej. por la dirección general de la aplicación). */
 export class SinTarea extends Error {
