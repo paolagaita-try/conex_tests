@@ -4,7 +4,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
- * preventa/enValidacion (versión 1.6, decisión de la usuaria del 2026-11-27): al abrir la consultora la tarea
+ * preventa/enValidacion (versión 1.6, decisión de la usuaria del 2026-11-27): al pulsar la consultora «Iniciar validación» en la tarea
  * «Validar la solicitud», el ticket pasa de «Solicitud recibida» a «En validación».
  *
  * validar el cuerpo → token → ¿la persona tiene pendiente esa tarea en un caso de ese ticket? (si no, 403; si el motor

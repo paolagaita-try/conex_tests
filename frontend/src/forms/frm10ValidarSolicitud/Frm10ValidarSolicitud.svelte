@@ -30,7 +30,7 @@
     enviar?: (cuerpo: CuerpoDelContrato) => Promise<unknown>;
     /** Carga el caso y la precarga de HubSpot; las pruebas inyectan un doble. */
     cargar?: () => Promise<Precarga>;
-    /** Pasa el ticket a «En validación» al abrir la tarea (1.6); las pruebas inyectan un doble. */
+    /** Pasa el ticket a «En validación» al pulsar «Iniciar validación» (1.7); las pruebas inyectan un doble. */
     marcar?: (ticketId: string) => Promise<RespuestaEnValidacion>;
   }
 
@@ -53,25 +53,53 @@
   let estadoRefrescado = $state<string | null>(null);
 
   /**
-   * Una sola vez, al abrir la tarea pendiente: el ticket pasa a «En validación». Si falla, la pantalla sigue (la
-   * consultora puede validar igual) y se queda el estado que trajo HubSpot.
+   * «Iniciar validación» (1.7, decisión de la usuaria del 2026-11-30): abrir la tarea solo sirve para mirar; el ticket
+   * pasa a «En validación» cuando la consultora pulsa el botón. Mientras el ticket siga en «Solicitud recibida» los
+   * campos se ven pero están desactivados. Con el ticket en otro stage (ya iniciada, o de vuelta tras «bloqueado») o
+   * sin stage conocido, se trabaja directamente.
    */
-  function alAbrirTarea(d: Precarga): void {
+  const STAGE_RECIBIDO = '1';
+  let porIniciar = $state(false);
+  let iniciando = $state(false);
+  /** Hora local en que se pulsó el botón en esta pantalla; `null` si la validación ya venía iniciada. */
+  let iniciadaA = $state<string | null>(null);
+  /** El paso a «En validación» falló: se avisa, se deja trabajar y se reintenta justo antes de enviar. */
+  let marcarPendiente = $state(false);
+
+  function stageDe(d: Precarga): string | null {
+    const s = d.hubspot.ticket.estado?.id ?? d.hubspot.ticket.properties?.hs_pipeline_stage;
+    return typeof s === 'string' && s !== '' ? s : null;
+  }
+
+  async function pasarAEnValidacion(d: Precarga): Promise<void> {
     const ticketId = d.hubspot.ticket.id;
     if (!ticketId) return;
-    marcar(ticketId).then(
-      (r) => {
-        const actual = d.hubspot.ticket.estado;
-        estadoRefrescado = actual && actual.id === r.stage ? actual.etiqueta : (ETAPAS_TICKET[r.stage] ?? null);
-      },
-      () => undefined,
-    );
+    const r = await marcar(ticketId);
+    const actual = d.hubspot.ticket.estado;
+    estadoRefrescado = actual && actual.id === r.stage ? actual.etiqueta : (ETAPAS_TICKET[r.stage] ?? null);
+  }
+
+  async function iniciarValidacion(): Promise<void> {
+    if (!datos || iniciando) return;
+    iniciando = true;
+    try {
+      await pasarAEnValidacion(datos);
+      marcarPendiente = false;
+    } catch {
+      marcarPendiente = true;
+    } finally {
+      iniciando = false;
+      porIniciar = false;
+      iniciadaA = new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+      // El foco pasa al primer campo que ahora se puede llenar.
+      queueMicrotask(() => document.getElementById('campo-resultado')?.focus());
+    }
   }
 
   cargar().then(
     (d) => {
       datos = d;
-      alAbrirTarea(d);
+      porIniciar = stageDe(d) === STAGE_RECIBIDO && !!d.hubspot.ticket.id;
     },
     (e: unknown) => {
       if (e instanceof SinTarea) entrada = 'sinTarea';
@@ -137,6 +165,8 @@
     }
     estado = 'enviando';
     fallo = null;
+    // Si «Iniciar validación» no pudo mover el ticket, se reintenta ahora para que pase por «En validación».
+    if (marcarPendiente) await pasarAEnValidacion(datos).then(() => (marcarPendiente = false), () => undefined);
     try {
       await enviar(c);
       estado = 'enviado';
@@ -191,6 +221,36 @@
               <p class="ds-aviso ds-aviso--info">{TEXTOS.sinDatosNoSeEnvia}</p>
             {/if}
 
+            {#if porIniciar}
+              <div class="inicio" data-testid="iniciar-validacion">
+                <span class="inicio__icono" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
+                </span>
+                <div class="inicio__texto">
+                  <strong>Aún no has iniciado la validación</strong>
+                  <span>
+                    Revisa con calma la información del caso. Cuando empieces a gestionarla, pulsa «Iniciar validación»:
+                    el ticket pasará a «En validación» en HubSpot y se habilitarán los campos.
+                  </span>
+                </div>
+                <button class="ds-boton inicio__boton" type="button" onclick={iniciarValidacion} disabled={iniciando}>
+                  {#if iniciando}<span class="tc-giro" aria-hidden="true"></span>Iniciando…{:else}Iniciar validación{/if}
+                </button>
+              </div>
+            {:else if marcarPendiente}
+              <p class="ds-aviso ds-aviso--info" data-testid="validacion-iniciada">
+                <strong>Validación iniciada</strong>No se pudo actualizar el estado en HubSpot. Puedes continuar: se
+                reintentará al enviar.
+              </p>
+            {:else if iniciadaA}
+              <p class="iniciada" data-testid="validacion-iniciada">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                Validación iniciada hoy a las {iniciadaA}
+              </p>
+            {/if}
+
+            <!-- Sin «Iniciar validación» los campos se ven pero no se pueden usar (el aviso de arriba lo explica). -->
+            <fieldset class="campos" disabled={porIniciar}>
             <fieldset
               class="ds-campo resultado"
               class:con-error={!!errores.resultado}
@@ -292,10 +352,11 @@
               ></textarea>
               {#if errores.supuestos}<p class="ds-error" id="error-supuestos">{errores.supuestos}</p>{/if}
             </div>
+            </fieldset>
           </div>
 
           <div class="ds-tarjeta__pie">
-            <button class="ds-boton" type="submit" disabled={estado === 'enviando' || !datos}>
+            <button class="ds-boton" type="submit" disabled={estado === 'enviando' || !datos || porIniciar}>
               {#if estado === 'enviando'}<span class="tc-giro" aria-hidden="true"></span>Enviando…{:else}{TEXTOS.accion}{/if}
             </button>
           </div>
@@ -306,6 +367,87 @@
 </main>
 
 <style>
+  /* «Iniciar validación» (1.7): aviso con la paleta teal del formulario y el botón primario de siempre. */
+  .inicio {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    background: var(--ds-teal-suave);
+    border: 1px solid var(--ds-teal-borde);
+    border-radius: 6px;
+  }
+  .inicio__icono {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ds-teal-texto);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .inicio__texto {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .inicio__texto strong {
+    font-family: var(--ds-titulo);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ds-navy);
+  }
+  .inicio__texto span {
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--ds-texto-m);
+  }
+  .inicio__boton {
+    flex: none;
+    white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .inicio {
+      flex-wrap: wrap;
+    }
+    .inicio__boton {
+      width: 100%;
+    }
+  }
+  .iniciada {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    margin: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--ds-teal-suave);
+    color: var(--ds-teal-texto);
+    font-family: var(--ds-titulo);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  /* Contenedor de los campos: sin marco propio; desactivado, los campos se ven atenuados. */
+  .campos {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    display: contents;
+  }
+  .campos:disabled :global(.ds-campo),
+  .campos:disabled .resultado {
+    opacity: 0.55;
+  }
+  .campos:disabled .opcion {
+    cursor: not-allowed;
+  }
+
   .resultado {
     gap: 8px;
   }

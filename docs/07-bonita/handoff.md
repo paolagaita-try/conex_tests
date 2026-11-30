@@ -28,8 +28,9 @@ ticket, las notas, las propiedades del Negocio y los adjuntos. El middleware sol
    del pipeline «Mesa de preventa» en «Solicitud recibida», «En validación» y «Asignado/En diseño»; el ticket que se
    asigna no cuenta; el bot `88449388` no entra) y escribe **solo el owner**: el ticket **sigue en «Solicitud
    recibida»** (versión 1.6, decisión de la usuaria del 2026-11-27).
-   - Pasa a **«En validación»** cuando la consultora **abre la tarea** desde el enlace del correo (el formulario llama a
-     `POST /API/extension/preventa/enValidacion`; solo cambia si el ticket sigue en «Solicitud recibida»).
+   - Pasa a **«En validación»** cuando la consultora **pulsa «Iniciar validación»** en el formulario (abrir la tarea solo
+     sirve para mirar; el formulario llama a `POST /API/extension/preventa/enValidacion`; solo cambia si el ticket sigue
+     en «Solicitud recibida»; ajuste de la usuaria del 2026-11-30).
 3. **`10_validarSolicitud`** (formulario «Validar la solicitud», solo la consultora elegida: actor filter
    `filtroConsultoraDelCaso`, owner HubSpot → usuario Bonita por `param_consultores`): viable / bloqueado / no viable,
    con nota en ticket y Negocio. El concepto de viabilidad (`concepto_viabilidad` del Negocio) depende del resultado:
@@ -48,7 +49,7 @@ Los formularios precargan todo el CRM de solo lectura por la REST API extension 
 (`GET preventa/contexto?ticketId=`), que desde la versión 1.6 trae también el estado real del ticket
 (`ticket.estado`, con la etiqueta del stage leída del pipeline) y el nombre del comercial creador
 (`ticket.comercialCreadorNombre`, el owner de la propiedad `comercial_creador`). La misma extensión hace el paso a
-«En validación» al abrir la tarea (`POST preventa/enValidacion`). Organización: grupo `/trycore/preventa`, rol `consultora`, usuarias
+«En validación» al pulsar «Iniciar validación» (`POST preventa/enValidacion`). Organización: grupo `/trycore/preventa`, rol `consultora`, usuarias
 `linda.lozano` (owner `89450376`) y `viviana.velasquez` (owner `89450377`). Evidencia del proceso v2:
 `docs/08-construccion/evidencia-v2-proceso.md`.
 
@@ -113,7 +114,7 @@ El borrador del proceso completo queda archivado, sin uso, en `insumo-preventa/b
 - **Concepto de viabilidad por resultado (versión 1.4, reglas aprobadas por la usuaria el 2026-11-25):** viable admite
 - **Estados del ticket por momento de trabajo (versión 1.6, decisión de la usuaria del 2026-11-27):** al asignarse,
   el ticket queda con propietaria pero **sigue en «Solicitud recibida»** (puede quedarse horas o días); pasa a **«En
-  validación»** cuando la consultora abre la tarea desde el correo; a **«Asignado/En diseño»** al enviar la validación
+  validación»** cuando la consultora pulsa «Iniciar validación» en el formulario; a **«Asignado/En diseño»** al enviar la validación
   viable; a **«Entregado a ventas»** al enviar los artefactos. Consecuencia: «Solicitud recibida» entra en la carga del
   reparto (si no, los tickets asignados y sin abrir no pesarían).
 - **Carga del reparto (decisión aprobada por la usuaria el 2026-11-29):** cuentan para la carga los tickets en los
