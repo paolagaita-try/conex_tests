@@ -122,9 +122,19 @@ impl Bonita {
     }
 
     pub async fn instanciar_caso(&self, ticket_id: &str) -> AppResult<i64> {
+        let cuerpo = json!({ "ticketId": ticket_id });
         let pid = self.get_process_id().await?;
-        let path = format!("/bpm/process/{pid}/instantiation");
-        let r = self.api(reqwest::Method::POST, &path, Some(json!({ "ticketId": ticket_id }))).await?;
+        let r = match self.api(reqwest::Method::POST, &format!("/bpm/process/{pid}/instantiation"), Some(cuerpo.clone())).await {
+            Ok(r) => r,
+            // Bonita se redesplegó (p. ej. un reinicio con H2 limpio): el id guardado ya no existe. Se olvida, se
+            // vuelve a buscar el proceso por nombre y versión y se reintenta UNA vez.
+            Err(e) if e.starts_with("Bonita 404 ") => {
+                *self.process_id.lock().await = None;
+                let pid = self.get_process_id().await?;
+                self.api(reqwest::Method::POST, &format!("/bpm/process/{pid}/instantiation"), Some(cuerpo)).await?
+            }
+            Err(e) => return Err(e),
+        };
         r.get("caseId").or_else(|| r.get("id"))
             .and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok())))
             .ok_or_else(|| "instanciación sin caseId".to_string())
