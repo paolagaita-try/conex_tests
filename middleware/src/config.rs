@@ -18,14 +18,68 @@ pub struct Config {
     pub pipeline: String,
     pub store_path: String,
     pub reconcile_ms: u64,
+    // --- recuperación de contraseña («¿Olvidaste tu contraseña?») ---
+    /// Orígenes del portal (página de login de Bonita) que pueden llamar a `POST /password/olvido` (CORS).
+    pub portal_origenes: Vec<String>,
+    /// URL pública del middleware: base del enlace del correo (`/password/restablecer?token=...`).
+    pub middleware_url_publica: String,
+    /// URL pública de Bonita: destino del botón «Iniciar sesión» tras cambiar la contraseña.
+    pub bonita_url_publica: String,
+    /// Usuario técnico con permisos de administración de identidades (vacío: recuperación desactivada).
+    pub bonita_admin_user: String,
+    pub bonita_admin_password: String,
+    /// Vigencia del enlace de restablecimiento, en minutos.
+    pub reset_minutos: u64,
+    /// Fichero de los tokens de restablecimiento (solo hashes SHA-256).
+    pub reset_store_path: String,
+    /// Confiar en `X-Forwarded-For` (solo detrás del reverse proxy propio) para el límite por IP.
+    pub confiar_proxy: bool,
+    pub smtp: SmtpConfig,
+}
+
+/// SMTP del correo de restablecimiento (mismas variables que el conector `correo-tarea-asignada`).
+#[derive(Clone, Default)]
+pub struct SmtpConfig {
+    pub host: String,
+    pub puerto: u16,
+    pub usuario: String,
+    pub contrasena: String,
+    pub remitente: String,
+}
+
+impl SmtpConfig {
+    /// Sin usuario o contraseña no se envía (nunca se intenta SMTP sin autenticación ni sin STARTTLS).
+    pub fn configurado(&self) -> bool {
+        !self.host.is_empty() && !self.usuario.is_empty() && !self.contrasena.is_empty()
+    }
+}
+
+/// Lista separada por comas, sin vacíos ni barra final.
+pub fn lista(valor: &str) -> Vec<String> {
+    valor
+        .split(',')
+        .map(|s| s.trim().trim_end_matches('/').to_string())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+/// `RESET_STORE_PATH` por defecto: `resets.json` junto a `STORE_PATH` (mismo volumen persistente).
+fn reset_store_por_defecto(store_path: &str) -> String {
+    match std::path::Path::new(store_path).parent() {
+        Some(dir) if !dir.as_os_str().is_empty() => dir.join("resets.json").to_string_lossy().to_string(),
+        _ => "resets.json".to_string(),
+    }
 }
 
 impl Config {
     pub fn from_env() -> Self {
         let trim_slash = |s: String| s.trim_end_matches('/').to_string();
+        let store_path = env_or("STORE_PATH", "./data/store.json");
+        let bonita_url = trim_slash(env_or("BONITA_URL", "http://localhost:8080/bonita"));
+        let port: u16 = env_or("PORT", "3000").parse().unwrap_or(3000);
         Config {
-            port: env_or("PORT", "3000").parse().unwrap_or(3000),
-            bonita_url: trim_slash(env_or("BONITA_URL", "http://localhost:8080/bonita")),
+            port,
+            bonita_url: bonita_url.clone(),
             bonita_user: env_or("BONITA_USER", "ofelia.bot"),
             bonita_password: env_or("BONITA_PASSWORD", ""),
             process_name: env_or("PROCESS_NAME", "GestionPreventa"),
@@ -34,8 +88,23 @@ impl Config {
             hs_token: env_or("HUBSPOT_PRIVATE_APP_TOKEN", ""),
             app_secret: env_or("HUBSPOT_APP_SECRET", ""),
             pipeline: env_or("HUBSPOT_PIPELINE", "0"),
-            store_path: env_or("STORE_PATH", "./data/store.json"),
+            reset_store_path: std::env::var("RESET_STORE_PATH").unwrap_or_else(|_| reset_store_por_defecto(&store_path)),
+            store_path,
             reconcile_ms: env_or("RECONCILE_MS", "86400000").parse().unwrap_or(86_400_000),
+            portal_origenes: lista(&env_or("PORTAL_ORIGEN", "")),
+            middleware_url_publica: trim_slash(env_or("MIDDLEWARE_URL_PUBLICA", &format!("http://localhost:{port}"))),
+            bonita_url_publica: trim_slash(env_or("BONITA_URL_PUBLICA", &bonita_url)),
+            bonita_admin_user: env_or("BONITA_ADMIN_USER", ""),
+            bonita_admin_password: env_or("BONITA_ADMIN_PASSWORD", ""),
+            reset_minutos: env_or("RESET_MINUTOS", "30").parse().ok().filter(|m| *m > 0).unwrap_or(30),
+            confiar_proxy: env_or("CONFIAR_PROXY", "false").eq_ignore_ascii_case("true"),
+            smtp: SmtpConfig {
+                host: env_or("PREVENTA_SMTP_HOST", "smtp.gmail.com"),
+                puerto: env_or("PREVENTA_SMTP_PUERTO", "587").parse().unwrap_or(587),
+                usuario: env_or("PREVENTA_SMTP_USUARIO", ""),
+                contrasena: env_or("PREVENTA_SMTP_CONTRASENA", ""),
+                remitente: env_or("PREVENTA_SMTP_REMITENTE", "Preventa Trycore"),
+            },
         }
     }
 }

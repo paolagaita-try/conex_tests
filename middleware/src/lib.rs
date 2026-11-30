@@ -7,6 +7,11 @@ pub mod hubspot;
 pub mod bonita;
 pub mod signature;
 pub mod handlers;
+pub mod tokens;
+pub mod limite;
+pub mod correo;
+pub mod pagina;
+pub mod recuperacion;
 
 use std::sync::Arc;
 
@@ -20,6 +25,8 @@ pub struct AppState {
     pub store: store::Store,
     pub bonita: bonita::Bonita,
     pub hubspot: hubspot::Hubspot,
+    /// «¿Olvidaste tu contraseña?» (admin de Bonita, SMTP, tokens y límite de intentos).
+    pub recuperacion: recuperacion::Recuperacion,
 }
 
 pub type Shared = Arc<AppState>;
