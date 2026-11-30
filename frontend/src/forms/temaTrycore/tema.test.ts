@@ -46,10 +46,11 @@ function cabeceraDelLayout(nombre: string): HTMLElement {
 }
 
 describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
-  it('barra marino compacta (~52 px) con línea turquesa fina', () => {
-    expect(bloque('.layout-header')).toMatch(/background-color:\s*#0c1652/);
-    expect(bloque('.layout-header')).toMatch(/border-bottom:\s*2px solid #00ccc0/);
-    expect(bloque('.layout-header .row-centered > .row')).toMatch(/min-height:\s*52px/);
+  it('barra de 60 px con el degradado navy del sistema de diseño y línea teal de 2 px', () => {
+    expect(bloque('.layout-header')).toMatch(/background:\s*linear-gradient\(175deg, #1d2751 0%, #111c42 60%, #0d1835 100%\)/);
+    expect(bloque('.layout-header')).toMatch(/border-bottom:\s*2px solid #00a19a/);
+    expect(bloque('.layout-header .row-centered')).toMatch(/max-width:\s*1240px/);
+    expect(bloque('.layout-header .row-centered > .row')).toMatch(/min-height:\s*60px/);
     expect(bloque('.layout-header .row-centered > .row')).toMatch(/margin-top:\s*0/);
   });
 
@@ -59,7 +60,7 @@ describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
 
   it('logo pequeño en una caja blanca redondeada, separador tenue y «Gestión de Preventa»', () => {
     const logo = bloque('.layout-header .resized-image img');
-    expect(logo).toMatch(/height:\s*22px/);
+    expect(logo).toMatch(/height:\s*24px/);
     expect(logo).toMatch(/background:\s*#ffffff/);
     expect(logo).toMatch(/border-radius:\s*6px/);
     expect(bloque('.layout-header .app-title')).toMatch(/border-left:\s*1px solid rgba\(255, 255, 255, 0\.22\)/);
@@ -74,7 +75,8 @@ describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
       /content:\s*'Linda Lozano'/,
     );
     expect(bloque(".layout-header .user-menu-name span[title$=' Consultora']::after")).toMatch(/content:\s*'Consultora'/);
-    expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/background:\s*#00ccc0/);
+    expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/background:\s*#00a19a/);
+    expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/width:\s*34px/);
     expect(bloque(".layout-header .image-circle i[title='Viviana.velasquez Consultora']::before")).toMatch(/content:\s*'VV'/);
     expect(bloque(".layout-header .image-circle i[title='Linda.lozano Consultora']::before")).toMatch(/content:\s*'LL'/);
   });
@@ -95,9 +97,9 @@ describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
     expect(otro.querySelector(".layout-header .image-circle i[title='Viviana.velasquez Consultora']")).toBeNull();
   });
 
-  it('el fondo del contenido es casi blanco (#F7F8FA) en el layout y en los formularios', () => {
-    expect(bloque('.layout-content')).toMatch(/background-color:\s*#f7f8fa/);
-    expect(TOKENS).toMatch(/--tc-fondo:\s*#f7f8fa;/);
+  it('el fondo del contenido es el del diseño (#F4F6F9) en el layout y en los formularios', () => {
+    expect(bloque('.layout-content')).toMatch(/background-color:\s*#f4f6f9/);
+    expect(TOKENS).toMatch(/--tc-fondo:\s*#f4f6f9;/);
   });
 
   it('el tema no toca body ni :root (las páginas Svelte también lo enlazan)', () => {

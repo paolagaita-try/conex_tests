@@ -93,7 +93,9 @@ describe('pantalla frm_10_validarSolicitud', () => {
     // El acuse es un aviso flotante visible, anunciado y con el foco (demo v1.5: «después de enviar no sale nada»).
     const acuse = await screen.findByTestId('acuse-flotante');
     expect(acuse).toHaveAttribute('role', 'status');
-    expect(acuse).toHaveTextContent('Validación enviada');
+    expect(acuse).toHaveTextContent('Solicitud validada · pasa a Diseño de la propuesta');
+    // Y queda la tarjeta «Tarea completada» del diseño, con el título del acuse.
+    expect(screen.getByRole('heading', { name: 'Validación enviada' })).toBeInTheDocument();
     await waitFor(() => expect(acuse).toHaveFocus());
     expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/userAppBonita/task-list/');
     expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();

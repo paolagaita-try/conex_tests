@@ -5,12 +5,14 @@
    */
   import { leerContexto } from '$lib/bonita/contexto';
   import { ejecutarTarea } from '$lib/bonita/cliente';
-  import Encabezado from '$lib/preventa/Encabezado.svelte';
-  import PanelesContexto from '$lib/preventa/PanelesContexto.svelte';
+  import CabeceraCaso from '$lib/preventa/CabeceraCaso.svelte';
+  import InformacionDelCaso from '$lib/preventa/InformacionDelCaso.svelte';
   import NotaRica from '$lib/preventa/NotaRica.svelte';
   import {
     ETAPAS_TICKET,
+    estadoMostrado,
     marcarEnValidacion,
+    valor,
     precargar,
     SinTarea,
     TareaCompletada,
@@ -78,6 +80,13 @@
     },
   );
 
+  /** Texto del aviso flotante al enviar, por resultado (diseño definitivo). */
+  const AVISOS: Record<string, string> = {
+    viable: 'Solicitud validada · pasa a Diseño de la propuesta',
+    bloqueado: 'Ticket en espera de información del lead',
+    no_viable: 'Ticket cerrado por viabilidad',
+  };
+
   const OPCIONES = [
     { valor: 'viable', titulo: 'Viable', icono: '✓', explica: 'La solicitud pasa a Diseño de la propuesta.' },
     { valor: 'bloqueado', titulo: 'Bloqueado', icono: '⏸', explica: 'El ticket queda «En espera información del lead» hasta que llegue lo que falta.' },
@@ -140,37 +149,59 @@
   }
 </script>
 
-<main class="tc-pagina" data-formulario="tarea" data-entradas={ENTRADAS.join(',')}>
+<main class="ds-pagina" data-formulario="tarea" data-entradas={ENTRADAS.join(',')}>
   {#if entrada}
     <EstadoDeEntrada motivo={entrada} />
+  {:else if estado === 'enviado'}
+    <AcuseFlotante mensaje={AVISOS[resultado ?? ''] ?? 'Validación enviada'} />
+    <EstadoDeEntrada
+      motivo="enviada"
+      titulo="Validación enviada"
+      detalle={`${OPCIONES.find((o) => o.valor === resultado)?.explica ?? ''} Lo que registraste quedó en el caso y en HubSpot.`}
+      estado={estadoRefrescado}
+    />
   {:else}
-  <Encabezado titulo={TEXTOS.titulo} etapa="Validación" hubspot={datos?.hubspot ?? null} caso={datos?.caso ?? null} estado={estadoRefrescado} />
+    <CabeceraCaso
+      pantalla={TEXTOS.titulo}
+      etapa="Validación"
+      hubspot={datos?.hubspot ?? null}
+      caso={datos?.caso ?? null}
+      estado={estadoRefrescado ?? estadoMostrado(datos?.hubspot, valor(datos?.caso.estado ?? 'Validación'))}
+    />
 
-  <div class="tc-rejilla">
-    <PanelesContexto hubspot={datos?.hubspot ?? null} fallo={falloLectura} />
+    <div class="ds-columnas">
+      <div class="ds-lateral">
+        <InformacionDelCaso hubspot={datos?.hubspot ?? null} fallo={falloLectura} />
+      </div>
 
-    <section class="tc-tarjeta" aria-labelledby="titulo-validacion">
-      <h2 id="titulo-validacion">Validación de la solicitud</h2>
-      {#if estado === 'enviado'}
-        <AcuseFlotante titulo="Validación enviada" detalle={OPCIONES.find((o) => o.valor === resultado)?.explica} />
-        <div class="tc-aviso tc-aviso--exito">
-          <strong>Validación enviada</strong>
-          {OPCIONES.find((o) => o.valor === resultado)?.explica}
-        </div>
-      {:else}
-        {#if estado === 'error'}
-          <div class="tc-aviso tc-aviso--error" role="alert"><strong>{TEXTOS.error}</strong>{fallo}</div>
-        {/if}
-        {#if falloLectura}
-          <p class="tc-aviso tc-aviso--info">{TEXTOS.sinDatosNoSeEnvia}</p>
-        {/if}
+      <section class="ds-principal ds-tarjeta" aria-labelledby="titulo-validacion">
         <form onsubmit={alEnviar} novalidate>
-          <fieldset class="resultado" data-testid="campo-resultado" aria-describedby={errores.resultado ? 'error-resultado' : undefined}>
-            <legend class="tc-leyenda">{etiqueta('resultado')}<span class="tc-requerido" aria-hidden="true">*</span></legend>
-            <div class="opciones">
+          <div class="ds-tarjeta__cabeza ds-tarjeta__cabeza--formulario">
+            <div>
+              <h2 id="titulo-validacion">Validación de la solicitud</h2>
+              <span class="ds-tarjeta__sub">Los campos con <span class="ds-requerido">*</span> son obligatorios</span>
+            </div>
+          </div>
+
+          <div class="ds-tarjeta__cuerpo">
+            {#if estado === 'error'}
+              <div class="ds-aviso ds-aviso--error" role="alert"><strong>{TEXTOS.error}</strong>{fallo}</div>
+            {/if}
+            {#if falloLectura}
+              <p class="ds-aviso ds-aviso--info">{TEXTOS.sinDatosNoSeEnvia}</p>
+            {/if}
+
+            <fieldset
+              class="ds-campo resultado"
+              class:con-error={!!errores.resultado}
+              data-testid="campo-resultado"
+              aria-describedby={errores.resultado ? 'error-resultado' : undefined}
+            >
+              <legend class="ds-etiqueta">{etiqueta('resultado')} <span class="ds-requerido" aria-hidden="true">*</span></legend>
               {#each OPCIONES as o, i (o.valor)}
                 <label class="opcion" data-valor={o.valor}>
                   <input
+                    class="tc-sr"
                     type="radio"
                     name="resultado"
                     value={o.valor}
@@ -179,160 +210,236 @@
                     onchange={alCambiarResultado}
                     required
                   />
-                  <span class="icono" aria-hidden="true">{o.icono}</span>
+                  <span class="punto" aria-hidden="true"><span></span></span>
+                  <span class="icono" aria-hidden="true">
+                    {#if o.valor === 'viable'}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                    {:else if o.valor === 'bloqueado'}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5v14" /><path d="M15 5v14" /></svg>
+                    {:else}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                    {/if}
+                  </span>
                   <span class="texto"><strong>{o.titulo}</strong><span>{o.explica}</span></span>
                 </label>
               {/each}
-            </div>
-            {#if errores.resultado}<p class="tc-error" id="error-resultado">{errores.resultado}</p>{/if}
-          </fieldset>
+              {#if errores.resultado}<p class="ds-error" id="error-resultado">{errores.resultado}</p>{/if}
+            </fieldset>
 
-          {#if resultado === 'viable'}
-            <div class="tc-campo" data-testid="campo-conceptoViabilidad">
-              <label for="campo-conceptoViabilidad">
-                {ETIQUETA_CONCEPTO}<span class="tc-requerido" aria-hidden="true">*</span>
+            {#if resultado === 'viable'}
+              <div class="ds-campo" data-testid="campo-conceptoViabilidad">
+                <label class="ds-etiqueta" for="campo-conceptoViabilidad">
+                  {ETIQUETA_CONCEPTO} <span class="ds-requerido" aria-hidden="true">*</span>
+                </label>
+                <p class="ds-ayuda" id="ayuda-concepto">
+                  Se escribe en el Negocio de HubSpot. «Aprobado con Condiciones» pide las condiciones más abajo.
+                </p>
+                <select
+                  id="campo-conceptoViabilidad"
+                  class="ds-control selector"
+                  bind:value={conceptoViabilidad}
+                  aria-required="true"
+                  aria-invalid={!!errores.conceptoViabilidad}
+                  aria-describedby={errores.conceptoViabilidad ? 'ayuda-concepto error-concepto' : 'ayuda-concepto'}
+                >
+                  <option value="">Elija un concepto…</option>
+                  {#each CONCEPTOS_VIABLE as c (c)}
+                    <option value={c}>{c}</option>
+                  {/each}
+                </select>
+                {#if errores.conceptoViabilidad}<p class="ds-error" id="error-concepto">{errores.conceptoViabilidad}</p>{/if}
+              </div>
+            {:else if conceptoFijado}
+              <div class="ds-campo" data-testid="campo-conceptoViabilidad">
+                <p class="ds-etiqueta">{ETIQUETA_CONCEPTO}</p>
+                <p class="concepto-fijado" data-testid="concepto-fijado">
+                  Bonita escribirá en el Negocio de HubSpot: <strong>{conceptoFijado}</strong>
+                </p>
+              </div>
+            {/if}
+
+            <NotaRica
+              id="campo-notaValidacion"
+              testid="campo-notaValidacion"
+              etiqueta={etiqueta('notaValidacion')}
+              ayuda="Lo que el equipo necesita saber de esta validación."
+              placeholder="Escribe aquí la nota de validación…"
+              requerido
+              bind:valor={notaValidacion}
+              error={errores.notaValidacion}
+            />
+
+            <div class="ds-campo" data-testid="campo-supuestos">
+              <label class="ds-etiqueta" for="campo-supuestos">
+                {#if conCondiciones}Condiciones <span class="ds-requerido" aria-hidden="true">*</span>{:else}Supuestos <span class="ds-opcional">· Opcional</span>{/if}
               </label>
-              <p class="tc-ayuda" id="ayuda-concepto">
-                Se escribe en el Negocio de HubSpot. «Aprobado con Condiciones» pide las condiciones más abajo.
+              <p class="ds-ayuda" id="ayuda-supuestos">
+                {#if conCondiciones}
+                  Obligatorio con «Aprobado con Condiciones»: las condiciones quedan en la nota de HubSpot.
+                {:else}
+                  Supuestos sobre los que se apoya la validación.
+                {/if}
               </p>
-              <select
-                id="campo-conceptoViabilidad"
-                class="tc-control"
-                bind:value={conceptoViabilidad}
-                aria-required="true"
-                aria-invalid={!!errores.conceptoViabilidad}
-                aria-describedby={errores.conceptoViabilidad ? 'ayuda-concepto error-concepto' : 'ayuda-concepto'}
-              >
-                <option value="">Elija un concepto…</option>
-                {#each CONCEPTOS_VIABLE as c (c)}
-                  <option value={c}>{c}</option>
-                {/each}
-              </select>
-              {#if errores.conceptoViabilidad}<p class="tc-error" id="error-concepto">{errores.conceptoViabilidad}</p>{/if}
+              <textarea
+                id="campo-supuestos"
+                class="ds-control"
+                rows="3"
+                placeholder={conCondiciones ? 'Escribe aquí las condiciones…' : 'Escribe aquí los supuestos…'}
+                bind:value={supuestos}
+                aria-required={conCondiciones}
+                aria-invalid={!!errores.supuestos}
+                aria-describedby={errores.supuestos ? 'ayuda-supuestos error-supuestos' : 'ayuda-supuestos'}
+              ></textarea>
+              {#if errores.supuestos}<p class="ds-error" id="error-supuestos">{errores.supuestos}</p>{/if}
             </div>
-          {:else if conceptoFijado}
-            <div class="tc-campo" data-testid="campo-conceptoViabilidad">
-              <p class="tc-leyenda">{ETIQUETA_CONCEPTO}</p>
-              <p class="concepto-fijado" data-testid="concepto-fijado">
-                Bonita escribirá en el Negocio de HubSpot: <strong>{conceptoFijado}</strong>
-              </p>
-            </div>
-          {/if}
-
-          <NotaRica
-            id="campo-notaValidacion"
-            testid="campo-notaValidacion"
-            etiqueta={etiqueta('notaValidacion')}
-            ayuda="Lo que el equipo necesita saber de esta validación. Admite **negrita** y listas."
-            requerido
-            bind:valor={notaValidacion}
-            error={errores.notaValidacion}
-          />
-
-          <div class="tc-campo" data-testid="campo-supuestos">
-            <label for="campo-supuestos">
-              {#if conCondiciones}Condiciones<span class="tc-requerido" aria-hidden="true">*</span>{:else}Supuestos{/if}
-            </label>
-            <p class="tc-ayuda" id="ayuda-supuestos">
-              {#if conCondiciones}
-                Obligatorio con «Aprobado con Condiciones»: las condiciones quedan en la nota de HubSpot.
-              {:else}
-                Opcional. Supuestos sobre los que se apoya la validación.
-              {/if}
-            </p>
-            <textarea
-              id="campo-supuestos"
-              class="tc-control"
-              rows="3"
-              bind:value={supuestos}
-              aria-required={conCondiciones}
-              aria-invalid={!!errores.supuestos}
-              aria-describedby={errores.supuestos ? 'ayuda-supuestos error-supuestos' : 'ayuda-supuestos'}
-            ></textarea>
-            {#if errores.supuestos}<p class="tc-error" id="error-supuestos">{errores.supuestos}</p>{/if}
           </div>
 
-          <div class="tc-acciones">
-            <button class="tc-boton" type="submit" disabled={estado === 'enviando' || !datos}>
+          <div class="ds-tarjeta__pie">
+            <button class="ds-boton" type="submit" disabled={estado === 'enviando' || !datos}>
               {#if estado === 'enviando'}<span class="tc-giro" aria-hidden="true"></span>Enviando…{:else}{TEXTOS.accion}{/if}
             </button>
           </div>
         </form>
-      {/if}
-    </section>
-  </div>
+      </section>
+    </div>
   {/if}
 </main>
 
 <style>
-  .concepto-fijado {
-    margin: 0.25rem 0 0;
-    padding: 0.6rem 0.8rem;
-    border-radius: 8px;
-    background: var(--tc-turquesa-suave);
-  }
   .resultado {
-    border: 0;
-    padding: 0;
-    margin: 0 0 1.25rem;
+    gap: 8px;
   }
   .resultado legend {
-    margin-block-end: 0.5rem;
-  }
-  .opciones {
-    display: grid;
-    gap: 0.6rem;
+    margin-bottom: 8px;
   }
   .opcion {
     display: flex;
-    gap: 0.8rem;
     align-items: flex-start;
-    border: 1.5px solid var(--tc-borde);
-    border-radius: 12px;
-    padding: 0.8rem 1rem;
-    cursor: pointer;
+    gap: 14px;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+    padding: 14px 16px;
     background: #fff;
-    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    border: 1px solid var(--ds-borde);
+    border-radius: 6px;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background 0.15s,
+      box-shadow 0.15s;
   }
   .opcion:hover {
-    border-color: #8a91ad;
+    border-color: var(--ds-teal);
   }
-  .opcion:has(input:checked) {
-    border-color: var(--tc-turquesa);
-    background: var(--tc-turquesa-suave);
-    box-shadow: 0 0 0 3px rgb(0 204 192 / 0.2);
+  .con-error .opcion {
+    border-color: var(--ds-rojo-borde);
   }
-  .opcion:has(input:focus-visible) {
-    outline: 3px solid var(--tc-marino);
-    outline-offset: 2px;
+  .punto {
+    flex: none;
+    margin-top: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    border: 2px solid var(--ds-borde-control);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
   }
-  .opcion input {
-    margin-block-start: 0.35rem;
-    accent-color: var(--tc-marino);
+  .punto span {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: transparent;
   }
   .icono {
     flex: none;
-    inline-size: 2rem;
-    block-size: 2rem;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font-weight: 700;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .opcion[data-valor='viable'] .icono {
+    background: var(--ds-navy);
     color: #fff;
-    background: var(--tc-marino);
   }
   .opcion[data-valor='bloqueado'] .icono {
-    background: #8a5a00;
+    background: #fef3c7;
+    color: var(--ds-ambar-texto);
   }
   .opcion[data-valor='no_viable'] .icono {
-    background: #a3221b;
+    background: #fee2e2;
+    color: var(--ds-rojo-texto);
   }
   .texto {
-    display: grid;
-    gap: 0.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .texto strong {
+    font-family: var(--ds-titulo);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5; /* en el diseño la opción es un <button>: line-height normal */
+    color: var(--ds-navy);
   }
   .texto span {
-    font-size: 0.85rem;
-    color: var(--tc-texto-suave);
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--ds-texto-m);
+  }
+  /* Seleccionada: fondo, borde, anillo y punto del color de la opción (como el diseño). */
+  .opcion[data-valor='viable']:has(input:checked) {
+    background: var(--ds-teal-suave);
+    border-color: var(--ds-teal);
+    box-shadow: 0 0 0 3px rgba(0, 161, 154, 0.15);
+  }
+  .opcion[data-valor='viable']:has(input:checked) .punto {
+    border-color: var(--ds-teal);
+  }
+  .opcion[data-valor='viable']:has(input:checked) .punto span {
+    background: var(--ds-teal);
+  }
+  .opcion[data-valor='bloqueado']:has(input:checked) {
+    background: #fffbeb;
+    border-color: var(--ds-ambar);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+  }
+  .opcion[data-valor='bloqueado']:has(input:checked) .punto {
+    border-color: var(--ds-ambar);
+  }
+  .opcion[data-valor='bloqueado']:has(input:checked) .punto span {
+    background: var(--ds-ambar);
+  }
+  .opcion[data-valor='no_viable']:has(input:checked) {
+    background: #fef2f2;
+    border-color: var(--ds-rojo);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+  }
+  .opcion[data-valor='no_viable']:has(input:checked) .punto {
+    border-color: var(--ds-rojo);
+  }
+  .opcion[data-valor='no_viable']:has(input:checked) .punto span {
+    background: var(--ds-rojo);
+  }
+  .opcion:has(input:focus-visible) {
+    outline: 3px solid var(--ds-navy);
+    outline-offset: 2px;
+  }
+  .selector {
+    appearance: auto;
+  }
+  .concepto-fijado {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 4px;
+    background: var(--ds-teal-suave);
+    border: 1px solid var(--ds-teal-borde);
+    font-size: 14px;
+    color: var(--ds-navy);
   }
 </style>

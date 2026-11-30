@@ -24,21 +24,74 @@
  *   Debajo, `.navbar-inverse` (widget de menú): en esta aplicación no hay menús (`<applicationMenus />`), así que en
  *   escritorio es una franja vacía; en móvil lleva el botón de menú, el nombre y el usuario, y se conserva.
  *
- * Marca (diseño de la usuaria, 1.6.1): barra marino #0C1652 compacta (~52 px), línea turquesa #00CCC0 fina,
- * contenido sobre #F7F8FA.
+ * Marca: diseño definitivo de la usuaria (1.6.1, «Gestion de Preventa - *.dc.html», cabecera de las tres vistas, sobre
+ * el Trycore Design System): barra de 60 px con el degradado navy del sistema (#1D2751 → #0D1835), línea teal #00A19A
+ * de 2 px, contenido a 1240 px de ancho, y fondo de página #F4F6F9.
  */
+
+/* Fuentes del sistema de diseño, empaquetadas en el tema (el layout de Bonita no las carga y el tema, concatenado
+   tras Bootstrap, no puede usar @import). Licencias SIL OFL 1.1 en images/fuentes/. */
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('images/fuentes/poppins-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('images/fuentes/poppins-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('images/fuentes/poppins-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('images/fuentes/poppins-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Karla';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('images/fuentes/karla-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /* ── Barra superior compacta ─────────────────────────────────────────────────────────────────────────────── */
 
 .layout-header {
-  background-color: #0c1652;
-  border-bottom: 2px solid #00ccc0;
-  font-family: 'Poppins', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  background: linear-gradient(175deg, #1d2751 0%, #111c42 60%, #0d1835 100%);
+  border-bottom: 2px solid #00a19a;
+  font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
+}
+
+.layout-header .row-centered {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
 }
 
 .layout-header .row-centered > .row {
   margin-top: 0;
-  min-height: 52px;
+  min-height: 60px;
   align-items: center;
 }
 
@@ -70,9 +123,20 @@
   outline-offset: 2px;
 }
 
+/* La columna del logo se ajusta a su contenido: el separador y el título van pegados al logo, como el diseño. */
+.layout-header .row-centered > .row > div:nth-child(1) {
+  flex: 0 0 auto;
+  width: auto;
+  padding-right: 0;
+}
+
+.layout-header .row-centered > .row > div:nth-child(2) {
+  padding-left: 18px;
+}
+
 /* Logo pequeño dentro de una caja blanca redondeada. */
 .layout-header .resized-image img {
-  height: 22px;
+  height: 24px;
   padding: 6px 12px;
   box-sizing: content-box;
   background: #ffffff;
@@ -88,8 +152,8 @@
  */
 .layout-header .app-title {
   border-left: 1px solid rgba(255, 255, 255, 0.22);
-  padding-left: 20px;
-  margin-left: 4px;
+  padding-left: 18px;
+  margin-left: 0;
 }
 
 .layout-header .app-title a,
@@ -100,17 +164,17 @@
 .layout-header .app-title a::after,
 .navbar-inverse .navbar-brand::after {
   content: 'Gestión de Preventa';
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 /* ── Usuario: nombre en negrita, rol debajo, círculo turquesa con iniciales y cuadrícula ──────────────────── */
 
 .layout-header .user-menu-name button {
   font-size: 13px;
-  font-weight: 700;
-  line-height: 1.15;
+  font-weight: 500;
+  line-height: 1.25;
   padding-top: 0;
   padding-bottom: 0;
 }
@@ -126,6 +190,14 @@
   font-size: 0;
 }
 
+/* Nombre y rol apilados y pegados a la derecha (sin el interlineado del botón entre las dos líneas). */
+.layout-header .user-menu-name span[title$=' Consultora'] {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+}
+
 .layout-header .user-menu-name span[title='Viviana.velasquez Consultora']::before {
   content: 'Viviana Velasquez';
 }
@@ -138,16 +210,17 @@
 .layout-header .user-menu-name span[title='Linda.lozano Consultora']::before {
   display: block;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 /* El rol, en una segunda línea pequeña, para toda persona cuyo apellido generado es el rol «Consultora». */
 .layout-header .user-menu-name span[title$=' Consultora']::after {
   content: 'Consultora';
   display: block;
-  font-size: 10px;
+  font-family: 'Karla', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 12px;
   font-weight: 400;
-  opacity: 0.8;
+  color: rgba(255, 255, 255, 0.68);
 }
 
 /* Círculo turquesa. Sin icono propio el layout pinta `i.fa-user-circle`; se convierte en un círculo de 32 px. */
@@ -159,11 +232,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background: #00ccc0;
-  color: #0c1652;
+  background: #00a19a;
+  color: #ffffff;
   font-size: 18px;
   vertical-align: middle;
 }
@@ -171,10 +244,10 @@
 /* Iniciales de cada consultora (CSS no puede calcularlas: sale del mismo `title` que el nombre). */
 .layout-header .image-circle i[title='Viviana.velasquez Consultora']::before,
 .layout-header .image-circle i[title='Linda.lozano Consultora']::before {
-  font-family: 'Poppins', 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.02em;
+  font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0;
   color: #ffffff;
 }
 
@@ -188,23 +261,33 @@
 
 /* Con icono propio (avatar en el perfil del usuario), el mismo círculo. */
 .layout-header .image-circle span {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
   border: 0;
 }
 
 /* Cuadrícula de aplicaciones: discreta. */
 .layout-header .user-menu button .glyphicon-th {
-  font-size: 14px;
-  opacity: 0.85;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* El icono de aplicaciones del diseño (cuadrícula 2 x 2 de línea, Lucide) en lugar de la glyphicon 3 x 3. */
+.layout-header .user-menu button .glyphicon-th::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.8)' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E") no-repeat center / 18px 18px;
 }
 
 /* ── Barra de menú ───────────────────────────────────────────────────────────────────────────────────────── */
 
 .navbar-inverse {
-  background-color: #0c1652;
-  border-color: #0c1652;
+  background-color: #1d2751;
+  border-color: #1d2751;
 }
 
 /* Sin menús en esta aplicación: en escritorio la franja vacía sobraba (doblaba la altura de la cabecera). */
@@ -256,12 +339,12 @@
 .navbar-inverse .dropdown-menu > li > a:focus,
 .navbar-inverse .dropdown-menu > .active > a {
   color: #ffffff;
-  background-color: #0c1652;
+  background-color: #1d2751;
 }
 
-/* ── Área de contenido del layout: fondo casi blanco, como el diseño ─────────────────────────────────────── */
+/* ── Área de contenido del layout: el fondo de página del diseño ───────────────────────────────────────────── */
 
 body > .container-fluid,
 .layout-content {
-  background-color: #f7f8fa;
+  background-color: #f4f6f9;
 }

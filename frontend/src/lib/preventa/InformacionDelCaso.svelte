@@ -1,8 +1,11 @@
 <script lang="ts">
   /**
-   * «Información del caso» del rediseño de `frm20DisenarPropuesta` (1.5.1): secciones plegables con icono, rejilla
-   * etiqueta/valor de dos columnas, enlaces cortos con icono de enlace externo y, en el Negocio, la banda marino con el
-   * nombre y el monto. Todo de SOLO LECTURA: la consultora no edita HubSpot aquí.
+   * «Información del caso» del diseño definitivo (1.6.1), en frm10 y frm20: secciones plegables con icono (Ticket y
+   * Negocio abiertas, como el diseño), rejilla de etiquetas y valores, enlaces cortos que abren en otra pestaña y, en el
+   * Negocio, la banda navy con el nombre y el monto. Todo de SOLO LECTURA.
+   *
+   * El diseño solo muestra Ticket y Negocio; Empresa, Contactos y Comercial (que también trae `preventa/contexto`) van
+   * debajo con el mismo estilo, cerradas, para no perder información del CRM.
    */
   import {
     enlaceCorto,
@@ -52,37 +55,42 @@
     {#each lista as f (f.clave)}
       <div>
         <dt>{f.etiqueta}</dt>
-        <dd>
-          {#if f.url}
+        {#if f.url}
+          <dd>
             <a href={f.url} target="_blank" rel="noopener noreferrer" title={f.url}>
-              {f.texto}<svg class="externo" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2h5v5M14 2 7 9M12 9v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4" /></svg>
+              <span class="corto">{f.texto}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
               <span class="tc-sr">(se abre en otra pestaña)</span>
             </a>
-          {:else}{f.texto}{/if}
-        </dd>
+          </dd>
+        {:else}
+          <dd class="texto">{f.texto}</dd>
+        {/if}
       </div>
     {/each}
   </dl>
 {/snippet}
 
-<section class="tarjeta" aria-labelledby="titulo-informacion" aria-busy={!hubspot && !fallo}>
-  <header class="cabeza">
+{#snippet chevron()}
+  <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A5568" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+{/snippet}
+
+<section class="ds-tarjeta ds-tarjeta--recorte informacion" aria-labelledby="titulo-informacion" aria-busy={!hubspot && !fallo}>
+  <div class="ds-tarjeta__cabeza">
     <h2 id="titulo-informacion">Información del caso</h2>
     <span class="lectura"
-      ><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>Solo
-      lectura</span
+      ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>Solo lectura</span
     >
-  </header>
+  </div>
   {#if fallo}
-    <p class="tc-aviso tc-aviso--error aviso" role="alert"><strong>No se pudo cargar la información de HubSpot</strong>{fallo}</p>
+    <p class="ds-aviso ds-aviso--error aviso" role="alert"><strong>No se pudo cargar la información de HubSpot</strong>{fallo}</p>
   {:else if !hubspot}
     <div class="esqueleto" aria-label="Cargando la información del caso"><span></span><span></span><span></span></div>
   {:else}
     <details open data-panel="ticket">
       <summary>
         <span class="icono" aria-hidden="true"
-          ><svg viewBox="0 0 16 16"><path d="M2 5V3.5h12V5a1.5 1.5 0 0 0 0 3v0a1.5 1.5 0 0 0 0 3v1.5H2V11a1.5 1.5 0 0 0 0-3 1.5 1.5 0 0 0 0-3Z" /></svg></span
-        >Ticket
+          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /></svg></span
+        ><span class="nombre">Ticket</span>{@render chevron()}
       </summary>
       <div class="contenido">
         {#if hubspot.ticket.properties.content}<p class="descripcion">{hubspot.ticket.properties.content}</p>{/if}
@@ -92,10 +100,10 @@
     <details open data-panel="negocio">
       <summary>
         <span class="icono" aria-hidden="true"
-          ><svg viewBox="0 0 16 16"><rect x="2" y="5" width="12" height="9" rx="1" /><path d="M6 5V3h4v2M6 8v3M10 8v3" /></svg></span
-        >Negocio
+          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></svg></span
+        ><span class="nombre">Negocio</span>{@render chevron()}
       </summary>
-      <div class="contenido">
+      <div class="contenido negocio">
         {#if hubspot.deal}
           <div class="banda">
             <span>{valor(hubspot.deal.properties.dealname)}</span><strong>{monto(hubspot.deal)}</strong>
@@ -107,8 +115,8 @@
     <details data-panel="empresa">
       <summary>
         <span class="icono" aria-hidden="true"
-          ><svg viewBox="0 0 16 16"><path d="M3 14V3h6v11M9 7h4v7M5 5h2M5 8h2M5 11h2" /></svg></span
-        >Empresa
+          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" /><path d="M6 12H4a2 2 0 0 0-2 2v8h4" /><path d="M18 9h2a2 2 0 0 1 2 2v11h-4" /><path d="M10 6h4M10 10h4M10 14h4M10 18h4" /></svg></span
+        ><span class="nombre">Empresa</span>{@render chevron()}
       </summary>
       <div class="contenido">
         {#if hubspot.company}{@render rejilla(filas(hubspot.company))}{:else}<p class="vacio">Sin empresa asociada.</p>{/if}
@@ -117,8 +125,8 @@
     <details data-panel="contactos">
       <summary>
         <span class="icono" aria-hidden="true"
-          ><svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.5" /><path d="M3 14a5 5 0 0 1 10 0" /></svg></span
-        >Contactos <span class="cuenta">{hubspot.contacts.length}</span>
+          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg></span
+        ><span class="nombre">Contactos <span class="cuenta">{hubspot.contacts.length}</span></span>{@render chevron()}
       </summary>
       <div class="contenido">
         {#if hubspot.contacts.length === 0}<p class="vacio">Sin contactos asociados.</p>{/if}
@@ -136,13 +144,13 @@
     <details data-panel="comercial">
       <summary>
         <span class="icono" aria-hidden="true"
-          ><svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.5" /><path d="M3 14a5 5 0 0 1 10 0M11.5 3.5l1.5-1.5" /></svg></span
-        >Comercial (owner)
+          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg></span
+        ><span class="nombre">Comercial (owner)</span>{@render chevron()}
       </summary>
       <div class="contenido">
         <dl class="rejilla">
-          <div><dt>Nombre</dt><dd>{nombreDe(hubspot.owner)}</dd></div>
-          <div><dt>Correo</dt><dd>{valor(hubspot.owner?.email)}</dd></div>
+          <div><dt>Nombre</dt><dd class="texto">{nombreDe(hubspot.owner)}</dd></div>
+          <div><dt>Correo</dt><dd class="texto">{valor(hubspot.owner?.email)}</dd></div>
         </dl>
       </div>
     </details>
@@ -150,196 +158,187 @@
 </section>
 
 <style>
-  .tarjeta {
-    background: #fff;
-    border: 1px solid var(--d-borde);
-    border-radius: 6px;
-    box-shadow: 0 1px 3px rgb(12 22 82 / 0.08);
-    overflow: hidden;
-  }
-  .cabeza {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 1.1rem 1rem;
-    border-block-end: 1px solid var(--d-borde);
-  }
-  h2 {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--d-marino);
-  }
   .lectura {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    font-size: 0.72rem;
-    color: var(--d-suave);
-  }
-  .lectura svg {
-    inline-size: 0.8rem;
-    block-size: 0.8rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.4;
+    gap: 5px;
+    font-family: var(--ds-titulo);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ds-texto-m);
   }
   .aviso {
-    margin: 1rem;
+    margin: 16px 20px;
   }
   details {
-    border-block-end: 1px solid var(--d-borde);
+    border-bottom: 1px solid var(--ds-borde);
   }
   details:last-child {
-    border-block-end: 0;
+    border-bottom: 0;
   }
   summary {
-    cursor: pointer;
     list-style: none;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--ds-gris);
+    padding: 12px 20px;
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.85rem 1rem;
-    font-weight: 600;
-    font-size: 0.88rem;
-    color: var(--d-marino);
-    background: #fafbfd;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
   }
   details[open] > summary {
-    border-block-end: 1px solid var(--d-borde);
+    border-bottom: 1px solid var(--ds-borde);
   }
   summary::-webkit-details-marker {
     display: none;
   }
-  summary::after {
-    content: '';
-    margin-inline-start: auto;
-    inline-size: 0.45rem;
-    block-size: 0.45rem;
-    border-inline-end: 1.5px solid var(--d-suave);
-    border-block-end: 1.5px solid var(--d-suave);
-    transform: rotate(45deg);
-    transition: transform 0.15s;
-  }
-  details[open] > summary::after {
-    transform: rotate(-135deg);
+  summary:hover {
+    background: #f3f4f6;
   }
   summary:focus-visible {
-    outline: 3px solid var(--d-marino);
+    outline: 3px solid var(--ds-teal);
     outline-offset: -3px;
   }
   .icono {
-    inline-size: 1.6rem;
-    block-size: 1.6rem;
-    border-radius: 5px;
-    display: grid;
-    place-items: center;
-    background: var(--d-turquesa-suave);
-    color: var(--d-turquesa-texto);
+    width: 26px;
+    height: 26px;
+    border-radius: 4px;
+    background: var(--ds-teal-suave);
+    color: var(--ds-teal-texto);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
   }
-  .icono svg {
-    inline-size: 0.95rem;
-    block-size: 0.95rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.3;
+  .nombre {
+    flex: 1;
+    font-family: var(--ds-titulo);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ds-navy);
+  }
+  .chevron {
+    flex: none;
+    transition: transform 0.2s var(--ds-ease);
+  }
+  details[open] > summary .chevron {
+    transform: rotate(180deg);
   }
   .cuenta {
-    font-size: 0.72rem;
+    font-size: 11px;
     font-weight: 600;
-    color: var(--d-turquesa-texto);
-    background: var(--d-turquesa-suave);
+    color: var(--ds-teal-texto);
+    background: var(--ds-teal-suave);
     border-radius: 999px;
-    padding: 0 0.5rem;
+    padding: 1px 7px;
+    margin-left: 4px;
   }
   .contenido {
-    padding: 1rem;
+    padding: 16px 20px;
+  }
+  .negocio {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
   .descripcion {
-    margin: 0 0 1rem;
-    font-size: 0.82rem;
-    color: var(--d-texto);
+    margin: 0 0 14px;
+    font-size: 14px;
+    color: var(--ds-texto);
   }
   .rejilla {
+    margin: 0;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.1rem 1.5rem;
-    margin: 0;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px 20px;
   }
-  .rejilla dt {
-    font-size: 0.75rem;
-    color: var(--d-suave);
-    margin-block-end: 0.35rem;
+  .rejilla > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
   }
-  .rejilla dd {
+  dt {
+    font-family: var(--ds-titulo);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--ds-texto-m);
+  }
+  dd {
     margin: 0;
-    font-size: 0.82rem;
-    color: var(--d-texto);
+    min-width: 0;
+  }
+  .texto {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ds-navy);
     overflow-wrap: anywhere;
   }
-  .rejilla a {
-    color: var(--d-turquesa-texto);
-    font-weight: 500;
-    text-decoration: none;
+  dd a {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 5px;
+    max-width: 100%;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.6;
   }
-  .rejilla a:hover {
-    text-decoration: underline;
+  .corto {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .externo {
-    inline-size: 0.75rem;
-    block-size: 0.75rem;
+  dd a svg {
     flex: none;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
   }
   .banda {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 1rem;
-    padding: 0.85rem 0.75rem;
-    margin-block-end: 1.1rem;
-    border-radius: 3px;
-    background: #1b2040;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 4px;
+    background: var(--ds-navy);
     color: #fff;
-    font-size: 0.8rem;
+  }
+  .banda span {
+    font-size: 14px;
+    line-height: 1.35;
   }
   .banda strong {
-    color: var(--d-turquesa);
-    font-size: 0.95rem;
+    font-family: var(--ds-titulo);
+    font-size: 16px;
+    font-weight: 700;
+    color: #80fff4;
     white-space: nowrap;
   }
   .vacio {
     margin: 0;
-    color: var(--d-suave);
-    font-size: 0.82rem;
+    font-size: 14px;
+    color: var(--ds-texto-m);
   }
   .contacto {
     display: grid;
-    gap: 0.15rem;
-    margin: 0 0 0.75rem;
-    font-size: 0.82rem;
+    gap: 2px;
+    margin: 0 0 12px;
+    font-size: 14px;
   }
-  .contacto a {
-    color: var(--d-turquesa-texto);
+  .contacto strong {
+    font-family: var(--ds-titulo);
+    font-weight: 600;
+    color: var(--ds-navy);
   }
   .esqueleto {
     display: grid;
-    gap: 0.6rem;
-    padding: 1rem;
+    gap: 10px;
+    padding: 16px 20px;
   }
   .esqueleto span {
-    block-size: 0.9rem;
+    height: 14px;
     border-radius: 4px;
-    background: linear-gradient(90deg, #eef0f6, #f8f9fc, #eef0f6);
-  }
-  @media (max-width: 30rem) {
-    .rejilla {
-      grid-template-columns: 1fr;
-    }
+    background: linear-gradient(90deg, #eef0f4, #f7f8fa, #eef0f4);
   }
 </style>

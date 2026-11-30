@@ -7,6 +7,8 @@ import '$lib/estilos/marcaEnVivo';
 import '$lib/estilos/enMarco';
 // Tema corporativo Trycore (sobre los tokens).
 import '$lib/preventa/tema.css';
+// Diseño definitivo de Preventa (1.6.1): tokens del Trycore Design System, Poppins y Karla.
+import '$lib/preventa/disenio.css';
 import { propsDeDemo } from '$lib/preventa/demo';
 import Frm20DisenarPropuesta from './Frm20DisenarPropuesta.svelte';
 

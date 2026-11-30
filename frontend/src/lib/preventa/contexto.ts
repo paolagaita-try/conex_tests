@@ -111,9 +111,15 @@ export function valorDe(clave: string, v: unknown): string {
 }
 
 /** Texto corto de un enlace (sin protocolo ni `www.`, recortado) para mostrarlo en una rejilla estrecha. */
-export function enlaceCorto(url: string, maximo = 28): string {
-  const sin = url.replace(/^https?:\/\//, '').replace(/^www\./, '');
-  return sin.length > maximo ? `${sin.slice(0, maximo - 3)}...` : sin;
+export function enlaceCorto(url: string, maximo = 18): string {
+  // Como el diseño definitivo (1.6.1): el dominio y, de la ruta, los primeros `maximo` caracteres con «…».
+  try {
+    const u = new URL(url);
+    const ruta = u.pathname.length > maximo ? `${u.pathname.slice(0, maximo)}…` : u.pathname;
+    return u.hostname + ruta;
+  } catch {
+    return url;
+  }
 }
 
 /** Etiqueta legible de una clave de HubSpot (`hs_ticket_priority` → «Prioridad del ticket»; sin traducción, «Mi campo»). */
