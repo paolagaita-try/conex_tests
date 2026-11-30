@@ -54,8 +54,9 @@ inventado. Cada owner, pipeline y esquema se lee una vez por petición.
 ## `POST preventa/enValidacion` (versión 1.6)
 
 `POST /bonita/API/extension/preventa/enValidacion` con cuerpo `{"ticketId": "<id>"}`. Permiso:
-`preventa_en_validacion`. Lo llama `frm10ValidarSolicitud` al abrir una tarea pendiente: el ticket pasa de «Solicitud
-recibida» (`stage.recibido`) a «En validación» (`stage.enValidacion`) — decisión de la usuaria del 2026-11-27.
+`preventa_en_validacion`. Lo llama `frm10ValidarSolicitud` cuando la consultora pulsa «Iniciar validación» (abrir la tarea no lo llama): el
+ticket pasa de «Solicitud recibida» (`stage.recibido`) a «En validación» (`stage.enValidacion`) — decisión de la
+usuaria del 2026-11-27, ajustada el 2026-11-30.
 
 | Código | Cuándo | Cuerpo |
 |---|---|---|

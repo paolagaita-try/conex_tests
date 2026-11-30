@@ -1729,7 +1729,7 @@
         },
         {
           "anfitrion": null,
-          "documentacion": "Fija el propietario; el ticket **sigue en «Solicitud recibida»** (desde la versión 1.6: pasa a «En validación» solo cuando la consultora abre la tarea, ver «Paso a En validación al abrir la tarea»)",
+          "documentacion": "Fija el propietario; el ticket **sigue en «Solicitud recibida»** (pasa a «En validación» solo cuando la consultora pulsa «Iniciar validación» en el formulario, ver «Paso a En validación al iniciar la validación»)",
           "duracion": null,
           "id": "6_actualizarTicket",
           "interruptor": null,

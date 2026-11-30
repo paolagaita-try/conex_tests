@@ -5,7 +5,7 @@ import spock.lang.Specification
 import spock.lang.Unroll
 
 /**
- * preventa/enValidacion (versión 1.6): al abrir la tarea de validación, el ticket pasa de «Solicitud recibida» (1) a
+ * preventa/enValidacion (versión 1.6, ajustada el 2026-11-30): al pulsar «Iniciar validación», el ticket pasa de «Solicitud recibida» (1) a
  * «En validación» (2); solo desde 1, solo para quien tiene la tarea pendiente, y sin romper si HubSpot falla.
  */
 class PasoAEnValidacionSpec extends Specification {

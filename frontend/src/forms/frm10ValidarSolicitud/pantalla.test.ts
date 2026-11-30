@@ -229,7 +229,7 @@ describe('Frm10ValidarSolicitud: sin tarea que trabajar (demo v1.5)', () => {
   });
 });
 
-describe('Frm10ValidarSolicitud: estado real del ticket y «En validación» al abrir (1.6)', () => {
+describe('Frm10ValidarSolicitud: estado real del ticket e «Iniciar validación» (1.7)', () => {
   const conEstado = (estado: { id: string; etiqueta: string } | null, comercialCreadorNombre: string | null = null) =>
     vi.fn(async () => ({
       caso: CASO_EJEMPLO,
@@ -243,45 +243,82 @@ describe('Frm10ValidarSolicitud: estado real del ticket y «En validación» al 
         },
       },
     }));
+  const RECIBIDA = { id: '1', etiqueta: 'Solicitud recibida' };
+  const INICIAR = { name: 'Iniciar validación' };
 
   it('ESTADO muestra el estado real del ticket en HubSpot y «Comercial creador» su nombre', async () => {
-    const marcar = vi.fn(() => new Promise<never>(() => undefined)); // aún sin respuesta
-    render(Frm10ValidarSolicitud, {
-      props: { enviar: vi.fn(), cargar: conEstado({ id: '1', etiqueta: 'Solicitud recibida' }, 'Andrea Comercial'), marcar },
-    });
+    const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
+    render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: conEstado(RECIBIDA, 'Andrea Comercial'), marcar } });
     expect(await screen.findByTestId('estado-ticket')).toHaveTextContent('Solicitud recibida');
     expect(screen.getByText('Andrea Comercial')).toBeInTheDocument();
     expect(screen.queryByText('89450376')).toBeNull();
   });
 
   it('sin estado ni nombre en la respuesta, se queda el respaldo de siempre y el id del comercial', async () => {
-    const marcar = vi.fn(() => new Promise<never>(() => undefined));
+    const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
     render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: conEstado(null, null), marcar } });
     expect(await screen.findByTestId('estado-ticket')).toHaveTextContent(String(CASO_EJEMPLO.estado));
     expect(screen.getByText('89450376')).toBeInTheDocument();
   });
 
-  it('al abrir la tarea llama UNA vez a enValidacion con el ticket y refresca el estado con la respuesta', async () => {
+  it('abrir la tarea NO cambia el estado: con «Solicitud recibida» no llama a enValidacion y los campos están desactivados', async () => {
+    const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
+    render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: conEstado(RECIBIDA), marcar } });
+    expect(await screen.findByRole('button', INICIAR)).toBeEnabled();
+    expect(screen.getByText('Aún no has iniciado la validación')).toBeInTheDocument();
+    for (const r of screen.getAllByRole('radio')) expect(r).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: /Nota de validación/ })).toBeDisabled();
+    expect(screen.getByRole('button', BOTON)).toBeDisabled();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(marcar).not.toHaveBeenCalled();
+    expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Solicitud recibida');
+  });
+
+  it('«Iniciar validación» llama UNA vez a enValidacion, refresca el estado y habilita los campos', async () => {
     const marcar = vi.fn(async (_id: string) => ({ stage: '2', cambiado: true }));
-    render(Frm10ValidarSolicitud, {
-      props: { enviar: vi.fn(), cargar: conEstado({ id: '1', etiqueta: 'Solicitud recibida' }), marcar },
-    });
+    render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: conEstado(RECIBIDA), marcar } });
+    await fireEvent.click(await screen.findByRole('button', INICIAR));
     await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En validación'));
     expect(marcar).toHaveBeenCalledTimes(1);
     expect(marcar).toHaveBeenCalledWith('4821');
+    expect(screen.queryByRole('button', INICIAR)).toBeNull();
+    expect(screen.getByTestId('validacion-iniciada')).toHaveTextContent(/Validación iniciada hoy a las/);
+    for (const r of screen.getAllByRole('radio')) expect(r).toBeEnabled();
+    expect(screen.getByRole('textbox', { name: /Nota de validación/ })).toBeEnabled();
+    expect(screen.getByRole('button', BOTON)).toBeEnabled();
   });
 
-  it('si enValidacion falla (p. ej. 403), la pantalla sigue usable con el estado que trajo HubSpot', async () => {
-    const marcar = vi.fn(async () => {
-      throw new Error('La API de Bonita respondió 403');
-    });
-    render(Frm10ValidarSolicitud, {
-      props: { enviar: vi.fn(), cargar: conEstado({ id: '1', etiqueta: 'Solicitud recibida' }), marcar },
-    });
-    await waitFor(() => expect(marcar).toHaveBeenCalledTimes(1));
+  it('ya iniciada (ticket en «En validación») o de vuelta tras «bloqueado»: sin botón, campos habilitados, sin llamar', async () => {
+    for (const estado of [
+      { id: '2', etiqueta: 'En validación' },
+      { id: '1425810257', etiqueta: 'En espera información del lead' },
+    ]) {
+      const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
+      const { unmount } = render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: conEstado(estado), marcar } });
+      expect(await screen.findByTestId('estado-ticket')).toHaveTextContent(estado.etiqueta);
+      expect(screen.queryByRole('button', INICIAR)).toBeNull();
+      expect(screen.getByRole('textbox', { name: /Nota de validación/ })).toBeEnabled();
+      expect(marcar).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
+  it('si enValidacion falla, avisa, deja trabajar y lo reintenta justo antes de enviar', async () => {
+    const marcar = vi
+      .fn<(id: string) => Promise<{ stage: string; cambiado: boolean }>>()
+      .mockRejectedValueOnce(new Error('La API de Bonita respondió 403'))
+      .mockResolvedValue({ stage: '2', cambiado: true });
+    const enviar = vi.fn(async (_c: unknown) => undefined);
+    render(Frm10ValidarSolicitud, { props: { enviar, cargar: conEstado(RECIBIDA), marcar } });
+    await fireEvent.click(await screen.findByRole('button', INICIAR));
+    expect(await screen.findByTestId('validacion-iniciada')).toHaveTextContent(/No se pudo actualizar el estado en HubSpot/);
     expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Solicitud recibida');
-    expect(screen.getByRole('button', { name: 'Enviar validación' })).toBeEnabled();
-    expect(screen.queryByRole('alert')).toBeNull();
+    await fireEvent.click(screen.getByRole('radio', { name: /^Bloqueado/ }));
+    await fireEvent.input(screen.getByRole('textbox', { name: /Nota de validación/ }), { target: { value: 'x' } });
+    await fireEvent.click(screen.getByRole('button', BOTON));
+    await waitFor(() => expect(enviar).toHaveBeenCalledOnce());
+    expect(marcar).toHaveBeenCalledTimes(2);
+    expect(marcar.mock.invocationCallOrder[1]).toBeLessThan(enviar.mock.invocationCallOrder[0]);
   });
 
   it('sin tarea pendiente (ya completada) no llama a enValidacion', async () => {
@@ -290,6 +327,16 @@ describe('Frm10ValidarSolicitud: estado real del ticket y «En validación» al 
     await screen.findByRole('heading', { name: 'Esta tarea ya se completó' });
     expect(marcar).not.toHaveBeenCalled();
   });
+
+  it('axe: sin infracciones con el aviso «Iniciar validación» y tras iniciar', async () => {
+    const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
+    const { container } = render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: conEstado(RECIBIDA), marcar } });
+    await screen.findByRole('button', INICIAR);
+    expect(await infraccionesAxe(container)).toEqual([]);
+    await fireEvent.click(screen.getByRole('button', INICIAR));
+    await screen.findByTestId('validacion-iniciada');
+    expect(await infraccionesAxe(container)).toEqual([]);
+  }, 15_000);
 });
 
 describe('marcarEnValidacion (1.6)', () => {
@@ -327,11 +374,16 @@ describe('marcarEnValidacion (1.6)', () => {
 
 describe('Frm10ValidarSolicitud: ajustes de la prueba en vivo de la 1.6', () => {
   const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
+  const cargarRecibida = async () => ({
+    caso: CASO_EJEMPLO,
+    hubspot: { ...CONTEXTO_EJEMPLO, ticket: { ...CONTEXTO_EJEMPLO.ticket, estado: { id: '1', etiqueta: 'Solicitud recibida' } } },
+  });
 
   async function enviarCon(resultado: 'Viable' | 'Bloqueado' | 'No viable') {
     const enviar = vi.fn(async (_c: unknown) => undefined);
-    render(Frm10ValidarSolicitud, { props: { enviar, cargar, marcar } });
+    render(Frm10ValidarSolicitud, { props: { enviar, cargar: cargarRecibida, marcar } });
     await screen.findByRole('heading', { level: 1, name: /Automatizar la radicación/ });
+    await fireEvent.click(await screen.findByRole('button', { name: 'Iniciar validación' }));
     await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En validación'));
     await fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${resultado}`) }));
     if (resultado === 'Viable') {
@@ -382,7 +434,7 @@ describe('Frm10ValidarSolicitud: ajustes de la prueba en vivo de la 1.6', () => 
 });
 
 describe('Frm10ValidarSolicitud: la etapa del ticket sigue a la tarjeta ESTADO (prueba real 1.6.1)', () => {
-  it('tras enValidacion, «Información del caso › Ticket › Etapa del ticket» dice lo mismo que la tarjeta', async () => {
+  it('tras «Iniciar validación», «Información del caso › Ticket › Etapa del ticket» dice lo mismo que la tarjeta', async () => {
     const cargarConEtapa = vi.fn(async () => ({
       caso: CASO_EJEMPLO,
       hubspot: {
@@ -397,6 +449,7 @@ describe('Frm10ValidarSolicitud: la etapa del ticket sigue a la tarjeta ESTADO (
     }));
     const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
     const { container } = render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: cargarConEtapa, marcar } });
+    await fireEvent.click(await screen.findByRole('button', { name: 'Iniciar validación' }));
     await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En validación'));
     expect(container.querySelector('[data-panel="ticket"]')).toHaveTextContent(/Etapa del ticket\s*En validación/);
   });
