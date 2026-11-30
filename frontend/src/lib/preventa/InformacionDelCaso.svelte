@@ -10,11 +10,11 @@
   import {
     enlaceCorto,
     esUrl,
-    etiquetaDe,
+    etiquetaPara,
     nombreDe,
     ticketParaMostrar,
     valor,
-    valorDe,
+    valorPara,
     type ContextoPreventa,
     type ObjetoHubspot,
   } from './contexto';
@@ -22,8 +22,10 @@
   interface Props {
     hubspot: ContextoPreventa | null;
     fallo?: string | null;
+    /** El estado que ya muestra la pantalla (p. ej. tras `enValidacion`): la «Etapa del ticket» dice lo mismo. */
+    estadoTicket?: string | null;
   }
-  const { hubspot, fallo = null }: Props = $props();
+  const { hubspot, fallo = null, estadoTicket = null }: Props = $props();
 
   type Fila = { clave: string; etiqueta: string; texto: string; url: string | null };
   function filas(o: ObjetoHubspot | null, ocultar: string[] = []): Fila[] {
@@ -32,7 +34,7 @@
       .filter(([k, v]) => !ocultar.includes(k) && v !== null && v !== '')
       .map(([k, v]) => {
         const url = esUrl(v) ? (v as string) : null;
-        return { clave: k, etiqueta: etiquetaDe(k), texto: url ? enlaceCorto(url) : valorDe(k, v), url };
+        return { clave: k, etiqueta: etiquetaPara(o, k), texto: url ? enlaceCorto(url) : valorPara(o, k, v), url };
       });
   }
   function monto(o: ObjetoHubspot | null): string {
@@ -94,7 +96,7 @@
       </summary>
       <div class="contenido">
         {#if hubspot.ticket.properties.content}<p class="descripcion">{hubspot.ticket.properties.content}</p>{/if}
-        {@render rejilla(filas(ticketParaMostrar(hubspot.ticket), ['subject', 'content']))}
+        {@render rejilla(filas(ticketParaMostrar(hubspot.ticket, estadoTicket), ['subject', 'content']))}
       </div>
     </details>
     <details open data-panel="negocio">
@@ -119,17 +121,17 @@
         ><span class="nombre">Empresa</span>{@render chevron()}
       </summary>
       <div class="contenido">
-        {#if hubspot.company}{@render rejilla(filas(hubspot.company))}{:else}<p class="vacio">Sin empresa asociada.</p>{/if}
+        {#if hubspot.company}{@render rejilla(filas(hubspot.company))}{:else}<p class="vacio">Sin empresa asociada en HubSpot.</p>{/if}
       </div>
     </details>
     <details data-panel="contactos">
       <summary>
         <span class="icono" aria-hidden="true"
           ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg></span
-        ><span class="nombre">Contactos <span class="cuenta">{hubspot.contacts.length}</span></span>{@render chevron()}
+        ><span class="nombre">Contactos{#if hubspot.contacts.length > 0}&nbsp;<span class="cuenta">{hubspot.contacts.length}</span>{/if}</span>{@render chevron()}
       </summary>
       <div class="contenido">
-        {#if hubspot.contacts.length === 0}<p class="vacio">Sin contactos asociados.</p>{/if}
+        {#if hubspot.contacts.length === 0}<p class="vacio">Sin contactos asociados en HubSpot.</p>{/if}
         {#each hubspot.contacts as c (c.id)}
           {@const q = c.properties}
           <p class="contacto">
@@ -145,13 +147,15 @@
       <summary>
         <span class="icono" aria-hidden="true"
           ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg></span
-        ><span class="nombre">Comercial (owner)</span>{@render chevron()}
+        ><span class="nombre">Propietario del ticket</span>{@render chevron()}
       </summary>
       <div class="contenido">
-        <dl class="rejilla">
-          <div><dt>Nombre</dt><dd class="texto">{nombreDe(hubspot.owner)}</dd></div>
-          <div><dt>Correo</dt><dd class="texto">{valor(hubspot.owner?.email)}</dd></div>
-        </dl>
+        {#if hubspot.owner}
+          <dl class="rejilla">
+            <div><dt>Nombre</dt><dd class="texto">{nombreDe(hubspot.owner)}</dd></div>
+            <div><dt>Correo</dt><dd class="texto">{valor(hubspot.owner.email)}</dd></div>
+          </dl>
+        {:else}<p class="vacio">Sin propietario en HubSpot.</p>{/if}
       </div>
     </details>
   {/if}

@@ -24,10 +24,11 @@ Permiso: `preventa_contexto_lectura` (page.properties).
 {
   "ticket":   {"id": "...", "properties": {...},
                "estado": {"id": "<stage>", "etiqueta": "<nombre del stage>" | null} | null,
-               "comercialCreadorNombre": "Nombre Apellido" | null},
-  "deal":     {"id": "...", "properties": {...}} | null,
-  "company":  {"id": "...", "properties": {...}} | null,
-  "contacts": [{"id": "...", "properties": {...}}],
+               "comercialCreadorNombre": "Nombre Apellido" | null,
+               "etiquetas": {"<propiedad>": "<etiqueta en HubSpot>"}, "legibles": {"<propiedad>": "<valor legible>"}},
+  "deal":     {"id": "...", "properties": {...}, "etiquetas": {...}, "legibles": {...}} | null,
+  "company":  {"id": "...", "properties": {...}, "etiquetas": {...}, "legibles": {...}} | null,
+  "contacts": [{"id": "...", "properties": {...}, "etiquetas": {...}, "legibles": {...}}],
   "owner":    {"id", "email", "firstName", "lastName", "userId"} | null
 }
 ```
@@ -41,6 +42,14 @@ Desde la versión 1.6 el ticket trae además `estado` (el stage y su etiqueta, l
 `/crm/v3/pipelines/tickets/{hs_pipeline}`) y `comercialCreadorNombre` (nombre del owner cuyo id está en
 `comercial_creador`, por `/crm/v3/owners/{id}`). Son de apoyo: si HubSpot no los da o falla al leerlos, salen como
 `etiqueta: null` / `null` y el contexto se responde igual (sin 502).
+
+Desde la versión 1.6.1 cada objeto trae `etiquetas` y `legibles` (`NombresLegibles.groovy`), solo de las propiedades con
+valor: la etiqueta real de la propiedad (`/crm/v3/properties/{tipo}`) y el valor legible cuando difiere del crudo: el
+nombre del owner (`hubspot_owner_id`, `comercial_creador` y las de `referencedObjectType: OWNER`, por
+`/crm/v3/owners/{id}`, para cualquier owner), el nombre del pipeline y de la etapa (tickets: `/crm/v3/pipelines/tickets/{id}`;
+Negocios: `/crm/v3/pipelines/deals/{id}`) y la etiqueta de la opción en las propiedades de lista. Lo que no se resuelve
+(404, error, opción que no está en el esquema) **no aparece**: el formulario muestra entonces el valor crudo, nunca uno
+inventado. Cada owner, pipeline y esquema se lee una vez por petición.
 
 ## `POST preventa/enValidacion` (versión 1.6)
 
@@ -103,7 +112,10 @@ esquema real (`GET /crm/v3/properties/{objeto}`, 2026-11-24):
 
 `tickets`, `crm.objects.deals.read`, `crm.objects.companies.read`, `crm.objects.contacts.read`,
 `crm.objects.owners.read`. El scope `tickets` cubre también la lectura del pipeline de tickets y el PATCH del stage
-(versión 1.6). (Los `crm.schemas.*.read` solo hicieron falta para leer el esquema al elegir propiedades.)
+(versión 1.6). Desde la 1.6.1 se lee también el esquema de propiedades (`/crm/v3/properties/{tipo}`) para las
+etiquetas y las opciones: con el token actual responde 200 (comprobado el 2026-11-26 en Negocios); si un portal no lo
+permite, el contexto sale igual, sin etiquetas ni opciones legibles (los nombres de owner y de pipeline no dependen de
+él).
 
 ## Despliegue (pendiente)
 

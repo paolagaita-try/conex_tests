@@ -13,6 +13,10 @@ import org.slf4j.LoggerFactory
  * `comercialCreadorNombre` («Nombre Apellido» del owner cuyo id está en `comercial_creador`). Los dos son de apoyo:
  * si HubSpot no los da (pipeline u owner inexistente, o error al leerlos), salen como `etiqueta: null` / `null` y el
  * contexto se responde igual.
+ *
+ * Versión 1.6.1: cada objeto (ticket, Negocio, empresa, contactos) trae `etiquetas` y `legibles` ({@link NombresLegibles}):
+ * la etiqueta real de cada propiedad y su valor legible (nombre del owner, del pipeline y de la etapa, etiqueta de la
+ * opción). Lo que no se resuelve no aparece: el formulario muestra el valor crudo, nunca uno inventado.
  */
 class ContextoPreventa {
 
@@ -42,9 +46,10 @@ class ContextoPreventa {
 
             List<String> idsContactos = (deal ? ids(deal, "contacts") : [])
             if (!idsContactos) idsContactos = ids(ticket, "contacts")
+            NombresLegibles nombres = new NombresLegibles(hs)
             List<Map> contactos = idsContactos.take(cfg.maximoContactos).collect { String id ->
                 hs.leer("/crm/v3/objects/contacts/" + id + "?properties=" + Propiedades.CONTACT.join(","))
-            }.findAll { it != null }.collect { objeto(it) }
+            }.findAll { it != null }.collect { objeto(it) + nombres.deObjeto("contacts", it.properties as Map) }
 
             Map owner = null
             String ownerId = (ticket.properties as Map)?.get("hubspot_owner_id") as String
@@ -53,10 +58,12 @@ class ContextoPreventa {
                 owner = o ? Propiedades.OWNER.collectEntries { [(it): o[it]] } : null
             }
 
-            Map ticketOut = objeto(ticket) + [estado: estado(hs, ticket.properties as Map),
-                                              comercialCreadorNombre: comercialCreador(hs, ticket.properties as Map)]
-            Respuesta.ok([ticket : ticketOut, deal: deal ? objeto(deal) : null,
-                          company: company ? objeto(company) : null, contacts: contactos, owner: owner])
+            Map ticketOut = objeto(ticket) + nombres.deObjeto("tickets", ticket.properties as Map) +
+                    [estado: estado(nombres, ticket.properties as Map),
+                     comercialCreadorNombre: comercialCreador(nombres, ticket.properties as Map)]
+            Map dealOut = deal ? objeto(deal) + nombres.deObjeto("deals", deal.properties as Map) : null
+            Map companyOut = company ? objeto(company) + nombres.deObjeto("companies", company.properties as Map) : null
+            Respuesta.ok([ticket : ticketOut, deal: dealOut, company: companyOut, contacts: contactos, owner: owner])
         } catch (FalloHubspot f) {
             LOG.warn("preventa/contexto: {}", f.message) // el mensaje solo lleva código y ruta, nunca el token
             Respuesta.falloHubspot(f.estado)
@@ -64,34 +71,23 @@ class ContextoPreventa {
     }
 
     /** El stage del ticket y su etiqueta en el pipeline; la etiqueta es `null` si no se puede leer. */
-    static Map estado(ClienteHubspot hs, Map propiedades) {
+    static Map estado(ClienteHubspot hs, Map propiedades) { estado(new NombresLegibles(hs), propiedades) }
+
+    static Map estado(NombresLegibles nombres, Map propiedades) {
         String stage = propiedades?.get("hs_pipeline_stage") as String
         String pipeline = propiedades?.get("hs_pipeline") as String
         if (!stage) return null
-        String etiqueta = null
-        if (pipeline ==~ /[A-Za-z0-9-]{1,40}/) {
-            try {
-                Map p = hs.leer("/crm/v3/pipelines/tickets/" + pipeline)
-                etiqueta = ((p?.stages ?: []) as List<Map>).find { (it.id as String) == stage }?.label as String
-            } catch (FalloHubspot f) {
-                LOG.warn("preventa/contexto: sin etiqueta del stage: {}", f.message)
-            }
-        }
+        String etiqueta = ((nombres.pipeline("tickets", pipeline)?.stages ?: []) as List<Map>)
+                .find { (it.id as String) == stage }?.label as String
         [id: stage, etiqueta: etiqueta]
     }
 
     /** «Nombre Apellido» del owner de `comercial_creador`; `null` si no es un id de owner o no se puede leer. */
-    static String comercialCreador(ClienteHubspot hs, Map propiedades) {
+    static String comercialCreador(ClienteHubspot hs, Map propiedades) { comercialCreador(new NombresLegibles(hs), propiedades) }
+
+    static String comercialCreador(NombresLegibles nombres, Map propiedades) {
         String id = (propiedades?.get("comercial_creador") as String)?.trim()
-        if (!(id ==~ /[0-9]{1,20}/)) return null
-        try {
-            Map o = hs.leer("/crm/v3/owners/" + id)
-            String nombre = [o?.firstName, o?.lastName].findAll { it }.join(" ").trim()
-            nombre ?: null
-        } catch (FalloHubspot f) {
-            LOG.warn("preventa/contexto: sin nombre del comercial creador: {}", f.message)
-            null
-        }
+        nombres.owner(id)
     }
 
     /** Un único `ticketId` alfanumérico (con guiones), sin otros parámetros: nada que pueda alterar la ruta de HubSpot. */

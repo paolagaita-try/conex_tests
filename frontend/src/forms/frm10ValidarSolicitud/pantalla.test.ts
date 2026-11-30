@@ -380,3 +380,24 @@ describe('Frm10ValidarSolicitud: ajustes de la prueba en vivo de la 1.6', () => 
     expect(negocio).not.toHaveTextContent('newbusiness');
   });
 });
+
+describe('Frm10ValidarSolicitud: la etapa del ticket sigue a la tarjeta ESTADO (prueba real 1.6.1)', () => {
+  it('tras enValidacion, «Información del caso › Ticket › Etapa del ticket» dice lo mismo que la tarjeta', async () => {
+    const cargarConEtapa = vi.fn(async () => ({
+      caso: CASO_EJEMPLO,
+      hubspot: {
+        ...CONTEXTO_EJEMPLO,
+        ticket: {
+          ...CONTEXTO_EJEMPLO.ticket,
+          properties: { ...CONTEXTO_EJEMPLO.ticket.properties, hs_pipeline_stage: '1' },
+          estado: { id: '1', etiqueta: 'Solicitud recibida' },
+          legibles: { hs_pipeline_stage: 'Solicitud recibida' },
+        },
+      },
+    }));
+    const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
+    const { container } = render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: cargarConEtapa, marcar } });
+    await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En validación'));
+    expect(container.querySelector('[data-panel="ticket"]')).toHaveTextContent(/Etapa del ticket\s*En validación/);
+  });
+});

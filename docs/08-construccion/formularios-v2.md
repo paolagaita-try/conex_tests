@@ -183,6 +183,19 @@ creador, reintento, sin tarea, tarea completada, traducciones) no cambia.
 - **frmOverview** (vista del caso): el portal la abre con `?id=<caseId>` y se tomaba por id de tarea, así que decía «Esta
   tarea ya se completó». `contextoDeResumen` lee ese `id` como el del caso (regresión de 1.5.1, vista en vivo).
 
+**Información real y legible de HubSpot** (prueba real de la usuaria, 1.6.1): nada inventado, nada de ids crudos.
+
+- `preventa/contexto` trae por objeto `etiquetas` y `legibles` (ver el README de la extensión). «Información del caso»
+  usa la etiqueta española para las propiedades estándar y la real de HubSpot para las del portal (`etiquetaPara`), y el
+  valor legible real si lo hay; si no, el crudo con formato (`valorPara`).
+- Pipeline y etapa del ticket y del Negocio por su nombre («Mesa de preventa», «Comercial (People y Tecnología)»,
+  «Preventa / Solución GH»); «Propietario» con el nombre del owner (antes «ID del propietario en HubSpot»).
+- Comercial creador: el nombre de su owner, para cualquier owner; sin valor en HubSpot, «Sin dato en HubSpot».
+- Empresa y Contactos: sin asociaciones en el ticket ni en el Negocio, «Sin empresa asociada en HubSpot» / «Sin
+  contactos asociados en HubSpot», sin el «0». La sección «Comercial (owner)» pasa a «Propietario del ticket» (es la
+  consultora dueña del ticket, no el comercial).
+- frm10: la «Etapa del ticket» sigue a la tarjeta ESTADO tras `enValidacion` (antes quedaba en «Solicitud recibida»).
+
 **Lo que no se igualó, y por qué**
 
 - **La barra superior** del diseño no va dentro de los formularios: en Bonita la pinta el layout de la aplicación y se

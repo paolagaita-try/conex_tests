@@ -171,7 +171,7 @@
 
     <div class="ds-columnas">
       <div class="ds-lateral">
-        <InformacionDelCaso hubspot={datos?.hubspot ?? null} fallo={falloLectura} />
+        <InformacionDelCaso hubspot={datos?.hubspot ?? null} fallo={falloLectura} estadoTicket={estadoRefrescado} />
       </div>
 
       <section class="ds-principal ds-tarjeta" aria-labelledby="titulo-validacion">
