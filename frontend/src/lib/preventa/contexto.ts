@@ -7,6 +7,7 @@ import { peticion, tareaHumana } from '$lib/bonita/cliente';
 import { ErrorDeBonita } from '$lib/bonita/tipos';
 import { idCasoDe, leerCaso } from '$lib/bonita/caso';
 import type { ContextoBonita } from '$lib/bonita/tipos';
+import { parametroDeUrl } from '$lib/bonita/config';
 
 export interface ObjetoHubspot {
   readonly id: string;
@@ -168,6 +169,16 @@ export class TareaCompletada extends Error {
     super('Esta tarea ya se completó.');
     this.name = 'TareaCompletada';
   }
+}
+
+/**
+ * Contexto de la vista del caso (frmOverview). El portal la abre con `?id=<caseId>` (dirección corta
+ * `/portal/form/processInstance/{id}`), y `leerContexto` toma un id corto por id de TAREA: `comprobarEntrada` pedía
+ * entonces una tarea con el número del caso, recibía 404 y la vista decía «Esta tarea ya se completó» (visto en vivo,
+ * 1.6.1). Aquí el `id` es el del caso y no hay tarea.
+ */
+export function contextoDeResumen(contexto: ContextoBonita, id: string | null = parametroDeUrl('id')): ContextoBonita {
+  return { ...contexto, idTarea: null, idCaso: contexto.idCaso ?? id ?? contexto.idTarea };
 }
 
 /** Estados de una tarea humana que ya no admiten envío. */

@@ -127,3 +127,12 @@ describe('tema Trycore: barra alineada con el contenido (revisión en Bonita rea
     expect(bloque('.layout-header .image-circle button')).toMatch(/padding:\s*0 0 0 10px/);
   });
 });
+
+describe('tema Trycore: bloque de usuario al borde derecho a cualquier ancho (revisión en vivo, 1.6.1)', () => {
+  it('el título absorbe el espacio libre y el usuario y las aplicaciones no se estiran', () => {
+    expect(bloque('.layout-header .row-centered > .row > div:nth-child(2)')).toMatch(/flex:\s*1 1 auto/);
+    expect(bloque('.layout-header .row-centered > .row > div:nth-child(3)')).toMatch(/flex:\s*0 0 auto/);
+    expect(bloque('.layout-header .row-centered > .row > div:nth-child(4)')).toMatch(/flex:\s*0 0 auto/);
+    expect(bloque('.layout-header .user-info > .row')).toMatch(/justify-content:\s*flex-end/);
+  });
+});

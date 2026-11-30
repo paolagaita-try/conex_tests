@@ -175,7 +175,7 @@ describe('pantalla frm_10_validarSolicitud', () => {
     expect(await infraccionesAxe(container)).toEqual([]);
     await fireEvent.click(screen.getByRole('radio', { name: /^Bloqueado/ }));
     expect(await infraccionesAxe(container)).toEqual([]);
-  });
+  }, 15_000); // axe sobre el DOM completo tarda más con toda la suite en paralelo
 });
 
 describe('validación de frm_10_validarSolicitud (espeja las constraints del contrato)', () => {

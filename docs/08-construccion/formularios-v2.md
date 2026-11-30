@@ -175,7 +175,13 @@ creador, reintento, sin tarea, tarea completada, traducciones) no cambia.
   (logo pegado al borde). Ahora `float: none`, 1240 px y 24 px de relleno; la columna del logo se ajusta al logo y el
   nombre queda a 10 px del círculo. Medido en vivo a 1280 px: logo a 45 px (diseño 44), título a 201 px (diseño 201).
   Con la barra de desplazamiento del marco, el contenido del formulario queda unos 5 px a la izquierda de la barra.
+- Bloque de usuario: a ~1530 px quedaba en el centro de la barra. El título absorbe el espacio libre (`flex: 1 1 auto`)
+  y el usuario y las aplicaciones no se estiran: medido en vivo a 1282, 1442, 1532 y 1536 px, el logo arranca en el
+  borde izquierdo del contenido y el botón de aplicaciones termina en el derecho (p. ej. 45 / 1237 a 1282 px).
+- Margen bajo la barra: 28 px entre la línea teal y las migas, como el diseño (60 + 2 px de barra y 28 px de relleno).
 - `disenio.test.ts` comprueba la especificidad de esas reglas (jsdom no ordena la cascada por especificidad).
+- **frmOverview** (vista del caso): el portal la abre con `?id=<caseId>` y se tomaba por id de tarea, así que decía «Esta
+  tarea ya se completó». `contextoDeResumen` lee ese `id` como el del caso (regresión de 1.5.1, vista en vivo).
 
 **Lo que no se igualó, y por qué**
 

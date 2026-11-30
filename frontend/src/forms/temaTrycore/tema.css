@@ -154,7 +154,50 @@
 }
 
 .layout-header .row-centered > .row > div:nth-child(2) {
+  /* El título se queda con el espacio libre: el bloque de usuario y el de aplicaciones van al borde derecho del
+     contenido a cualquier ancho (en vivo, a ~1530 px, quedaban en el centro de la barra). */
+  flex: 1 1 auto;
+  min-width: 0;
   padding-left: 18px;
+}
+
+.layout-header .row-centered > .row > div:nth-child(2) [class*='col-'] {
+  float: none;
+  width: auto;
+}
+
+.layout-header .row-centered > .row > div:nth-child(3),
+.layout-header .row-centered > .row > div:nth-child(4) {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.layout-header .row-centered > .row > div:nth-child(3) [class*='col-'],
+.layout-header .row-centered > .row > div:nth-child(4) [class*='col-'] {
+  float: none;
+  width: auto;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Nombre, círculo: juntos y pegados a la derecha (las columnas de Bootstrap del layout los separaban). */
+.layout-header .user-info > .row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.layout-header .user-info > .row > div {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* Botón de aplicaciones a 10 px del círculo, 36 px de ancho como el diseño (icono de 18 px centrado). */
+.layout-header .row-centered > .row > div:nth-child(4) button {
+  padding: 0 9px;
+  margin-left: 10px;
 }
 
 /* Logo pequeño dentro de una caja blanca redondeada. */
