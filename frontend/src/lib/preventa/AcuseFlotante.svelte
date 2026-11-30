@@ -1,96 +1,62 @@
 <script lang="ts">
   /**
-   * Aviso flotante («toast») de envío correcto. El acuse dentro de la tarjeta quedaba arriba, fuera de la vista de
-   * quien acaba de pulsar «Enviar» al final del formulario (demo v1.5: «no sale nada»). Este queda fijo en pantalla,
-   * se anuncia (`role="status"`), recibe el foco al aparecer y lleva a la lista de tareas.
+   * Aviso flotante («toast») de envío correcto, como el diseño definitivo (1.6.1): navy, abajo a la derecha, con el
+   * icono de verificación turquesa. Se anuncia (`role="status"`) y toma el foco al aparecer; se oculta solo a los
+   * pocos segundos. El acuse que queda en pantalla es la tarjeta «Tarea completada» (`EstadoDeEntrada`).
    */
   import { onMount } from 'svelte';
-  import { URL_LISTA_DE_TAREAS } from './contexto';
 
   interface Props {
-    titulo: string;
-    detalle?: string;
+    mensaje: string;
+    /** Milisegundos antes de ocultarse (0 = no se oculta). */
+    duracion?: number;
   }
-  const { titulo, detalle = '' }: Props = $props();
+  const { mensaje, duracion = 4000 }: Props = $props();
 
-  let caja: HTMLDivElement;
+  let caja: HTMLDivElement | undefined = $state();
   let visible = $state(true);
 
   onMount(() => {
     caja?.focus();
-    caja?.scrollIntoView?.({ block: 'nearest' });
+    if (!duracion) return;
+    const reloj = setTimeout(() => (visible = false), duracion);
+    return () => clearTimeout(reloj);
   });
 </script>
 
 {#if visible}
   <div class="acuse" role="status" aria-live="polite" tabindex="-1" bind:this={caja} data-testid="acuse-flotante">
-    <span class="marca" aria-hidden="true">✓</span>
-    <div class="texto">
-      <strong>{titulo}</strong>
-      {#if detalle}<span>{detalle}</span>{/if}
-      <a href={URL_LISTA_DE_TAREAS} target="_top">Ir a mi lista de tareas</a>
-    </div>
-    <button type="button" class="cerrar" aria-label="Cerrar el aviso" onclick={() => (visible = false)}>✕</button>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1FE0D7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>
+    <span>{mensaje}</span>
   </div>
 {/if}
 
 <style>
   .acuse {
     position: fixed;
-    inset-block-start: 1rem;
-    inset-inline-end: 1rem;
-    z-index: 1000;
-    max-inline-size: min(26rem, calc(100vw - 2rem));
+    right: 24px;
+    bottom: 24px;
+    z-index: 50;
+    max-width: calc(100vw - 48px);
     display: flex;
-    gap: 0.75rem;
-    align-items: flex-start;
-    padding: 0.9rem 1rem;
-    border-radius: 12px;
-    background: #fff;
-    border: 1px solid var(--tc-borde);
-    border-inline-start: 5px solid var(--tc-turquesa);
-    box-shadow: 0 12px 32px rgb(0 12 76 / 0.18);
-    color: var(--tc-texto);
-    animation: entra 0.2s ease-out;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--ds-navy, #1d2751);
+    color: #fff;
+    border-radius: 6px;
+    box-shadow: 0 12px 32px rgba(10, 16, 40, 0.28);
+    font-family: var(--ds-cuerpo, inherit);
+    font-size: 14px;
+    line-height: 1.4;
+    animation: entra 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .acuse svg {
+    flex: none;
   }
   .acuse:focus-visible {
-    outline: 3px solid var(--tc-marino);
+    outline: 3px solid #1fe0d7;
     outline-offset: 2px;
-  }
-  .marca {
-    flex: none;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font-weight: 700;
-    color: #fff;
-    background: var(--tc-turquesa-texto);
-  }
-  .texto {
-    display: grid;
-    gap: 0.2rem;
-    font-size: 0.9rem;
-  }
-  .texto strong {
-    color: var(--tc-marino);
-  }
-  .texto span {
-    color: var(--tc-texto-suave);
-  }
-  .texto a {
-    color: var(--tc-turquesa-texto);
-    font-weight: 600;
-  }
-  .cerrar {
-    flex: none;
-    border: 0;
-    background: transparent;
-    color: var(--tc-texto-suave);
-    cursor: pointer;
-    font-size: 0.9rem;
-    padding: 0.1rem 0.3rem;
   }
   @media (prefers-reduced-motion: reduce) {
     .acuse {
@@ -100,7 +66,11 @@
   @keyframes entra {
     from {
       opacity: 0;
-      transform: translateY(-0.5rem);
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
 </style>

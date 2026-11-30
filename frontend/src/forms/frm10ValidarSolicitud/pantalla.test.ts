@@ -93,7 +93,9 @@ describe('pantalla frm_10_validarSolicitud', () => {
     // El acuse es un aviso flotante visible, anunciado y con el foco (demo v1.5: «después de enviar no sale nada»).
     const acuse = await screen.findByTestId('acuse-flotante');
     expect(acuse).toHaveAttribute('role', 'status');
-    expect(acuse).toHaveTextContent('Validación enviada');
+    expect(acuse).toHaveTextContent('Solicitud validada · pasa a Diseño de la propuesta');
+    // Y queda la tarjeta «Tarea completada» del diseño, con el título del acuse.
+    expect(screen.getByRole('heading', { name: 'Validación enviada' })).toBeInTheDocument();
     await waitFor(() => expect(acuse).toHaveFocus());
     expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/userAppBonita/task-list/');
     expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
@@ -173,7 +175,7 @@ describe('pantalla frm_10_validarSolicitud', () => {
     expect(await infraccionesAxe(container)).toEqual([]);
     await fireEvent.click(screen.getByRole('radio', { name: /^Bloqueado/ }));
     expect(await infraccionesAxe(container)).toEqual([]);
-  });
+  }, 15_000); // axe sobre el DOM completo tarda más con toda la suite en paralelo
 });
 
 describe('validación de frm_10_validarSolicitud (espeja las constraints del contrato)', () => {
@@ -376,5 +378,26 @@ describe('Frm10ValidarSolicitud: ajustes de la prueba en vivo de la 1.6', () => 
     expect(negocio).toHaveTextContent('Negocio nuevo');
     expect(negocio).toHaveTextContent(/Prioridad\s*Baja/);
     expect(negocio).not.toHaveTextContent('newbusiness');
+  });
+});
+
+describe('Frm10ValidarSolicitud: la etapa del ticket sigue a la tarjeta ESTADO (prueba real 1.6.1)', () => {
+  it('tras enValidacion, «Información del caso › Ticket › Etapa del ticket» dice lo mismo que la tarjeta', async () => {
+    const cargarConEtapa = vi.fn(async () => ({
+      caso: CASO_EJEMPLO,
+      hubspot: {
+        ...CONTEXTO_EJEMPLO,
+        ticket: {
+          ...CONTEXTO_EJEMPLO.ticket,
+          properties: { ...CONTEXTO_EJEMPLO.ticket.properties, hs_pipeline_stage: '1' },
+          estado: { id: '1', etiqueta: 'Solicitud recibida' },
+          legibles: { hs_pipeline_stage: 'Solicitud recibida' },
+        },
+      },
+    }));
+    const marcar = vi.fn(async () => ({ stage: '2', cambiado: true }));
+    const { container } = render(Frm10ValidarSolicitud, { props: { enviar: vi.fn(), cargar: cargarConEtapa, marcar } });
+    await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En validación'));
+    expect(container.querySelector('[data-panel="ticket"]')).toHaveTextContent(/Etapa del ticket\s*En validación/);
   });
 });

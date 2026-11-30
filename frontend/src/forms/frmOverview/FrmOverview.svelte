@@ -3,7 +3,7 @@
   import { leerContexto } from '$lib/bonita/contexto';
   import Encabezado from '$lib/preventa/Encabezado.svelte';
   import PanelesContexto from '$lib/preventa/PanelesContexto.svelte';
-  import { fecha, precargar, valor, type Precarga } from '$lib/preventa/contexto';
+  import { contextoDeResumen, fecha, precargar, valor, type Precarga } from '$lib/preventa/contexto';
   import { TEXTOS } from './textos';
 
   interface Hito {
@@ -16,7 +16,8 @@
     cargar?: () => Promise<Precarga>;
   }
 
-  const contexto = leerContexto();
+  // La vista del caso se abre con el id del CASO, no de una tarea (ver `contextoDeResumen`).
+  const contexto = contextoDeResumen(leerContexto());
   const { cargar = () => precargar(contexto) }: Props = $props();
 
   let datos = $state<Precarga | null>(null);

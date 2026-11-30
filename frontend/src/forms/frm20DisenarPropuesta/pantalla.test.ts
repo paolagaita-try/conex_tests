@@ -67,7 +67,9 @@ describe('pantalla frm_20_disenarPropuesta', () => {
     // El acuse es un aviso flotante visible, anunciado y con el foco (demo v1.5: «después de enviar no sale nada»).
     const acuse = await screen.findByTestId('acuse-flotante');
     expect(acuse).toHaveAttribute('role', 'status');
-    expect(acuse).toHaveTextContent('Propuesta enviada');
+    expect(acuse).toHaveTextContent('Propuesta enviada al comercial');
+    expect(screen.getByRole('heading', { name: 'Propuesta enviada' })).toBeInTheDocument();
+    expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Entregado a ventas');
     await waitFor(() => expect(acuse).toHaveFocus());
     expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/userAppBonita/task-list/');
     expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
@@ -173,7 +175,7 @@ describe('Frm20DisenarPropuesta: rediseño 1.5.1', () => {
     const enlace = screen.getByRole('link', { name: /docs\.example\/spreadsheets/ });
     expect(enlace).toHaveAttribute('target', '_blank');
     expect(enlace).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(enlace.textContent).toContain('...');
+    expect(enlace.textContent).toContain('…'); // como el diseño: dominio + 18 caracteres de la ruta
   });
 
   it('adjuntos: «elija archivos» abre el selector', async () => {

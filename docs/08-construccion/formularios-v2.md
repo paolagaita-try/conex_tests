@@ -19,14 +19,16 @@ flotante con el foco, desde 1.5.1), error del motor, **sin tarea** (abierta sin 
 
 - Azul marino `#000C4C` (encabezado, títulos, botón primario) y turquesa `#00CCC0` (acentos, selección, focus, línea de
   tiempo). El turquesa nunca es texto sobre blanco; para texto se usa `#006B65` (AA).
-- Fondo `#F4F6FB`, tarjetas blancas con sombra suave y radio 14 px, Inter (con caída a la fuente del sistema).
+- Fondo `#F4F6F9` (1.6.1, diseño definitivo; antes `#F4F6FB`), tarjetas blancas con sombra suave y radio 14 px, Inter (con caída
+  a la fuente del sistema) en frmOverview; frm10 y frm20 siguen el diseño definitivo (ver «Diseño definitivo de las pantallas»).
 - Logo `frontend/src/lib/preventa/trycore-logo.png` (copia de `docs/08-construccion/marca/`).
 - Dos columnas desde 64 rem; una columna en móvil. Focus visible con anillo marino + halo turquesa.
 - Barra superior de la aplicación (layout de Bonita `custompage_layoutBonita`): tema propio `custompage_temaTrycore`,
   declarado en `docs/07-bonita/matriz-formularios.md` › Aplicación › «Layout / tema» y generado por el arnés
   (`theme` del descriptor y entrada `tipo: tema` del manifiesto). Fuente: `frontend/src/forms/temaTrycore/tema.css`
-  (solo cabecera y menú del layout; no toca `body` ni las variables de los formularios) y `images/logo.png` (el logo
-  con el marino pasado a blanco para el fondo `#000C4C`; el layout lo lee de `../theme/images/logo.png`).
+  (solo cabecera y menú del layout; no toca `body` ni las variables de los formularios) y `images/logo.png` (desde
+  1.6.1 el logo Trycore original, que va en una caja blanca; el layout lo lee de `../theme/images/logo.png`).
+  Cómo queda desde 1.6.1: ver «Barra superior del portal (1.6.1)» más abajo.
 
 ## Componentes (`frontend/src/lib/preventa/`)
 
@@ -83,11 +85,13 @@ aplicación `hubspotBonita` sea una bandeja de tareas de la consultora y no `frm
 
 ## Rediseño de «Diseñar la propuesta» (1.5.1)
 
+> Sustituido por «Diseño definitivo de las pantallas (1.6.1)»: se conserva como historia del cambio.
+
 Diseño de la usuaria (capturas fuera del repositorio). Solo cambia la presentación de `frm20DisenarPropuesta`; el
 contrato y sus entradas son los mismos.
 
 - **Tipografía y color**: Poppins (con caída a Inter y la del sistema), marino `#0C1652`, turquesa `#00CCC0` (para
-  texto sobre blanco, `#00756E`, AA), fondo gris claro `#F3F4F7`, tarjetas blancas de radio 6 px. Variables `--d-*`
+  texto sobre blanco, `#00756E`, AA), fondo `#F4F6F9`, tarjetas blancas de radio 6 px. Variables `--d-*`
   locales a la pantalla: `frm10` y el resto no cambian.
 - **Cabecera**: migas «Preventa / Diseñar la propuesta», asunto del ticket como título y la etapa «Diseño de la
   propuesta»; cuatro tarjetas: ticket (`#id`), prioridad con punto de color (urgente y alta en rojo, media en ámbar,
@@ -101,10 +105,7 @@ contrato y sus entradas son los mismos.
   icono, la nota «· Opcional» (`NotaRica` admite ahora `placeholder` y `opcional`), los adjuntos (zona punteada,
   «elija archivos» y arrastrar-y-soltar) y el pie gris con «Enviar propuesta».
 - Una columna por debajo de 52 rem; las tarjetas de resumen pasan a 2 y luego a 1.
-- **Propuesta, sin hacer**: el círculo con las iniciales de la usuaria en la barra superior (VV para
-  `viviana.velasquez`, LL para `linda.lozano`, sacadas del `userName` y no de `firstName`+`lastName`, que daría «VC»).
-  La barra es del layout de la plataforma y el tema `custompage_temaTrycore` es solo CSS: no puede calcular iniciales.
-  Hace falta un layout propio o un script en el tema; queda para decidir.
+- Las iniciales de la barra superior se resolvieron en 1.6.1 (ver «Barra superior del portal (1.6.1)»).
 
 ## Estado real del ticket y «En validación» al abrir (frontend 1.6)
 
@@ -136,6 +137,111 @@ Contrato con el backend (rama `feature/v1.6-estados`, encima de esta; implementa
 - **Valores traducidos en «Información del caso»** (también en `PanelesContexto` de frm10): «Etapa del ticket» con el
   nombre del stage (`ticket.estado.etiqueta` si es el mismo id; si no, `ETAPAS_TICKET`), prioridades (HIGH → Alta,
   low → Baja) y tipo de negocio (newbusiness → Negocio nuevo).
+
+## Diseño definitivo de las pantallas (1.6.1)
+
+Fuente: los tres HTML de la usuaria «Gestion de Preventa - Validacion / Diseno de propuesta / Tarea completada», hechos
+con el Trycore Design System (no se copian al repositorio: llevan datos de negocio). Se replicaron con los datos reales
+del caso y de HubSpot y con el contrato de siempre; la lógica (token y 401, `enValidacion`, estado real, comercial
+creador, reintento, sin tarea, tarea completada, traducciones) no cambia.
+
+- **Hoja `lib/preventa/disenio.css`** (solo frm10 y frm20): tokens del sistema de diseño (navy `#1D2751`, teal
+  `#00A19A` y `#007F7A` para texto, grises `#E5E7EB`/`#D1D5DB`, fondo `#F4F6F9`), página a 1240 px, tarjetas, campos,
+  botón navy (Poppins 500 14 px, 9 x 16 px, medido en el render del diseño) y pie gris.
+- **Fuentes empaquetadas, sin CDN**: Poppins 400–700 y Karla (variable), subconjunto latino, en
+  `lib/preventa/fuentes/` (formularios, Vite las copia al paquete) y en `forms/temaTrycore/images/fuentes/` (tema del
+  portal), con sus licencias SIL OFL 1.1.
+- **Componentes**: `CabeceraCaso` (migas, asunto, píldora de etapa y las cuatro tarjetas con el color de prioridad y de
+  estado), `InformacionDelCaso` (secciones plegables con icono; enlaces cortos «dominio + ruta…»), `NotaRica` (barra de
+  iconos Lucide, separador, placeholder, «N / 4000»), `EstadoDeEntrada` (la tarjeta «Tarea completada» con los anillos;
+  también el acuse tras enviar y la pantalla sin tarea) y `AcuseFlotante` (aviso navy abajo a la derecha).
+- **Tras enviar**: el aviso flotante con el texto del diseño («Solicitud validada · pasa a Diseño de la propuesta»,
+  «Ticket en espera de información del lead», «Ticket cerrado por viabilidad», «Propuesta enviada al comercial») y la
+  tarjeta «Tarea completada» con lo que pasó y el estado nuevo del ticket.
+- **Verificación visual** (MCP de navegador, diseño servido en local contra la pantalla con datos de prueba, 1280 px y
+  390 px): mismas medidas por componente (columnas 507/665 px, tarjetas de resumen 289 x 74, opciones 616 x 72, editor
+  130 px, cabecera del formulario 82 px, pie 66 px, botón 154 x 34, campo de enlace 42 px, zona de adjuntos 128 px,
+  tarjeta de cierre 520 px).
+
+**Ajustes tras revisarlo en Bonita real** (layout 11.1.0, `/bonita/apps/hubspotBonita/`):
+
+- Dentro de la aplicación la página enlaza también el tema del portal (Bootstrap 3) después de sus estilos: su
+  `body { background-color: #fff }` dejaba el fondo blanco y `label { font-weight: 700 }` ponía en seminegrita las
+  descripciones de las opciones. `disenio.css` les gana por especificidad (`html body`, `.ds-pagina label`), sin
+  `!important`, y las etiquetas siguen en 600 (`.ds-pagina .ds-etiqueta`).
+- `tokens.css` (arnés) recorta el relleno superior de `main` dentro de un marco; el diseño pide 28 px
+  (`html .ds-pagina.ds-pagina`).
+- Barra: el contenedor del layout es una columna de Bootstrap flotada, así que el margen automático no la centraba
+  (logo pegado al borde). Ahora `float: none`, 1240 px y 24 px de relleno; la columna del logo se ajusta al logo y el
+  nombre queda a 10 px del círculo. Medido en vivo a 1280 px: logo a 45 px (diseño 44), título a 201 px (diseño 201).
+  Con la barra de desplazamiento del marco, el contenido del formulario queda unos 5 px a la izquierda de la barra.
+- Bloque de usuario: a ~1530 px quedaba en el centro de la barra. El título absorbe el espacio libre (`flex: 1 1 auto`)
+  y el usuario y las aplicaciones no se estiran: medido en vivo a 1282, 1442, 1532 y 1536 px, el logo arranca en el
+  borde izquierdo del contenido y el botón de aplicaciones termina en el derecho (p. ej. 45 / 1237 a 1282 px).
+- Margen bajo la barra: 28 px entre la línea teal y las migas, como el diseño (60 + 2 px de barra y 28 px de relleno).
+- `disenio.test.ts` comprueba la especificidad de esas reglas (jsdom no ordena la cascada por especificidad).
+- **frmOverview** (vista del caso): el portal la abre con `?id=<caseId>` y se tomaba por id de tarea, así que decía «Esta
+  tarea ya se completó». `contextoDeResumen` lee ese `id` como el del caso (regresión de 1.5.1, vista en vivo).
+
+**Información real y legible de HubSpot** (prueba real de la usuaria, 1.6.1): nada inventado, nada de ids crudos.
+
+- `preventa/contexto` trae por objeto `etiquetas` y `legibles` (ver el README de la extensión). «Información del caso»
+  usa la etiqueta española para las propiedades estándar y la real de HubSpot para las del portal (`etiquetaPara`), y el
+  valor legible real si lo hay; si no, el crudo con formato (`valorPara`).
+- Pipeline y etapa del ticket y del Negocio por su nombre («Mesa de preventa», «Comercial (People y Tecnología)»,
+  «Preventa / Solución GH»); «Propietario» con el nombre del owner (antes «ID del propietario en HubSpot»).
+- Comercial creador: el nombre de su owner, para cualquier owner; sin valor en HubSpot, «Sin dato en HubSpot».
+- Empresa y Contactos: sin asociaciones en el ticket ni en el Negocio, «Sin empresa asociada en HubSpot» / «Sin
+  contactos asociados en HubSpot», sin el «0». La sección «Comercial (owner)» pasa a «Propietario del ticket» (es la
+  consultora dueña del ticket, no el comercial).
+- frm10: la «Etapa del ticket» sigue a la tarjeta ESTADO tras `enValidacion` (antes quedaba en «Solicitud recibida»).
+
+**Lo que no se igualó, y por qué**
+
+- **La barra superior** del diseño no va dentro de los formularios: en Bonita la pinta el layout de la aplicación y se
+  igualó en el tema (ver la sección siguiente). En el diseño el nombre sale «Viviana.velasquez»; se mantiene «Viviana
+  Velasquez», como se pidió antes.
+- **frm10 sin «Adjuntos»**: el diseño trae una zona de adjuntos, pero el contrato de «Validar la solicitud» no tiene ese
+  input (cambiarlo es cambiar el contrato). Se dejó fuera.
+- **frm10 con «Concepto de viabilidad» y «Supuestos / Condiciones»**: el diseño no los trae, pero son del contrato y de
+  las reglas 1.4; van con el mismo estilo de campo del diseño.
+- **«Información del caso»**: el diseño muestra solo Ticket y Negocio; Empresa, Contactos y Comercial (también vienen de
+  HubSpot) van debajo, cerradas, con el mismo estilo. La descripción del ticket se muestra si existe.
+- **Nota con formato**: el diseño usa un editor enriquecido (HTML); aquí es texto con la misma barra (escribe Markdown
+  sencillo), porque el contrato recibe texto.
+- **Contador «N de 3 enlaces»**: el diseño cuenta campos con texto; aquí cuenta enlaces válidos.
+
+## Barra superior del portal (1.6.1)
+
+Diseño de la usuaria (primero una captura y después la cabecera de los HTML definitivos, ambos fuera del repositorio). Todo en el tema `custompage_temaTrycore` (CSS), medido contra el
+DOM del layout-bonita 11.1.0 de 2026.2 (`resources/index.html`, `assets/css/layout.css`):
+
+- **Barra** de 60 px con el degradado navy del sistema de diseño (`#1D2751` → `#0D1835`), línea teal `#00A19A` de 2 px y
+  contenido centrado a 1240 px (HTML definitivos). Antes medía ~128 px porque debajo de la
+  cabecera iba la barra de menú del layout, vacía en esta aplicación (`<applicationMenus />`): se oculta en escritorio
+  (≥ 768 px) y se conserva en móvil, donde lleva el botón de menú, el nombre y el usuario.
+- **Logo** original en una caja blanca redondeada (24 px de alto), separador vertical tenue pegado al logo y «Gestión de
+  Preventa» en Poppins 500 15 px (fuentes empaquetadas en el tema). Icono de aplicaciones: la cuadrícula 2 x 2 de línea
+  del diseño (SVG en CSS) en lugar de la glyphicon.
+- **Usuario**: el layout escribe `firstName + " " + lastName`; la organización generada da «Viviana.velasquez
+  Consultora» porque el generador del arnés pone `firstName` = usuario de Bonita y `lastName` = rol, y no admite otros
+  nombres (`tools/arnes/generadores/escribir/organizacion.py`, no se edita). El tema sustituye ese texto exacto (atributo
+  `title`, que el layout rellena con el nombre) por «Viviana Velasquez» / «Linda Lozano» en negrita y añade «Consultora»
+  como segunda línea (para todo `title` que acaba en « Consultora»).
+- **Iniciales**: el icono genérico (`i.fa-user-circle`) pasa a círculo teal `#00A19A` de 34 px con texto blanco y, por el mismo `title`,
+  muestra «VV» o «LL». Una consultora nueva necesita su par de reglas (nombre e iniciales) en el tema; para cualquier
+  otra persona se queda el icono, dentro del mismo círculo.
+- **Avatar PNG en el perfil (evaluado, no viable desde el proyecto)**: el layout sí muestra la imagen del usuario si
+  `loggedUser.icon` no es el icono por defecto (`userIconHtmlContent` del layout 11.1.0), y el XSD de la organización
+  acepta `iconName`/`iconPath`, pero el importador de 2026.2 (`UserImporter` de `bonita-server-11.1.0`) no los lee: solo
+  la API de identidad (`IdentityAPI.updateUser` con `setIcon`) asigna iconos. Sería un paso de puesta en marcha por API
+  tras cada despliegue, fuera de la organización generada; con las iniciales en CSS no hace falta. `[no verificado]` en la
+  documentación de Bonita (sin el MCP `bonita-doc-index`); comprobado en las clases del bundle.
+- **Pendiente para el arnés** (otro equipo): que `bdm.md` › Organización admita nombre y apellido reales por usuario;
+  con eso sobra la sustitución del nombre en el tema.
+- **Fondo** del contenido `#F4F6F9` (el del diseño definitivo): área de contenido del layout y `--tc-fondo`.
+- Espaciado del bloque de usuario (nombre, círculo, cuadrícula): depende del ancho de columnas del layout de Bonita;
+  puede variar unos píxeles respecto del diseño.
 
 ## Excepción: permiso `extension/preventa/contexto` (opción B, temporal)
 

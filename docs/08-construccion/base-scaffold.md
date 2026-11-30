@@ -19,7 +19,8 @@ El BDM y los procesos **no se inventan** (`HANDOFF-SCAFFOLD.md` §8): se modelan
 - **Entrada (ticket→caso):** middleware que escucha `ticket.creation` y llama a Bonita
   `POST /bonita/API/bpm/process/{processId}/instantiation`. **Idempotencia por `ticketId`**.
 - **Reparto:** service task con el conector `hubspot-consultores-menor-carga`: carga ponderada por prioridad de cada
-  consultora en «En validación» y «Asignado/En diseño»; empate, en círculo tras la última asignada (se lee del caso más
+  consultora en «Solicitud recibida», «En validación» y «Asignado/En diseño» (stages 1, 2 y 3; aprobado por la usuaria el
+  2026-11-29), sin el ticket que se asigna ni el bot `88449388`; empate, en círculo tras la última asignada (se lee del caso más
   reciente, sin contador). Sin bloqueo transaccional. Regla completa en `docs/07-bonita/bpmn.md`.
 - **Salida:** conectores REST propios de Bonita en las tareas que cambian el stage del ticket
   (`PATCH /crm/v3/objects/tickets/{id}`) o escriben en el Negocio (propiedades, notas, adjuntos).

@@ -5,22 +5,103 @@
  *
  * `scripts/build-form.js` empaqueta `resources/theme.css` = Bootstrap 3.4.1 (lo que espera el layout de Bonita)
  * + este fichero, las fuentes de Bootstrap y la carpeta `images/` de aquí. El layout pinta el logo desde
- * `../theme/images/logo.png` (variable `logoURL` del layout 11.1.0): `images/logo.png` es el logo Trycore en su
- * versión para fondo oscuro (el azul marino de docs/08-construccion/marca/trycore-logo.png pasado a blanco, el
- * turquesa intacto).
+ * `../theme/images/logo.png` (variable `logoURL` del layout 11.1.0): desde 1.6.1, `images/logo.png` es el logo
+ * Trycore original (marino y turquesa, docs/08-construccion/marca/trycore-logo.png), porque va dentro de una caja
+ * blanca como en el diseño de la usuaria.
  *
- * ALCANCE: solo la cabecera y la barra de menú del layout. Las páginas Svelte enlazan también este tema
- * (`../theme/theme.css`, después de sus estilos), así que aquí NO se tocan `body`, `:root` ni las variables
- * `--color-*` de `$lib/estilos/tokens.css`: la marca de los formularios sigue viniendo de sus propios estilos y de
- * los parámetros `marca_*`.
+ * ALCANCE: solo la cabecera y la barra de menú del layout (y el fondo del área de contenido del layout). Las páginas
+ * Svelte enlazan también este tema (`../theme/theme.css`, después de sus estilos), así que aquí NO se tocan `body`,
+ * `:root` ni las variables `--color-*` de `$lib/estilos/tokens.css`: la marca de los formularios sigue viniendo de sus
+ * propios estilos y de los parámetros `marca_*`.
  *
- * Marca: azul marino #000C4C (fondo de la barra), turquesa #00CCC0 (acento).
+ * DOM medido en layout-bonita 11.1.0 (2026.2-u0, `resources/index.html` y `assets/css/layout.css`):
+ *   .layout-header > … .row-centered > .row  con tres columnas:
+ *     1. `.resized-image img` (el logo),
+ *     2. `.app-title a` (nombre de la aplicación),
+ *     3. `.user-info`: `.user-menu-name button > span[title=<nombre>]` (nombre = firstName + " " + lastName),
+ *        `.image-circle button > i.fa-user-circle[title=<nombre>]` (o `<img>` si el usuario tiene icono propio)
+ *        y `.user-menu button > .glyphicon-th` (selector de aplicaciones).
+ *   Debajo, `.navbar-inverse` (widget de menú): en esta aplicación no hay menús (`<applicationMenus />`), así que en
+ *   escritorio es una franja vacía; en móvil lleva el botón de menú, el nombre y el usuario, y se conserva.
+ *
+ * Marca: diseño definitivo de la usuaria (1.6.1, «Gestion de Preventa - *.dc.html», cabecera de las tres vistas, sobre
+ * el Trycore Design System): barra de 60 px con el degradado navy del sistema (#1D2751 → #0D1835), línea teal #00A19A
+ * de 2 px, contenido a 1240 px de ancho, y fondo de página #F4F6F9.
  */
 
-/* Cabecera del layout: logo, nombre de la aplicación y usuario. */
+/* Fuentes del sistema de diseño, empaquetadas en el tema (el layout de Bonita no las carga y el tema, concatenado
+   tras Bootstrap, no puede usar @import). Licencias SIL OFL 1.1 en images/fuentes/. */
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('images/fuentes/poppins-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('images/fuentes/poppins-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('images/fuentes/poppins-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('images/fuentes/poppins-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Karla';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('images/fuentes/karla-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── Barra superior compacta ─────────────────────────────────────────────────────────────────────────────── */
+
 .layout-header {
-  background-color: #000c4c;
-  border-bottom: 3px solid #00ccc0;
+  background: linear-gradient(175deg, #1d2751 0%, #111c42 60%, #0d1835 100%);
+  border-bottom: 2px solid #00a19a;
+  font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
+}
+
+.layout-header .row-centered {
+  /* El contenedor es una columna de Bootstrap (flotada): sin `float: none` el margen automático no la centra y el
+     logo quedaba pegado al borde de la ventana (medido en Bonita real, layout 11.1.0). */
+  float: none;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
+.layout-header .row-centered > .row {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.layout-header .row-centered > .row {
+  margin-top: 0;
+  min-height: 60px;
+  align-items: center;
 }
 
 .layout-header,
@@ -45,10 +126,246 @@
   color: #00ccc0;
 }
 
-/* Barra de menú (`navbar-inverse` del widget de menú del layout). */
+.layout-header .btn-link:focus-visible,
+.layout-header a:focus-visible {
+  outline: 2px solid #00ccc0;
+  outline-offset: 2px;
+}
+
+/* La columna del logo se ajusta a su contenido: el separador y el título van pegados al logo, como el diseño. */
+.layout-header .row-centered > .row > div:nth-child(1) {
+  flex: 0 0 auto;
+  width: auto;
+  padding-right: 0;
+}
+
+/* Cada columna del layout va dentro de un `div.ng-scope`; la del logo trae además el relleno de Bootstrap. */
+.layout-header .row-centered > .row > div:nth-child(1) [class*='col-'] {
+  float: none;
+  width: auto;
+  padding-left: 0;
+  padding-right: 0;
+  text-align: left;
+}
+
+.layout-header .row-centered > .row > div:nth-child(1) .row {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.layout-header .row-centered > .row > div:nth-child(2) {
+  /* El título se queda con el espacio libre: el bloque de usuario y el de aplicaciones van al borde derecho del
+     contenido a cualquier ancho (en vivo, a ~1530 px, quedaban en el centro de la barra). */
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 18px;
+}
+
+.layout-header .row-centered > .row > div:nth-child(2) [class*='col-'] {
+  float: none;
+  width: auto;
+}
+
+.layout-header .row-centered > .row > div:nth-child(3),
+.layout-header .row-centered > .row > div:nth-child(4) {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.layout-header .row-centered > .row > div:nth-child(3) [class*='col-'],
+.layout-header .row-centered > .row > div:nth-child(4) [class*='col-'] {
+  float: none;
+  width: auto;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Nombre, círculo: juntos y pegados a la derecha (las columnas de Bootstrap del layout los separaban). */
+.layout-header .user-info > .row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.layout-header .user-info > .row > div {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* Botón de aplicaciones a 10 px del círculo, 36 px de ancho como el diseño (icono de 18 px centrado). */
+.layout-header .row-centered > .row > div:nth-child(4) button {
+  padding: 0 9px;
+  margin-left: 10px;
+}
+
+/* Logo pequeño dentro de una caja blanca redondeada. */
+.layout-header .resized-image img {
+  height: 24px;
+  padding: 6px 12px;
+  box-sizing: content-box;
+  background: #ffffff;
+  border-radius: 6px;
+}
+
+/*
+ * Nombre junto al logo: «Gestión de Preventa», tras un separador vertical tenue. El layout escribe el displayName de
+ * la aplicación (el nombre del proyecto, «hubspot-bonita», que da también el token /apps/hubspotBonita y no se
+ * cambia). Aquí solo se sustituye a la vista: el texto original queda con tamaño 0 y el nombre visible lo pone
+ * `::after`. `.app-title` es el enlace a la página de inicio en escritorio; `.navbar-brand` el mismo nombre en móvil.
+ * Limitación: un lector de pantalla puede anunciar los dos textos (CSS no puede cambiar el nombre accesible).
+ */
+.layout-header .app-title {
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+  padding-left: 18px;
+  margin-left: 0;
+}
+
+.layout-header .app-title a,
+.navbar-inverse .navbar-brand {
+  font-size: 0;
+}
+
+.layout-header .app-title a::after,
+.navbar-inverse .navbar-brand::after {
+  content: 'Gestión de Preventa';
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* ── Usuario: nombre en negrita, rol debajo, círculo turquesa con iniciales y cuadrícula ──────────────────── */
+
+.layout-header .user-menu-name button {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/*
+ * El layout muestra «firstName lastName». La organización la genera el arnés con firstName = el usuario de Bonita
+ * («Viviana.velasquez») y lastName = el rol («Consultora»), y el generador no admite otros nombres. El nombre de cada
+ * consultora se pone aquí, a la vista, sobre ese texto exacto (atributo `title`, que el layout rellena con el mismo
+ * nombre). Una consultora nueva necesita su par de reglas en este bloque y en el de iniciales.
+ */
+.layout-header .user-menu-name span[title='Viviana.velasquez Consultora'],
+.layout-header .user-menu-name span[title='Linda.lozano Consultora'] {
+  font-size: 0;
+}
+
+/* Nombre y rol apilados y pegados a la derecha (sin el interlineado del botón entre las dos líneas). */
+.layout-header .user-menu-name span[title$=' Consultora'] {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+}
+
+.layout-header .user-menu-name span[title='Viviana.velasquez Consultora']::before {
+  content: 'Viviana Velasquez';
+}
+
+.layout-header .user-menu-name span[title='Linda.lozano Consultora']::before {
+  content: 'Linda Lozano';
+}
+
+.layout-header .user-menu-name span[title='Viviana.velasquez Consultora']::before,
+.layout-header .user-menu-name span[title='Linda.lozano Consultora']::before {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* El rol, en una segunda línea pequeña, para toda persona cuyo apellido generado es el rol «Consultora». */
+.layout-header .user-menu-name span[title$=' Consultora']::after {
+  content: 'Consultora';
+  display: block;
+  font-family: 'Karla', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+/* Círculo turquesa. Sin icono propio el layout pinta `i.fa-user-circle`; se convierte en un círculo de 32 px. */
+.layout-header .image-circle button {
+  padding: 0 0 0 10px;
+}
+
+/* Nombre pegado al círculo (10 px, como el diseño): sin el relleno derecho del botón. */
+.layout-header .user-menu-name button {
+  padding-right: 0;
+}
+
+.layout-header .image-circle i.fa-user-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #00a19a;
+  color: #ffffff;
+  font-size: 18px;
+  vertical-align: middle;
+}
+
+/* Iniciales de cada consultora (CSS no puede calcularlas: sale del mismo `title` que el nombre). */
+.layout-header .image-circle i[title='Viviana.velasquez Consultora']::before,
+.layout-header .image-circle i[title='Linda.lozano Consultora']::before {
+  font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0;
+  color: #ffffff;
+}
+
+.layout-header .image-circle i[title='Viviana.velasquez Consultora']::before {
+  content: 'VV';
+}
+
+.layout-header .image-circle i[title='Linda.lozano Consultora']::before {
+  content: 'LL';
+}
+
+/* Con icono propio (avatar en el perfil del usuario), el mismo círculo. */
+.layout-header .image-circle span {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border: 0;
+}
+
+/* Cuadrícula de aplicaciones: discreta. */
+.layout-header .user-menu button .glyphicon-th {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* El icono de aplicaciones del diseño (cuadrícula 2 x 2 de línea, Lucide) en lugar de la glyphicon 3 x 3. */
+.layout-header .user-menu button .glyphicon-th::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.8)' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E") no-repeat center / 18px 18px;
+}
+
+/* ── Barra de menú ───────────────────────────────────────────────────────────────────────────────────────── */
+
 .navbar-inverse {
-  background-color: #000c4c;
-  border-color: #000c4c;
+  background-color: #1d2751;
+  border-color: #1d2751;
+}
+
+/* Sin menús en esta aplicación: en escritorio la franja vacía sobraba (doblaba la altura de la cabecera). */
+@media (min-width: 768px) {
+  .navbar-inverse {
+    display: none;
+  }
 }
 
 .navbar-inverse .navbar-brand,
@@ -93,23 +410,12 @@
 .navbar-inverse .dropdown-menu > li > a:focus,
 .navbar-inverse .dropdown-menu > .active > a {
   color: #ffffff;
-  background-color: #000c4c;
+  background-color: #1d2751;
 }
 
-/*
- * Nombre junto al logo: «Gestión de Preventa». El layout escribe el displayName de la aplicación (el nombre del
- * proyecto, «hubspot-bonita», que da también el token /apps/hubspotBonita y no se cambia). Aquí solo se sustituye a
- * la vista: el texto original queda con tamaño 0 y el nombre visible lo pone `::after`. `.app-title` es el enlace a
- * la página de inicio en escritorio; `.navbar-brand` el mismo nombre en móvil. Limitación: un lector de pantalla
- * puede anunciar los dos textos (CSS no puede cambiar el nombre accesible).
- */
-.layout-header .app-title a,
-.navbar-inverse .navbar-brand {
-  font-size: 0;
-}
+/* ── Área de contenido del layout: el fondo de página del diseño ───────────────────────────────────────────── */
 
-.layout-header .app-title a::after,
-.navbar-inverse .navbar-brand::after {
-  content: 'Gestión de Preventa';
-  font-size: 20px;
+body > .container-fluid,
+.layout-content {
+  background-color: #f4f6f9;
 }

@@ -7,11 +7,19 @@ import { peticion, tareaHumana } from '$lib/bonita/cliente';
 import { ErrorDeBonita } from '$lib/bonita/tipos';
 import { idCasoDe, leerCaso } from '$lib/bonita/caso';
 import type { ContextoBonita } from '$lib/bonita/tipos';
+import { parametroDeUrl } from '$lib/bonita/config';
 
 export interface ObjetoHubspot {
   readonly id: string;
   readonly properties: Readonly<Record<string, string | null>>;
+  /** Etiqueta real de cada propiedad en HubSpot (1.6.1, `preventa/contexto`). */
+  readonly etiquetas?: Readonly<Record<string, string>>;
+  /** Valor legible real (nombre del owner, del pipeline, de la etapa, etiqueta de la opción) cuando difiere del crudo. */
+  readonly legibles?: Readonly<Record<string, string>>;
 }
+
+/** Lo que se muestra cuando HubSpot no tiene el dato (nunca un valor inventado). */
+export const SIN_DATO_HUBSPOT = 'Sin dato en HubSpot';
 
 export interface OwnerHubspot {
   readonly id?: string;
@@ -74,7 +82,7 @@ export const ETIQUETAS_HUBSPOT: Readonly<Record<string, string>> = {
   createdate: 'Fecha de creación',
   hs_lastmodifieddate: 'Última modificación',
   hs_object_id: 'ID del objeto',
-  hubspot_owner_id: 'ID del propietario en HubSpot',
+  hubspot_owner_id: 'Propietario',
   hs_ticket_priority: 'Prioridad del ticket',
   hs_ticket_category: 'Categoría',
   hs_pipeline: 'Pipeline',
@@ -111,9 +119,33 @@ export function valorDe(clave: string, v: unknown): string {
 }
 
 /** Texto corto de un enlace (sin protocolo ni `www.`, recortado) para mostrarlo en una rejilla estrecha. */
-export function enlaceCorto(url: string, maximo = 28): string {
-  const sin = url.replace(/^https?:\/\//, '').replace(/^www\./, '');
-  return sin.length > maximo ? `${sin.slice(0, maximo - 3)}...` : sin;
+export function enlaceCorto(url: string, maximo = 18): string {
+  // Como el diseño definitivo (1.6.1): el dominio y, de la ruta, los primeros `maximo` caracteres con «…».
+  try {
+    const u = new URL(url);
+    const ruta = u.pathname.length > maximo ? `${u.pathname.slice(0, maximo)}…` : u.pathname;
+    return u.hostname + ruta;
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * La etiqueta de una propiedad del objeto: la española del formulario para las estándar de HubSpot (la API las da en
+ * inglés), la real de HubSpot para las personalizadas del portal y, sin ninguna, la derivada de la clave.
+ */
+export function etiquetaPara(o: ObjetoHubspot, clave: string): string {
+  return ETIQUETAS_HUBSPOT[clave] ?? o.etiquetas?.[clave] ?? etiquetaDe(clave);
+}
+
+/**
+ * El valor de una propiedad del objeto. Las estándar con traducción propia (`VALORES_HUBSPOT`: prioridades, tipo de
+ * negocio) van en español: HubSpot las da con la etiqueta inglesa del portal («High», «New Business»). Para lo demás, el
+ * legible real de HubSpot si lo hay; si no, el crudo con formato (fechas…).
+ */
+export function valorPara(o: ObjetoHubspot, clave: string, v: unknown): string {
+  const traducido = typeof v === 'string' ? VALORES_HUBSPOT[clave]?.[v.toLowerCase()] : undefined;
+  return traducido ?? o.legibles?.[clave] ?? valorDe(clave, v);
 }
 
 /** Etiqueta legible de una clave de HubSpot (`hs_ticket_priority` → «Prioridad del ticket»; sin traducción, «Mi campo»). */
@@ -164,6 +196,16 @@ export class TareaCompletada extends Error {
   }
 }
 
+/**
+ * Contexto de la vista del caso (frmOverview). El portal la abre con `?id=<caseId>` (dirección corta
+ * `/portal/form/processInstance/{id}`), y `leerContexto` toma un id corto por id de TAREA: `comprobarEntrada` pedía
+ * entonces una tarea con el número del caso, recibía 404 y la vista decía «Esta tarea ya se completó» (visto en vivo,
+ * 1.6.1). Aquí el `id` es el del caso y no hay tarea.
+ */
+export function contextoDeResumen(contexto: ContextoBonita, id: string | null = parametroDeUrl('id')): ContextoBonita {
+  return { ...contexto, idTarea: null, idCaso: contexto.idCaso ?? id ?? contexto.idTarea };
+}
+
 /** Estados de una tarea humana que ya no admiten envío. */
 const ESTADOS_TERMINADOS = new Set(['completed', 'aborted', 'cancelled', 'skipped']);
 
@@ -209,14 +251,21 @@ export function estadoMostrado(hubspot: ContextoPreventa | null | undefined, res
  * El ticket para pintar sus propiedades: `comercial_creador` (un id de owner) se sustituye por el nombre que resolvió
  * `preventa/contexto`; sin nombre, se queda el id como hasta ahora.
  */
-export function ticketParaMostrar(ticket: TicketHubspot): ObjetoHubspot {
+export function ticketParaMostrar(ticket: TicketHubspot, estadoActual: string | null = null): ObjetoHubspot {
   const propiedades: Record<string, string | null> = { ...ticket.properties };
+  const legibles: Record<string, string> = { ...(ticket.legibles ?? {}) };
+  // Comercial creador: el nombre real de su owner (cualquier owner); sin valor en HubSpot, se dice, no se inventa.
   const nombre = ticket.comercialCreadorNombre;
-  if (nombre && 'comercial_creador' in propiedades) propiedades.comercial_creador = nombre;
-  // La etapa: el nombre real del stage cuando `preventa/contexto` lo trae para ese mismo id (si no, `valorDe` usa el mapa).
+  if (nombre && propiedades.comercial_creador) legibles.comercial_creador = nombre;
+  if (!propiedades.comercial_creador || !String(propiedades.comercial_creador).trim()) {
+    propiedades.comercial_creador = SIN_DATO_HUBSPOT;
+    delete legibles.comercial_creador;
+  }
+  // La etapa: la que ya muestra la pantalla (refrescada tras `enValidacion`) o el nombre real del stage para ese id.
   const estado = ticket.estado;
-  if (estado?.etiqueta && propiedades.hs_pipeline_stage === estado.id) propiedades.hs_pipeline_stage = estado.etiqueta;
-  return { ...ticket, properties: propiedades };
+  if (estadoActual && propiedades.hs_pipeline_stage) legibles.hs_pipeline_stage = estadoActual;
+  else if (estado?.etiqueta && propiedades.hs_pipeline_stage === estado.id) legibles.hs_pipeline_stage = estado.etiqueta;
+  return { ...ticket, properties: propiedades, legibles };
 }
 
 /** Respuesta de `POST preventa/enValidacion`: el stage en que quedó el ticket y si hubo que moverlo. */

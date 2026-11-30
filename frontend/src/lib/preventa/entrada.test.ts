@@ -5,7 +5,7 @@
  *  - la tarea viva → el contexto con su `caseId`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { comprobarEntrada, precargar, SinTarea, TareaCompletada } from './contexto';
+import { comprobarEntrada, contextoDeResumen, precargar, SinTarea, TareaCompletada } from './contexto';
 import type { ContextoBonita } from '$lib/bonita/tipos';
 
 const conTarea = (id: string | null): ContextoBonita => ({ idTarea: id, idProceso: null, idCaso: null, tipo: 'tarea' });
@@ -96,5 +96,27 @@ describe('precargar: arranque en frío de Bonita (demo v1.5)', () => {
     vi.stubGlobal('fetch', fetch);
     await expect(precargar(conTarea('6'), 0)).rejects.toThrow(/403/);
     expect(llamadas.filter((u) => u.includes('consultas/caso'))).toHaveLength(1);
+  });
+});
+
+describe('vista del caso (frmOverview): el id de la dirección es el del caso (visto en vivo, 1.6.1)', () => {
+  it('con ?id=<caseId> no se busca una tarea: se lee el caso y no sale «Esta tarea ya se completó»', async () => {
+    const llamadas: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        llamadas.push(url);
+        if (url.includes('/bpm/humanTask/')) return new Response('{}', { status: 404 });
+        if (url.includes('/extension/consultas/caso')) return new Response(JSON.stringify({ ticketId: 'T1' }), { status: 200 });
+        return new Response(JSON.stringify({ ticket: { id: 'T1', properties: {} }, deal: null, company: null, contacts: [], owner: null }), { status: 200 });
+      }),
+    );
+    // leerContexto con ?id=7 lo toma por tarea; la vista del caso lo corrige.
+    const contexto = contextoDeResumen({ idTarea: '7', idProceso: null, idCaso: null, tipo: 'tarea' }, '7');
+    expect(contexto).toMatchObject({ idTarea: null, idCaso: '7' });
+    const p = await precargar(contexto, 0);
+    expect(p.hubspot.ticket.id).toBe('T1');
+    expect(llamadas.some((u) => u.includes('/bpm/humanTask/'))).toBe(false);
+    expect(llamadas.some((u) => u.includes('consultas/caso?caseId=7'))).toBe(true);
   });
 });

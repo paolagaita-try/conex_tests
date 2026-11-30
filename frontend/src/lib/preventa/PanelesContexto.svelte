@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Paneles de SOLO LECTURA con todo lo que trae `preventa/contexto`, en secciones plegables. */
-  import { etiquetaDe, nombreDe, ticketParaMostrar, valor, valorDe, type ContextoPreventa, type ObjetoHubspot } from './contexto';
+  import { etiquetaPara, nombreDe, ticketParaMostrar, valor, valorPara, type ContextoPreventa, type ObjetoHubspot } from './contexto';
 
   interface Props {
     hubspot: ContextoPreventa | null;
@@ -12,7 +12,7 @@
     if (!o) return [];
     return Object.entries(o.properties)
       .filter(([k, v]) => !ocultar.includes(k) && v !== null && v !== '')
-      .map(([k, v]) => [etiquetaDe(k), valorDe(k, v)]);
+      .map(([k, v]) => [etiquetaPara(o, k), valorPara(o, k, v)]);
   }
   function monto(o: ObjetoHubspot | null): string {
     const a = o?.properties.amount;
@@ -56,11 +56,11 @@
       <summary>Empresa</summary>
       {#if hubspot.company}
         <dl>{#each filas(hubspot.company) as [k, v] (k)}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}</dl>
-      {:else}<p class="vacio">Sin empresa asociada.</p>{/if}
+      {:else}<p class="vacio">Sin empresa asociada en HubSpot.</p>{/if}
     </details>
     <details data-panel="contactos">
-      <summary>Contactos <span class="cuenta">{hubspot.contacts.length}</span></summary>
-      {#if hubspot.contacts.length === 0}<p class="vacio">Sin contactos asociados.</p>{/if}
+      <summary>Contactos{#if hubspot.contacts.length > 0} <span class="cuenta">{hubspot.contacts.length}</span>{/if}</summary>
+      {#if hubspot.contacts.length === 0}<p class="vacio">Sin contactos asociados en HubSpot.</p>{/if}
       <ul class="contactos">
         {#each hubspot.contacts as c (c.id)}
           {@const q = c.properties}
@@ -77,7 +77,7 @@
       </ul>
     </details>
     <details data-panel="comercial">
-      <summary>Comercial (owner)</summary>
+      <summary>Propietario del ticket</summary>
       <dl>
         <div><dt>Nombre</dt><dd>{nombreDe(hubspot.owner)}</dd></div>
         <div><dt>Correo</dt><dd>{valor(hubspot.owner?.email)}</dd></div>

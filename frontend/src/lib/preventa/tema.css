@@ -8,7 +8,7 @@
   --tc-turquesa: #00ccc0;
   --tc-turquesa-texto: #006b65;
   --tc-turquesa-suave: #e3faf8;
-  --tc-fondo: #f4f6fb;
+  --tc-fondo: #f4f6f9; /* 1.6.1: fondo de página del diseño definitivo (Trycore Design System) */
   --tc-tarjeta: #ffffff;
   --tc-borde: #e2e6f0;
   --tc-texto: #141a33;

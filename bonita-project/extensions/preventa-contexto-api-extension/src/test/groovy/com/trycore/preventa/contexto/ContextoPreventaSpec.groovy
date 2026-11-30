@@ -20,10 +20,11 @@ class ContextoPreventaSpec extends Specification {
 
         then:
         r.estado == 200
-        r.cuerpo.ticket == [id: "101", properties: [subject: "Preventa ACME", hubspot_owner_id: "501"], estado: null,
-                           comercialCreadorNombre: null]
-        r.cuerpo.deal == [id: "201", properties: [dealname: "ACME BPM", amount: "1000"]]
-        r.cuerpo.company == [id: "301", properties: [name: "ACME"]]      // la del Negocio, no la directa del ticket (399)
+        r.cuerpo.ticket.subMap(["id", "properties", "estado", "comercialCreadorNombre"]) ==
+                [id: "101", properties: [subject: "Preventa ACME", hubspot_owner_id: "501"], estado: null, comercialCreadorNombre: null]
+        r.cuerpo.ticket.legibles == [hubspot_owner_id: "Carla Ruiz"]      // 1.6.1: el propietario con su nombre real
+        r.cuerpo.deal.subMap(["id", "properties"]) == [id: "201", properties: [dealname: "ACME BPM", amount: "1000"]]
+        r.cuerpo.company.subMap(["id", "properties"]) == [id: "301", properties: [name: "ACME"]] // la del Negocio, no la directa (399)
         r.cuerpo.contacts*.id == ["401", "402"]                            // los del Negocio
         r.cuerpo.owner == [id: "501", email: "c@trycore.test", firstName: "Carla", lastName: "Ruiz", userId: 9]
         tokenRecibido == Dobles.TOKEN
@@ -41,7 +42,7 @@ class ContextoPreventaSpec extends Specification {
         hubspot.llamadas[1].endsWith("&associations=companies,contacts")
         hubspot.llamadas.any { it.startsWith("/crm/v3/objects/companies/301?properties=name,") }
         hubspot.llamadas.any { it.startsWith("/crm/v3/objects/contacts/401?properties=firstname,") }
-        hubspot.llamadas.last() == "/crm/v3/owners/501"
+        hubspot.llamadas.contains("/crm/v3/owners/501")
     }
 
     def "ticket sin Negocio: deal null; empresa y contactos directos del ticket; owner bot excluido = null"() {
@@ -53,8 +54,8 @@ class ContextoPreventaSpec extends Specification {
         r.cuerpo.deal == null
         r.cuerpo.company.id == "301"
         r.cuerpo.contacts*.id == ["402"]
-        r.cuerpo.owner == null
-        !hubspot.llamadas.any { it.contains("/owners/") }
+        r.cuerpo.owner == null                                   // la sección del propietario excluye al bot
+        !r.cuerpo.ticket.legibles.containsKey("hubspot_owner_id")  // su nombre no se pudo leer: no se inventa
     }
 
     def "ticket sin nada asociado: todo lo parcial es null o vacío, no error"() {
@@ -63,7 +64,10 @@ class ContextoPreventaSpec extends Specification {
 
         then:
         r.estado == 200
-        r.cuerpo == [ticket: [id: "103", properties: [subject: "Solo ticket"], estado: null, comercialCreadorNombre: null], deal: null, company: null, contacts: [], owner: null]
+        r.cuerpo.ticket.subMap(["id", "properties", "estado", "comercialCreadorNombre"]) ==
+                [id: "103", properties: [subject: "Solo ticket"], estado: null, comercialCreadorNombre: null]
+        r.cuerpo.ticket.legibles == [:]
+        r.cuerpo.subMap(["deal", "company", "contacts", "owner"]) == [deal: null, company: null, contacts: [], owner: null]
     }
 
     def "404 si el ticket no existe, sin más llamadas"() {

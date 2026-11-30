@@ -8,7 +8,8 @@
   import { subirArchivo, type ArchivoSubido } from '$lib/bonita/archivos';
   import InformacionDelCaso from '$lib/preventa/InformacionDelCaso.svelte';
   import NotaRica from '$lib/preventa/NotaRica.svelte';
-  import { esUrl, estadoMostrado, precargar, valor, PRIORIDADES, SinTarea, TareaCompletada, type Precarga } from '$lib/preventa/contexto';
+  import CabeceraCaso from '$lib/preventa/CabeceraCaso.svelte';
+  import { esUrl, ETAPAS_TICKET, estadoMostrado, precargar, valor, SinTarea, TareaCompletada, type Precarga } from '$lib/preventa/contexto';
   import EstadoDeEntrada from '$lib/preventa/EstadoDeEntrada.svelte';
   import AcuseFlotante from '$lib/preventa/AcuseFlotante.svelte';
   import { CAMPOS, ENTRADAS, type CuerpoDelContrato } from './generado/contrato';
@@ -70,10 +71,7 @@
   /** Contador «N de 3 enlaces» de la cabecera de la tarjeta: cuenta los enlaces ya válidos. */
   const enlacesValidos = $derived([valoracionOperaciones, urlPptaPreventa, linkRepoPreventa].filter((v) => esUrl(v)).length);
 
-  // Cabecera del rediseño (1.5.1): asunto del ticket, prioridad con su color, consultora y validación.
-  const ticket = $derived(datos?.hubspot.ticket ?? null);
-  const codigoPrioridad = $derived((ticket?.properties.hs_ticket_priority ?? '').toUpperCase());
-  const prioridad = $derived(codigoPrioridad ? (PRIORIDADES[codigoPrioridad] ?? codigoPrioridad) : '—');
+  // Resultado de la validación previa (la cabecera del caso la pinta CabeceraCaso).
   const resultadoPrevio = $derived(String(datos?.caso.resultadoValidacion ?? ''));
   const conCondiciones = $derived(datos?.caso.conceptoViabilidad === 'Aprobado con Condiciones');
   const RESULTADOS: Record<string, string> = { viable: 'Viable', bloqueado: 'Bloqueado', no_viable: 'No viable' };
@@ -127,388 +125,217 @@
   }
 </script>
 
-<svelte:head>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
-</svelte:head>
-
-<main class="tc-pagina diseno" data-formulario="tarea" data-entradas={ENTRADAS.join(',')}>
+<main class="ds-pagina" data-formulario="tarea" data-entradas={ENTRADAS.join(',')}>
   {#if entrada}
     <EstadoDeEntrada motivo={entrada} />
+  {:else if estado === 'enviado'}
+    <AcuseFlotante mensaje="Propuesta enviada al comercial" />
+    <EstadoDeEntrada
+      motivo="enviada"
+      titulo="Propuesta enviada"
+      detalle="Los artefactos quedaron en el caso y en el Negocio de HubSpot, y el ticket pasó a «Entregado a ventas»."
+      estado={ETAPAS_TICKET['1425810258']}
+    />
   {:else}
-    <!-- No es `header.cabecera`: tokens.css (arnés) oculta esa cabecera dentro de un marco, y aquí es parte del diseño. -->
-    <header class="encabezado-diseno" data-testid="encabezado-diseno">
-      <div>
-        <nav class="migas" aria-label="Ruta"><span>Preventa</span><span aria-hidden="true">/</span><span aria-current="page">{TEXTOS.titulo}</span></nav>
-        <h1>{ticket ? valor(ticket.properties.subject) : 'Cargando el ticket…'}</h1>
-      </div>
-      <span class="etapa"><span class="punto" aria-hidden="true"></span>Diseño de la propuesta</span>
-    </header>
+    <CabeceraCaso
+      pantalla={TEXTOS.titulo}
+      etapa="Diseño de la propuesta"
+      hubspot={datos?.hubspot ?? null}
+      caso={datos?.caso ?? null}
+      estado={estadoMostrado(datos?.hubspot, 'Validada')}
+    />
 
-    <ul class="resumen" aria-label="Resumen del ticket">
-      <li><span>Ticket</span><strong>#{ticket?.id ?? (datos?.caso.ticketId as string | undefined) ?? '—'}</strong></li>
-      <li data-prioridad={codigoPrioridad}><span>Prioridad</span><strong><i class="punto" aria-hidden="true"></i>{prioridad}</strong></li>
-      <li><span>Consultora</span><strong>{valor(datos?.caso.consultor)}</strong></li>
-      <li class="validada" data-testid="estado-ticket"><span>Estado</span><strong><i class="punto" aria-hidden="true"></i>{estadoMostrado(datos?.hubspot, 'Validada')}</strong></li>
-    </ul>
-
-    <div class="rejilla">
-      <div class="columna">
+    <div class="ds-columnas">
+      <div class="ds-lateral">
         {#if datos?.caso}
-          <section class="tarjeta validacion" aria-labelledby="titulo-validacion-previa">
-            <header class="cabeza">
+          <section class="ds-tarjeta validacion" aria-labelledby="titulo-validacion-previa">
+            <div class="ds-tarjeta__cabeza">
               <h2 id="titulo-validacion-previa">Resultado de la validación</h2>
               <span class="sello" data-resultado={resultadoPrevio}
-                >{#if resultadoPrevio === 'viable'}<span aria-hidden="true">✓ </span>{/if}{RESULTADOS[resultadoPrevio] ?? valor(resultadoPrevio)}</span
+                >{#if resultadoPrevio === 'viable'}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>{/if}{RESULTADOS[resultadoPrevio] ?? valor(resultadoPrevio)}</span
               >
-            </header>
+            </div>
             <dl>
-              <div><dt>Concepto</dt><dd>{valor(datos.caso.conceptoViabilidad)}</dd></div>
-              <div><dt>Nota</dt><dd>{valor(datos.caso.notaValidacion)}</dd></div>
-              <div><dt>{conCondiciones ? 'Condiciones' : 'Supuestos'}</dt><dd>{valor(datos.caso.supuestos)}</dd></div>
+              <dt>Concepto</dt>
+              <dd class="fuerte">{valor(datos.caso.conceptoViabilidad)}</dd>
+              <dt>Nota</dt>
+              <dd>{valor(datos.caso.notaValidacion)}</dd>
+              <dt>{conCondiciones ? 'Condiciones' : 'Supuestos'}</dt>
+              <dd>{valor(datos.caso.supuestos)}</dd>
             </dl>
           </section>
         {/if}
         <InformacionDelCaso hubspot={datos?.hubspot ?? null} fallo={falloLectura} />
       </div>
 
-      <section class="tarjeta artefactos" aria-labelledby="titulo-propuesta">
-        <header class="cabeza">
-          <div>
-            <h2 id="titulo-propuesta">Artefactos de la propuesta</h2>
-            <p class="sub">Los campos con * son obligatorios</p>
-          </div>
-          <span class="contador" aria-live="polite">{enlacesValidos} de 3 enlaces</span>
-        </header>
-        {#if estado === 'enviado'}
-          <AcuseFlotante
-            titulo="Propuesta enviada"
-            detalle="Los artefactos quedaron en el caso y el ticket pasó a «Entregado a ventas» en HubSpot."
-          />
-          <div class="cuerpo">
-            <div class="tc-aviso tc-aviso--exito">
-              <strong>Propuesta enviada</strong>Los artefactos quedaron en el caso y se reflejan en el Negocio de HubSpot.
+      <section class="ds-principal ds-tarjeta artefactos" aria-labelledby="titulo-propuesta">
+        <form onsubmit={alEnviar} novalidate>
+          <div class="ds-tarjeta__cabeza ds-tarjeta__cabeza--formulario">
+            <div>
+              <h2 id="titulo-propuesta">Artefactos de la propuesta</h2>
+              <span class="ds-tarjeta__sub">Los campos con <span class="ds-requerido">*</span> son obligatorios</span>
             </div>
+            <span class="contador" aria-live="polite">{enlacesValidos} de 3 enlaces</span>
           </div>
-        {:else}
-          <form onsubmit={alEnviar} novalidate>
-            <div class="cuerpo">
-              {#if estado === 'error'}
-                <div class="tc-aviso tc-aviso--error" role="alert"><strong>{TEXTOS.error}</strong>{fallo}</div>
-              {/if}
-              {#if falloLectura}
-                <p class="tc-aviso tc-aviso--info">{TEXTOS.sinDatosNoSeEnvia}</p>
-              {/if}
-              <div class="campo" data-testid="campo-valoracionOperaciones">
-                <label for="campo-valoracionOperaciones">{etiqueta('valoracionOperaciones')} <span class="req" aria-hidden="true">*</span></label>
-                <p class="ayuda" id="ayuda-valoracion">
-                  Enlace al documento con el esfuerzo, el equipo y los riesgos operativos estimados para la solución.
-                </p>
-                <div class="url" class:ok={esUrl(valoracionOperaciones)} class:invalida={!!errores.valoracionOperaciones}>
+
+          <div class="ds-tarjeta__cuerpo">
+            {#if estado === 'error'}
+              <div class="ds-aviso ds-aviso--error" role="alert"><strong>{TEXTOS.error}</strong>{fallo}</div>
+            {/if}
+            {#if falloLectura}
+              <p class="ds-aviso ds-aviso--info">{TEXTOS.sinDatosNoSeEnvia}</p>
+            {/if}
+
+            <div class="ds-campo" data-testid="campo-valoracionOperaciones">
+              <label class="ds-etiqueta" for="campo-valoracionOperaciones">{etiqueta('valoracionOperaciones')} <span class="ds-requerido" aria-hidden="true">*</span></label>
+              <p class="ds-ayuda" id="ayuda-valoracion">
+                Enlace al documento con el esfuerzo, el equipo y los riesgos operativos estimados para la solución.
+              </p>
+              <div class="url" class:lleno={valoracionOperaciones.trim() !== ''} class:invalida={!!errores.valoracionOperaciones}>
+                {@render iconoEnlace()}
+                <input
+                  id="campo-valoracionOperaciones"
+                  class="ds-control"
+                  type="url"
+                  inputmode="url"
+                  placeholder="https://"
+                  bind:value={valoracionOperaciones}
+                  aria-required="true"
+                  aria-invalid={!!errores.valoracionOperaciones}
+                  aria-describedby={errores.valoracionOperaciones ? 'ayuda-valoracion error-valoracion' : 'ayuda-valoracion'}
+                />
+              </div>
+              {#if errores.valoracionOperaciones}<p class="ds-error" id="error-valoracion">{errores.valoracionOperaciones}</p>{/if}
+            </div>
+
+            {#each ENLACES as e (e.ruta)}
+              <div class="ds-campo" data-testid={`campo-${e.ruta}`}>
+                <label class="ds-etiqueta" for={`campo-${e.ruta}`}>{etiqueta(e.ruta)} <span class="ds-requerido" aria-hidden="true">*</span></label>
+                <p class="ds-ayuda" id={`ayuda-${e.ruta}`}>{e.ayuda}</p>
+                <div class="url" class:lleno={(enlaces[e.ruta] ?? '').trim() !== ''} class:invalida={!!errores[e.ruta]}>
                   {@render iconoEnlace()}
-                  <input
-                    id="campo-valoracionOperaciones"
-                    type="url"
-                    inputmode="url"
-                    placeholder="https://"
-                    bind:value={valoracionOperaciones}
-                    aria-required="true"
-                    aria-invalid={!!errores.valoracionOperaciones}
-                    aria-describedby={errores.valoracionOperaciones ? 'ayuda-valoracion error-valoracion' : 'ayuda-valoracion'}
-                  />
+                  {#if e.ruta === 'urlPptaPreventa'}
+                    <input id="campo-urlPptaPreventa" class="ds-control" type="url" inputmode="url" placeholder="https://"
+                      bind:value={urlPptaPreventa} aria-required="true" aria-invalid={!!errores.urlPptaPreventa}
+                      aria-describedby={errores.urlPptaPreventa ? 'ayuda-urlPptaPreventa error-urlPptaPreventa' : 'ayuda-urlPptaPreventa'} />
+                  {:else}
+                    <input id="campo-linkRepoPreventa" class="ds-control" type="url" inputmode="url" placeholder="https://"
+                      bind:value={linkRepoPreventa} aria-required="true" aria-invalid={!!errores.linkRepoPreventa}
+                      aria-describedby={errores.linkRepoPreventa ? 'ayuda-linkRepoPreventa error-linkRepoPreventa' : 'ayuda-linkRepoPreventa'} />
+                  {/if}
                 </div>
-                {#if errores.valoracionOperaciones}<p class="tc-error" id="error-valoracion">{errores.valoracionOperaciones}</p>{/if}
+                {#if errores[e.ruta]}<p class="ds-error" id={`error-${e.ruta}`}>{errores[e.ruta]}</p>{/if}
               </div>
+            {/each}
 
-              {#each ENLACES as e (e.ruta)}
-                <div class="campo" data-testid={`campo-${e.ruta}`}>
-                  <label for={`campo-${e.ruta}`}>{etiqueta(e.ruta)} <span class="req" aria-hidden="true">*</span></label>
-                  <p class="ayuda" id={`ayuda-${e.ruta}`}>{e.ayuda}</p>
-                  <div class="url" class:ok={esUrl(enlaces[e.ruta])} class:invalida={!!errores[e.ruta]}>
-                    {@render iconoEnlace()}
-                    {#if e.ruta === 'urlPptaPreventa'}
-                      <input id="campo-urlPptaPreventa" type="url" inputmode="url" placeholder="https://"
-                        bind:value={urlPptaPreventa} aria-required="true" aria-invalid={!!errores.urlPptaPreventa}
-                        aria-describedby={errores.urlPptaPreventa ? 'ayuda-urlPptaPreventa error-urlPptaPreventa' : 'ayuda-urlPptaPreventa'} />
-                    {:else}
-                      <input id="campo-linkRepoPreventa" type="url" inputmode="url" placeholder="https://"
-                        bind:value={linkRepoPreventa} aria-required="true" aria-invalid={!!errores.linkRepoPreventa}
-                        aria-describedby={errores.linkRepoPreventa ? 'ayuda-linkRepoPreventa error-linkRepoPreventa' : 'ayuda-linkRepoPreventa'} />
-                    {/if}
-                  </div>
-                  {#if errores[e.ruta]}<p class="tc-error" id={`error-${e.ruta}`}>{errores[e.ruta]}</p>{/if}
-                </div>
-              {/each}
+            <NotaRica id="campo-notaPropuesta" testid="campo-notaPropuesta" etiqueta={etiqueta('notaPropuesta')} opcional
+              ayuda="Contexto para el comercial: alcance, supuestos, próximos pasos."
+              placeholder="Escribe aquí la nota para el comercial…" bind:valor={notaPropuesta} />
 
-              <div class="nota">
-                <NotaRica id="campo-notaPropuesta" testid="campo-notaPropuesta" etiqueta={etiqueta('notaPropuesta')} opcional
-                  ayuda="Contexto para el comercial: alcance, supuestos, próximos pasos."
-                  placeholder="Escribe aquí la nota para el comercial…" bind:valor={notaPropuesta} />
-              </div>
-
-              <div class="campo" data-testid="campo-adjuntos">
-                <span class="etiqueta" id="etiqueta-adjuntos">{etiqueta('adjuntos')}</span>
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div
-                  class="zona"
-                  class:activa={arrastrando}
-                  ondragover={(e) => { e.preventDefault(); arrastrando = true; }}
-                  ondragleave={() => (arrastrando = false)}
-                  ondrop={soltar}
+            <div class="ds-campo adjuntos-campo" data-testid="campo-adjuntos">
+              <span class="ds-etiqueta" id="etiqueta-adjuntos">{etiqueta('adjuntos')}</span>
+              <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+              <div
+                class="zona"
+                class:activa={arrastrando}
+                onclick={() => selector?.click()}
+                ondragover={(e) => { e.preventDefault(); arrastrando = true; }}
+                ondragleave={() => (arrastrando = false)}
+                ondrop={soltar}
+              >
+                <span class="subir" aria-hidden="true"
+                  ><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m17 8-5-5-5 5" /><path d="M12 3v12" /></svg></span
                 >
-                  <span class="subir" aria-hidden="true"
-                    ><svg viewBox="0 0 20 20"><path d="M10 13V4M6.5 7.5 10 4l3.5 3.5M4 13v2.5h12V13" /></svg></span
-                  >
-                  <p>
-                    Arrastre y suelte los archivos aquí o
-                    <button type="button" class="enlace" onclick={() => selector?.click()} aria-describedby="etiqueta-adjuntos">elija archivos</button>
-                  </p>
-                  <input id="campo-adjuntos" class="tc-sr" type="file" multiple bind:this={selector} tabindex="-1"
-                    aria-labelledby="etiqueta-adjuntos" onchange={(e) => agregar((e.currentTarget as HTMLInputElement).files)} />
-                </div>
-                {#if archivos.length > 0}
-                  <ul class="adjuntos" aria-label="Archivos adjuntos">
-                    {#each archivos as a, i (a.name + a.size)}
-                      <li>
-                        <span class="ext" aria-hidden="true">{a.name.split('.').pop()?.slice(0, 4).toUpperCase()}</span>
-                        <span class="nombre">{a.name}<small>{tamano(a.size)}</small></span>
-                        <button type="button" class="quitar" onclick={() => quitar(i)} aria-label={`Quitar ${a.name}`}>✕</button>
-                      </li>
-                    {/each}
-                  </ul>
-                {/if}
+                <p>
+                  <span class="fuerte">Arrastre y suelte los archivos aquí</span> o
+                  <button type="button" class="enlace" onclick={(e) => { e.stopPropagation(); selector?.click(); }} aria-describedby="etiqueta-adjuntos">elija archivos</button>
+                </p>
+                <input id="campo-adjuntos" class="tc-sr" type="file" multiple bind:this={selector} tabindex="-1"
+                  aria-labelledby="etiqueta-adjuntos" onclick={(e) => e.stopPropagation()} onchange={(e) => agregar((e.currentTarget as HTMLInputElement).files)} />
               </div>
+              {#if archivos.length > 0}
+                <ul class="adjuntos" aria-label="Archivos adjuntos">
+                  {#each archivos as a, i (a.name + a.size)}
+                    <li>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#007F7A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /></svg>
+                      <span class="nombre">{a.name}</span>
+                      <span class="tamano">{tamano(a.size)}</span>
+                      <button type="button" class="quitar" title="Quitar" onclick={() => quitar(i)} aria-label={`Quitar ${a.name}`}
+                        ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button
+                      >
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
             </div>
+          </div>
 
-            <footer class="pie">
-              <button class="enviar" type="submit" disabled={estado === 'enviando' || !datos}>
-                {#if estado === 'enviando'}<span class="tc-giro" aria-hidden="true"></span>Enviando…{:else}{TEXTOS.accion}{/if}
-              </button>
-            </footer>
-          </form>
-        {/if}
+          <div class="ds-tarjeta__pie">
+            <button class="ds-boton" type="submit" disabled={estado === 'enviando' || !datos}>
+              {#if estado === 'enviando'}<span class="tc-giro" aria-hidden="true"></span>Enviando…{:else}{TEXTOS.accion}{/if}
+            </button>
+          </div>
+        </form>
       </section>
     </div>
   {/if}
 </main>
 
 {#snippet iconoEnlace()}
-  <svg class="icono-enlace" viewBox="0 0 16 16" aria-hidden="true"
-    ><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.9.9M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.9-.9" /></svg
+  <svg class="icono-enlace" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+    ><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg
   >
 {/snippet}
 
 <style>
-  /* Rediseño 1.5.1 (diseño de la usuaria): Poppins, marino #0C1652, turquesa #00CCC0, fondo gris claro. */
-  .diseno {
-    --d-marino: #0c1652;
-    --d-turquesa: #00ccc0;
-    --d-turquesa-texto: #00756e;
-    --d-turquesa-suave: #e2f7f5;
-    --d-borde: #e4e7ee;
-    --d-texto: #1f2537;
-    --d-suave: #5b6378;
-    --d-rojo: #c62828;
-    --d-verde: #1e8e4e;
-    font-family: 'Poppins', var(--fuente-base, system-ui), sans-serif;
-    color: var(--d-texto);
-    background: #f3f4f7;
-    max-inline-size: 56rem;
-    margin-inline: auto;
-  }
-  .encabezado-diseno {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 1rem;
-    margin-block-end: 1rem;
-  }
-  .migas {
-    display: flex;
-    gap: 0.5rem;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--d-suave);
-  }
-  .migas [aria-current] {
-    color: var(--d-turquesa-texto);
-  }
-  h1 {
-    margin: 0.6rem 0 0;
-    font-size: 1.6rem;
-    font-weight: 700;
-    color: var(--d-marino);
-  }
-  .etapa {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.35rem 0.85rem;
-    border-radius: 999px;
-    border: 1px solid #bfeeea;
-    background: var(--d-turquesa-suave);
-    color: var(--d-marino);
-    font-size: 0.75rem;
-    font-weight: 500;
-    white-space: nowrap;
-  }
-  .etapa .punto {
-    inline-size: 0.4rem;
-    block-size: 0.4rem;
-    border-radius: 50%;
-    background: var(--d-turquesa-texto);
-  }
-  .resumen {
-    list-style: none;
-    margin: 0 0 1rem;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.6rem;
-  }
-  .resumen li {
-    background: #fff;
-    border: 1px solid var(--d-borde);
-    border-radius: 6px;
-    padding: 0.8rem 0.9rem;
-    display: grid;
-    gap: 0.35rem;
-  }
-  .resumen span {
-    font-size: 0.62rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--d-suave);
-  }
-  .resumen strong {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--d-marino);
-  }
-  .resumen .punto {
-    inline-size: 0.4rem;
-    block-size: 0.4rem;
-    border-radius: 50%;
-    background: currentColor;
-  }
-  .resumen [data-prioridad='URGENT'] strong,
-  .resumen [data-prioridad='HIGH'] strong {
-    color: var(--d-rojo);
-  }
-  .resumen [data-prioridad='MEDIUM'] strong {
-    color: #b45309;
-  }
-  .resumen [data-prioridad='LOW'] strong {
-    color: var(--d-suave);
-  }
-  .resumen [data-prioridad=''] .punto {
-    display: none;
-  }
-  .resumen .validada strong {
-    color: var(--d-verde);
-  }
-  .rejilla {
-    display: grid;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: 1rem;
-    align-items: start;
-  }
-  .columna {
-    display: grid;
-    gap: 1rem;
-  }
-  .tarjeta {
-    background: #fff;
-    border: 1px solid var(--d-borde);
-    border-radius: 6px;
-    box-shadow: 0 1px 3px rgb(12 22 82 / 0.08);
-    overflow: hidden;
-  }
-  .cabeza {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    padding: 1.1rem 1rem;
-    border-block-end: 1px solid var(--d-borde);
-  }
-  .cabeza h2 {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--d-marino);
-  }
-  .sub {
-    margin: 0.2rem 0 0;
-    font-size: 0.7rem;
-    color: var(--d-suave);
-  }
-  .contador {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--d-turquesa-texto);
-    white-space: nowrap;
-  }
   .sello {
-    padding: 0.2rem 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
     border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 500;
-    background: #f1f2f6;
-    color: var(--d-texto);
+    background: #f3f4f6;
+    color: var(--ds-texto);
+    font-family: var(--ds-titulo);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
   }
   .sello[data-resultado='viable'] {
-    background: #e3f6ea;
-    color: var(--d-verde);
-    border: 1px solid #bfe7cd;
+    background: #dcfce7;
+    color: var(--ds-verde-texto);
   }
   .validacion dl {
     margin: 0;
-    padding: 1rem;
+    padding: 16px 20px;
     display: grid;
-    gap: 0.9rem;
-  }
-  .validacion dl > div {
-    display: grid;
-    grid-template-columns: 6rem minmax(0, 1fr);
-    gap: 1rem;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 12px 16px;
   }
   .validacion dt {
-    font-size: 0.75rem;
-    color: var(--d-suave);
+    font-family: var(--ds-titulo);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--ds-texto-m);
   }
   .validacion dd {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ds-texto);
     overflow-wrap: anywhere;
   }
-  .cuerpo {
-    padding: 1.25rem 1rem 0.5rem;
+  .validacion dd.fuerte {
+    color: var(--ds-navy);
   }
-  .campo,
-  .nota {
-    margin-block-end: 1.4rem;
-  }
-  .campo label,
-  .etiqueta {
-    display: block;
-    font-size: 0.82rem;
+  .contador {
+    font-family: var(--ds-titulo);
+    font-size: 12px;
     font-weight: 600;
-    color: var(--d-marino);
-  }
-  .req {
-    color: var(--d-rojo);
-  }
-  .ayuda {
-    margin: 0.35rem 0 0.6rem;
-    font-size: 0.72rem;
-    color: var(--d-suave);
+    color: var(--ds-teal-texto);
+    white-space: nowrap;
   }
   .url {
     position: relative;
@@ -517,198 +344,120 @@
   }
   .icono-enlace {
     position: absolute;
-    inset-inline-start: 0.75rem;
-    inline-size: 0.95rem;
-    block-size: 0.95rem;
-    fill: none;
-    stroke: #8a91ad;
-    stroke-width: 1.4;
+    left: 12px;
     pointer-events: none;
+    color: var(--ds-texto-s);
   }
-  .url input {
-    font: inherit;
-    font-size: 0.82rem;
-    inline-size: 100%;
-    box-sizing: border-box;
-    padding: 0.7rem 0.8rem 0.7rem 2.3rem;
-    border: 1px solid #cfd4e0;
-    border-radius: 4px;
-    background: #fff;
-    color: var(--d-texto);
+  .url.lleno .icono-enlace {
+    color: var(--ds-teal-texto);
   }
-  .url input::placeholder {
-    color: #6b7286;
+  .url.invalida .icono-enlace {
+    color: var(--ds-rojo);
   }
-  .url input:focus-visible {
-    outline: none;
-    border-color: var(--d-turquesa);
-    box-shadow: 0 0 0 3px rgb(0 204 192 / 0.25);
-  }
-  .url.ok input {
-    border-color: var(--d-turquesa-texto);
-  }
-  .url.invalida input {
-    border-color: var(--d-rojo);
-  }
-  .nota :global(.marco) {
-    border-radius: 4px;
-    border-color: #cfd4e0;
-  }
-  .nota :global(.marco:focus-within) {
-    border-color: var(--d-turquesa);
-  }
-  .nota :global(label) {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--d-marino);
-  }
-  .nota :global(.tc-ayuda) {
-    font-size: 0.72rem;
+  .url .ds-control {
+    padding-left: 38px;
   }
   .zona {
-    margin-block-start: 0.6rem;
-    border: 1.5px dashed #cfd4e0;
-    border-radius: 4px;
-    padding: 1.5rem 1rem;
+    border: 1.5px dashed var(--ds-borde-control);
+    background: #fafbfc;
+    border-radius: 6px;
+    padding: 26px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
     text-align: center;
-    background: #fff;
-    transition: background 0.15s, border-color 0.15s;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  .zona:hover {
+    border-color: var(--ds-teal);
   }
   .zona.activa {
-    border-color: var(--d-turquesa);
-    background: var(--d-turquesa-suave);
+    border-color: var(--ds-teal);
+    background: var(--ds-teal-suave);
   }
   .subir {
-    display: inline-grid;
-    place-items: center;
-    inline-size: 2.2rem;
-    block-size: 2.2rem;
-    border-radius: 50%;
-    background: var(--d-turquesa-suave);
-    color: var(--d-turquesa-texto);
-  }
-  .subir svg {
-    inline-size: 1.1rem;
-    block-size: 1.1rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    background: var(--ds-teal-suave);
+    color: var(--ds-teal-texto);
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
   .zona p {
-    margin: 0.6rem 0 0;
-    font-size: 0.78rem;
-    font-weight: 500;
-    color: var(--d-texto);
+    margin: 0;
+    font-size: 14px;
+    color: var(--ds-navy);
+  }
+  .zona .fuerte {
+    font-weight: 600;
   }
   .enlace {
     font: inherit;
     padding: 0;
     border: 0;
     background: none;
-    color: var(--d-turquesa-texto);
+    color: var(--ds-teal-texto);
     font-weight: 600;
     text-decoration: underline;
     cursor: pointer;
   }
   .enlace:focus-visible {
-    outline: 2px solid var(--d-marino);
+    outline: 2px solid var(--ds-navy);
     outline-offset: 2px;
+  }
+  .adjuntos-campo {
+    gap: 8px;
   }
   .adjuntos {
     list-style: none;
+    margin: 0;
     padding: 0;
-    margin: 0.75rem 0 0;
-    display: grid;
-    gap: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
   .adjuntos li {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    border: 1px solid var(--d-borde);
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--ds-borde);
     border-radius: 4px;
-    padding: 0.5rem 0.75rem;
-    background: #fff;
-    font-size: 0.8rem;
   }
-  .ext {
-    font-size: 0.65rem;
-    font-weight: 700;
-    color: #fff;
-    background: var(--d-marino);
-    border-radius: 4px;
-    padding: 0.3rem 0.4rem;
-    min-inline-size: 2.4rem;
-    text-align: center;
-  }
-  .nombre {
+  .adjuntos .nombre {
     flex: 1;
-    display: grid;
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
+    min-width: 0;
+    font-size: 13.5px;
+    color: var(--ds-navy);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .nombre small {
-    color: var(--d-suave);
+  .adjuntos .tamano {
+    font-size: 12px;
+    color: var(--ds-texto-m);
   }
   .quitar {
-    border: 0;
-    background: transparent;
-    color: #8c1d16;
-    cursor: pointer;
-    inline-size: 2rem;
-    block-size: 2rem;
-    border-radius: 50%;
-  }
-  .quitar:hover {
-    background: #fdeceb;
-  }
-  .pie {
-    display: flex;
-    justify-content: flex-end;
-    padding: 0.9rem 1rem;
-    background: #f5f6fa;
-    border-block-start: 1px solid var(--d-borde);
-  }
-  .enviar {
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: #fff;
-    background: var(--d-marino);
+    width: 26px;
+    height: 26px;
     border: 0;
     border-radius: 4px;
-    padding: 0.65rem 1.1rem;
+    background: transparent;
+    color: var(--ds-texto-m);
     cursor: pointer;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.5rem;
+    justify-content: center;
+    padding: 0;
   }
-  .enviar:hover:not(:disabled) {
-    background: #1b2a7a;
-  }
-  .enviar:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-  .enviar:focus-visible {
-    outline: 3px solid var(--d-turquesa);
-    outline-offset: 2px;
-  }
-  @media (max-width: 52rem) {
-    .rejilla {
-      grid-template-columns: 1fr;
-    }
-    .resumen {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (max-width: 30rem) {
-    .encabezado-diseno {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    .resumen {
-      grid-template-columns: 1fr;
-    }
+  .quitar:hover {
+    background: #fee2e2;
+    color: var(--ds-rojo-texto);
   }
 </style>
