@@ -12,6 +12,12 @@ Permisos que añade:
 - `GET|extension/preventa/contexto` a los tres formularios (precarga del CRM).
 - `POST|extension/preventa/enValidacion` solo a `frm10ValidarSolicitud` (versión 1.6: al abrir la tarea,
   el ticket pasa de «Solicitud recibida» a «En validación»).
+- A la página propia `portalTareas` (versión 1.7, el portal de tareas): `GET|extension/preventa/resumen` (asunto,
+  prioridad, cliente y vencimiento de varios tickets a la vez), `GET|extension/consultas/caso` (el identificador completo
+  del recurso que el generador escribe como `extension/consultas`), y las APIs de Bonita que el portal usa además de las
+  de lectura que pone el generador: tomar y liberar tareas (`PUT|bpm/humanTask`), tareas realizadas
+  (`GET|bpm/archivedHumanTask`), comentarios del caso (`GET|bpm/comment`), el proceso de cada tarea (`GET|bpm/process`)
+  y los idiomas de Bonita (`GET|system/i18nlocale`).
 
 Es idempotente: si el permiso ya está, no cambia nada. El identificador es el recurso completo de la API
 (`extension/<pathTemplate>`): con `GET|extension/preventa` (versión 1.4 y anteriores) Bonita avisaba al arrancar
@@ -25,9 +31,17 @@ from pathlib import Path
 
 ANTIGUO = "GET|extension/preventa"
 FORMULARIOS = ("frm10ValidarSolicitud", "frm20DisenarPropuesta", "frmOverview")
+PORTAL = "portalTareas"
 PERMISOS = {
     "GET|extension/preventa/contexto": FORMULARIOS,
     "POST|extension/preventa/enValidacion": ("frm10ValidarSolicitud",),
+    "GET|extension/preventa/resumen": (PORTAL,),
+    "GET|extension/consultas/caso": (PORTAL,),
+    "PUT|bpm/humanTask": (PORTAL,),
+    "GET|bpm/archivedHumanTask": (PORTAL,),
+    "GET|bpm/comment": (PORTAL,),
+    "GET|bpm/process": (PORTAL,),
+    "GET|system/i18nlocale": (PORTAL,),
 }
 MANIFIESTO = Path(__file__).resolve().parent.parent / "frontend" / "forms.manifest.json"
 
@@ -35,7 +49,7 @@ MANIFIESTO = Path(__file__).resolve().parent.parent / "frontend" / "forms.manife
 def main() -> int:
     datos = json.loads(MANIFIESTO.read_text(encoding="utf-8"))
     por_id = {f["id"]: f for f in datos.get("formularios", [])}
-    faltan = [i for i in FORMULARIOS if i not in por_id]
+    faltan = [i for i in FORMULARIOS + (PORTAL,) if i not in por_id]
     if faltan:
         print(f"ERROR: el manifiesto no tiene {faltan}", file=sys.stderr)
         return 1

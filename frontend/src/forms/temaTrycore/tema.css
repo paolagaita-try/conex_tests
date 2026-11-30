@@ -419,3 +419,15 @@ body > .container-fluid,
 .layout-content {
   background-color: #f4f6f9;
 }
+
+/* ── Portal de tareas (1.7): sin la barra de Bonita ──────────────────────────────────────────────────────────
+ * La página de inicio `portalTareas` trae su propio menú lateral a toda altura y su propia cabecera (diseño «Bonita
+ * User Application - Tareas»). El layout de Bonita la pinta en su iframe `.living-application-iframe iframe` con
+ * `src="…/portal/resource/app/<app>/portalTareas/content/…"` (medido en layout-bonita 11.1.0, 2026.2-u0): solo
+ * mientras ESA es la página del layout se ocultan la barra superior y la franja de menú, y el iframe ocupa la altura
+ * completa (el layout ya reparte la altura con flex). Los formularios (frm10, frm20, frmOverview) abiertos solos en
+ * la aplicación, p. ej. desde el enlace del correo, conservan la barra: su `src` no es el del portal. */
+body:has(.living-application-iframe iframe[src*='/portalTareas/content']) .layout-header,
+body:has(.living-application-iframe iframe[src*='/portalTareas/content']) .navbar-inverse {
+  display: none !important;
+}

@@ -123,6 +123,31 @@
       ]
     },
     {
+      "id": "portalTareas",
+      "tipo": "pagina",
+      "custompage": "custompage_portalTareas",
+      "displayName": "Portal tareas",
+      "descripcion": "Página «portalTareas» de la aplicación hubspotBonita (matriz de formularios): código del proyecto.",
+      "familia": "interno",
+      "userTask": null,
+      "contrato": null,
+      "permisos": [
+        "GET|system/session",
+        "GET|identity/user",
+        "GET|bpm/humanTask",
+        "GET|bpm/case",
+        "GET|extension/consultas",
+        "GET|extension/parametros/valores",
+        "GET|extension/preventa/resumen",
+        "GET|extension/consultas/caso",
+        "PUT|bpm/humanTask",
+        "GET|bpm/archivedHumanTask",
+        "GET|bpm/comment",
+        "GET|bpm/process",
+        "GET|system/i18nlocale"
+      ]
+    },
+    {
       "id": "temaTrycore",
       "tipo": "tema",
       "custompage": "custompage_temaTrycore",

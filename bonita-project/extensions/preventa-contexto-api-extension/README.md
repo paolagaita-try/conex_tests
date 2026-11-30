@@ -69,6 +69,20 @@ recibida» (`stage.recibido`) a «En validación» (`stage.enValidacion`) — de
 Idempotente: en cualquier stage distinto de «Solicitud recibida» (ya en validación, en diseño, en espera del lead,
 entregado, cerrado) no toca nada. El PATCH envía solo `hs_pipeline_stage`.
 
+## `GET preventa/resumen` (versión 1.7, portal de tareas)
+
+`GET /bonita/API/extension/preventa/resumen?ticketIds=<id>,<id>,…` (1 a 50 ids alfanuméricos). Permiso:
+`preventa_contexto_lectura` (el mismo que `preventa/contexto`; solo lectura). Responde
+`{"tickets": {"<id>": {id, asunto, prioridad, fechaVencimiento, cliente, clienteOrigen} | null}}`:
+
+- `asunto` = `subject`; `prioridad` = `hs_ticket_priority` tal cual (HIGH, MEDIUM, LOW…; el portal lo traduce);
+  `fechaVencimiento` = la propiedad propia `fecha_de_vencimiento` tal cual (o `null` si está vacía).
+- `cliente`: el nombre de la empresa asociada (la del Negocio y, sin ella, la del ticket), si no el nombre del Negocio,
+  si no el asunto; `clienteOrigen` dice cuál (`empresa`, `negocio`, `ticket` o `null`).
+- Un ticket inexistente sale `null`; cualquier otro fallo de HubSpot, 502 para toda la petición; petición inválida, 400.
+- Hasta 3 lecturas por ticket (ticket con asociaciones, Negocio, empresa; una empresa repetida se lee una vez).
+  Lógica en `ResumenDeTickets.groovy`, pruebas en `ResumenDeTicketsSpec.groovy` (datos anónimos).
+
 ## Configuración
 
 - `HUBSPOT_PRIVATE_APP_TOKEN` (variable de entorno del servidor Bonita): obligatoria. Nunca en el repo ni en la respuesta.

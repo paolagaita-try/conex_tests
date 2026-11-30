@@ -106,10 +106,16 @@ umbral_campos_unidad_propia: 10
 
 | Elemento | Valor |
 |---|---|
-| Application descriptor | la del proyecto (las páginas Svelte de los formularios; la bandeja es la de la Bonita User Application) |
+| Application descriptor | la del proyecto (las páginas Svelte de los formularios y la página propia `portalTareas`, el portal de tareas de las consultoras) |
 | Perfiles con acceso | `User` (las consultoras) |
-| Página de inicio | la de defecto |
+| Página de inicio | `portalTareas` (el portal: Inicio, Mis tareas, Por vencer y Tareas realizadas) |
 | Layout / tema | layout `custompage_layoutBonita` de la plantilla; tema propio `custompage_temaTrycore` (marca Trycore en la barra superior: fondo navy #000C4C, acento teal #00CCC0, logo y nombre «Trycore») |
+
+| Página | Recurso | Aplicación | Menú |
+|---|---|---|---|
+| `portalTareas` | `custompage_portalTareas` | `hubspotBonita` | sin menú (es la página de inicio; su navegación es propia) |
+
+El portal lee las tareas de la sesión (`humanTask`, `archivedHumanTask`), los comentarios del caso, el `ticketId` del objeto `Preventa` (extensión de consultas) y, de HubSpot, el resumen de cada ticket (asunto, prioridad, cliente y `fecha_de_vencimiento`) por `GET …/API/extension/preventa/resumen?ticketIds=` de la extensión `preventaContexto` (solo lectura; token del lado servidor). Abre el formulario de cada tarea y el overview del caso en un marco propio.
 
 ## Acceso al BDM y permisos (decisión tomada en la capa 0, detallada aquí)
 

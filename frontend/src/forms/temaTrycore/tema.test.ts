@@ -136,3 +136,34 @@ describe('tema Trycore: bloque de usuario al borde derecho a cualquier ancho (re
     expect(bloque('.layout-header .user-info > .row')).toMatch(/justify-content:\s*flex-end/);
   });
 });
+
+describe('tema Trycore: el portal de tareas va sin la barra de Bonita (1.7)', () => {
+  const PORTAL = "body:has(.living-application-iframe iframe[src*='/portalTareas/content'])";
+
+  it('oculta la barra superior y la franja de menú solo cuando el layout muestra el portal', () => {
+    expect(bloque(`${PORTAL} .layout-header`)).toMatch(/display:\s*none\s*!important/);
+    expect(bloque(`${PORTAL} .navbar-inverse`)).toMatch(/display:\s*none\s*!important/);
+  });
+
+  it('con un formulario en el layout (p. ej. desde el enlace del correo) la barra sigue', () => {
+    const estilo = document.createElement('style');
+    estilo.textContent = `${PORTAL} .layout-header { display: none !important; }`;
+    document.head.appendChild(estilo);
+    const montar = (pagina: string) => {
+      document.body.innerHTML = `<div class="layout-header">barra</div>
+        <div class="living-application-iframe"><iframe src="../../../portal/resource/app/hubspotBonita/${pagina}/content/?app=hubspotBonita"></iframe></div>`;
+      return document.querySelector('.layout-header') as HTMLElement;
+    };
+    try {
+      // jsdom no evalúa :has() en getComputedStyle; se comprueba la condición con matches().
+      expect(document.body.matches(PORTAL)).toBe(false);
+      montar('portalTareas');
+      expect(document.body.matches(PORTAL)).toBe(true);
+      montar('frm10ValidarSolicitud');
+      expect(document.body.matches(PORTAL)).toBe(false);
+    } finally {
+      estilo.remove();
+      document.body.innerHTML = '';
+    }
+  });
+});

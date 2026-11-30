@@ -797,6 +797,7 @@
     "aplicaciones": [
       {
         "familia_actores": null,
+        "inicio": "portalTareas",
         "nombre": "hubspot-bonita",
         "perfiles": [
           "User"
@@ -1146,6 +1147,17 @@
         "tarea": "(pool)",
         "tipo": "Case overview",
         "titulo": "Vista del caso"
+      }
+    ],
+    "paginas": [
+      {
+        "alias": "portalTareas",
+        "aplicaciones": [
+          "hubspotBonita"
+        ],
+        "recurso": "custompage_portalTareas",
+        "titulo": "Portal tareas",
+        "token": "portalTareas"
       }
     ]
   },
