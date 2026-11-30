@@ -23,6 +23,9 @@ sha2 = "0.10.8"
 base64 = "0.22.1"
 tracing = "0.1.40"
 tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
+# recuperación de contraseña: token aleatorio del SO y correo SMTP con STARTTLS (rustls, sin OpenSSL)
+getrandom = "0.3"
+lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "builder", "hostname", "rustls-tls"] }
 
 [dev-dependencies]
 wiremock = "0.6.2"

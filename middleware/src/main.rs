@@ -9,10 +9,11 @@ use axum::{
     Json, Router,
 };
 use preventa_middleware::{
-    bonita::Bonita, config::Config, handlers, hubspot::Hubspot, signature, store::Store, AppState, Shared,
+    bonita::Bonita, config::Config, handlers, hubspot::Hubspot, recuperacion::{self, Recuperacion}, signature, store::Store,
+    AppState, Shared,
 };
 use serde_json::{json, Value};
-use std::{sync::Arc, time::Duration};
+use std::{net::SocketAddr, sync::Arc, time::Duration};
 use tracing::info;
 
 enum Ruta {
@@ -40,6 +41,7 @@ async fn main() {
             cfg.process_version.clone(),
         ),
         hubspot: Hubspot::new(cfg.hs_base.clone(), cfg.hs_token.clone()),
+        recuperacion: Recuperacion::desde_config(&cfg),
         cfg,
     });
 
@@ -49,12 +51,14 @@ async fn main() {
     let app = Router::new()
         .route("/health", get(|| async { Json(json!({ "ok": true })) }))
         .route("/webhooks/ticket-created", post(ticket_created))
+        .merge(recuperacion::rutas())
         .with_state(state);
 
     let addr = format!("0.0.0.0:{port}");
-    info!("preventa-middleware escuchando en :{port} (entrada: ticket.creation)");
+    info!("preventa-middleware escuchando en :{port} (entrada: ticket.creation; recuperación de contraseña)");
     let listener = tokio::net::TcpListener::bind(&addr).await.expect("bind");
-    axum::serve(listener, app).await.expect("serve");
+    // ConnectInfo: IP del cliente para el límite de intentos de /password/*
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await.expect("serve");
 }
 
 fn spawn_cada<F, Fut>(state: Shared, ms: u64, f: F)

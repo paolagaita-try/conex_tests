@@ -1,6 +1,9 @@
 //! Tests de integración con Bonita y HubSpot falsos (wiremock). Paridad con los casos del Node.
 
-use preventa_middleware::{bonita::Bonita, config::Config, handlers, hubspot::Hubspot, store::Store, AppState, Shared};
+use preventa_middleware::{
+    bonita::Bonita, config::Config, config::SmtpConfig, handlers, hubspot::Hubspot, recuperacion::Recuperacion, store::Store, AppState,
+    Shared,
+};
 use serde_json::{json, Value};
 use std::sync::Arc;
 use wiremock::matchers::{method, path, path_regex};
@@ -25,8 +28,17 @@ fn cfg(bonita_url: String, hs_base: String, store_path: String) -> Config {
         hs_token: "tok".into(),
         app_secret: "".into(),
         pipeline: "0".into(),
+        reset_store_path: format!("{store_path}.resets"),
         store_path,
         reconcile_ms: 86_400_000,
+        portal_origenes: vec![],
+        middleware_url_publica: "http://mw".into(),
+        bonita_url_publica: "http://bonita".into(),
+        bonita_admin_user: "".into(),
+        bonita_admin_password: "".into(),
+        reset_minutos: 30,
+        confiar_proxy: false,
+        smtp: SmtpConfig::default(),
     }
 }
 
@@ -67,6 +79,8 @@ async fn entorno(ticket_props: Value) -> Entorno {
         store: Store::new(c.store_path.clone()),
         bonita: Bonita::new(c.bonita_url.clone(), c.bonita_user.clone(), c.bonita_password.clone(), c.process_name.clone(), c.process_version.clone()),
         hubspot: Hubspot::new(c.hs_base.clone(), c.hs_token.clone()),
+        // sin admin ni SMTP: el webhook debe seguir funcionando igual
+        recuperacion: Recuperacion::desde_config(&c),
         cfg: c,
     });
     Entorno { _bonita: bonita, _hubspot: hubspot, st, store_path }
