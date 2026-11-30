@@ -18,6 +18,13 @@ activado en el sistema (`prefers-reduced-motion: reduce`) se quedan quietas.
 `login-preventa/` está fuera de `/portal`, `/apps` y `/services`, así que el `AuthenticationFilter` de Bonita no la
 protege: se sirve sin sesión (comprobado con `curl` sin cookie: css, js, logo y fuentes responden 200). Sin CDN.
 
+**Caché del navegador.** El `CacheFilter` del `web.xml` de Bonita manda `/login.jsp` con `Cache-Control:
+max-age=36000` (10 h). Con eso, tras un cambio de diseño el navegador mezclaba el HTML viejo guardado con el css nuevo
+(sin figuras ni iconos, el ojo fuera del campo; visto el 2026-11-30). El `login.jsp` sobrescribe la cabecera con
+`no-cache, no-store, must-revalidate` y pide `login.css` y `login.js` con `?v=<fecha de modificación del fichero>`,
+así que un css o js nuevo nunca se junta con uno viejo. Quien ya tenía la página antigua guardada necesita recargarla
+una vez (F5).
+
 ## Contrato con Bonita (igual que el `login.jsp` original de 2026.2)
 
 - `POST loginservice?redirect=true&redirectUrl=<destino>` con `username`, `password` y el oculto `_l` (idioma).

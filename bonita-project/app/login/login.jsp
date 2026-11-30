@@ -15,6 +15,20 @@
     JSPUtils JSP = new JSPUtils(request, session);
     JSPI18n i18n = new JSPI18n(JSP);
 
+    // El CacheFilter del web.xml de Bonita deja /login.jsp 10 h en el navegador (max-age=36000). Esta página cambia
+    // con el diseño y muestra los errores de inicio de sesión: el navegador no debe guardarla (si no, junta un HTML
+    // viejo con el css nuevo). Se sobrescribe la cabecera que puso el filtro.
+    response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    response.setHeader("Pragma", "no-cache");
+    response.setDateHeader("Expires", 0);
+
+    // Versión del css y el js en su URL (fecha de modificación del fichero): un css o js nuevo nunca se mezcla con
+    // uno viejo que el navegador tenga guardado.
+    String rutaCss = application.getRealPath("/login-preventa/login.css");
+    String rutaJs = application.getRealPath("/login-preventa/login.js");
+    long versionCss = rutaCss == null ? 0L : new java.io.File(rutaCss).lastModified();
+    long versionJs = rutaJs == null ? 0L : new java.io.File(rutaJs).lastModified();
+
     // Destino tras iniciar sesión: el redirectUrl que trae Bonita o, si no viene, la aplicación del proyecto.
     String redirectUrl = JSP.getParameter("redirectUrl");
     if (redirectUrl == null || redirectUrl.trim().isEmpty()) {
@@ -71,8 +85,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aplicaciones Bonita</title>
 <link rel="icon" type="image/png" href="portal-theme/images/favicon2.ico">
-<link rel="stylesheet" href="login-preventa/login.css">
-<script src="login-preventa/login.js" defer></script>
+<link rel="stylesheet" href="login-preventa/login.css?v=<%= versionCss %>">
+<script src="login-preventa/login.js?v=<%= versionJs %>" defer></script>
 </head>
 <body>
 <div class="lp-fondo">
