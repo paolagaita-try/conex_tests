@@ -87,7 +87,7 @@ impl Enviador for Smtp {
     }
 }
 
-/// `paola.gaita@empresa.com` -> `pa***@empresa.com` (para el log).
+/// `ana.perez@empresa.com` -> `an***@empresa.com` (para el log).
 pub fn enmascarar(correo: &str) -> String {
     match correo.split_once('@') {
         Some((u, d)) => format!("{}***@{d}", u.chars().take(2).collect::<String>()),
@@ -229,7 +229,7 @@ mod tests {
 
     #[test]
     fn enmascara_el_correo() {
-        assert_eq!(enmascarar("paola.gaita@trycore.com"), "pa***@trycore.com");
+        assert_eq!(enmascarar("ana.perez@empresa.example"), "an***@empresa.example");
         assert_eq!(enmascarar("sin-arroba"), "***");
     }
 
