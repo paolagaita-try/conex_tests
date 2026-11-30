@@ -20,18 +20,18 @@ const BASE: ContextoPreventa = {
       fecha_probable_siguiente_reunion_con_prospecto: '2026-11-24',
     },
     etiquetas: { fecha_probable_siguiente_reunion_con_prospecto: 'Fecha probable de la siguiente reunión con el prospecto', hubspot_owner_id: 'Ticket owner' },
-    legibles: { hs_pipeline: 'Mesa de preventa', hs_pipeline_stage: 'Solicitud recibida', hubspot_owner_id: 'Viviana Paola Velásquez Peña', comercial_creador: 'Linda Katherine Lozano Rodríguez' },
+    legibles: { hs_pipeline: 'Mesa de preventa', hs_pipeline_stage: 'Solicitud recibida', hubspot_owner_id: 'Laura Sofía Ramírez Díaz', comercial_creador: 'Ana María Pérez Gómez' },
     estado: { id: '1', etiqueta: 'Solicitud recibida' },
-    comercialCreadorNombre: 'Linda Katherine Lozano Rodríguez',
+    comercialCreadorNombre: 'Ana María Pérez Gómez',
   },
   deal: {
     id: '801',
-    properties: { dealname: 'Negocio de prueba', amount: '1500000', pipeline: '862528850', dealstage: '1289529608', hubspot_owner_id: '701' },
-    legibles: { pipeline: 'Comercial (People y Tecnología)', dealstage: 'Preventa / Solución GH', hubspot_owner_id: 'Linda Katherine Lozano Rodríguez' },
+    properties: { dealname: 'Negocio de prueba', amount: '1500000', pipeline: '900000001', dealstage: '900000002', hubspot_owner_id: '701' },
+    legibles: { pipeline: 'Comercial (Pipeline de prueba)', dealstage: 'Preventa / Etapa de prueba', hubspot_owner_id: 'Ana María Pérez Gómez' },
   },
   company: null,
   contacts: [],
-  owner: { id: '702', email: 'consultora@trycore.example', firstName: 'Viviana Paola', lastName: 'Velásquez Peña' },
+  owner: { id: '702', email: 'consultora@trycore.example', firstName: 'Laura Sofía', lastName: 'Ramírez Díaz' },
 };
 
 function panel(container: HTMLElement, nombre: string): HTMLElement {
@@ -44,15 +44,15 @@ describe('Información del caso: datos reales y legibles de HubSpot', () => {
     const ticket = panel(container, 'ticket');
     expect(ticket).toHaveTextContent(/Pipeline\s*Mesa de preventa/);
     expect(ticket).toHaveTextContent(/Etapa del ticket\s*Solicitud recibida/);
-    expect(ticket).toHaveTextContent(/Propietario\s*Viviana Paola Velásquez Peña/);
-    expect(ticket).toHaveTextContent(/Comercial creador\s*Linda Katherine Lozano Rodríguez/);
+    expect(ticket).toHaveTextContent(/Propietario\s*Laura Sofía Ramírez Díaz/);
+    expect(ticket).toHaveTextContent(/Comercial creador\s*Ana María Pérez Gómez/);
     expect(ticket).not.toHaveTextContent('ID del propietario');
     expect(ticket).not.toHaveTextContent('702');
     const negocio = panel(container, 'negocio');
-    expect(negocio).toHaveTextContent(/Pipeline\s*Comercial \(People y Tecnología\)/);
-    expect(negocio).toHaveTextContent(/Etapa del negocio\s*Preventa \/ Solución GH/);
-    expect(negocio).not.toHaveTextContent('862528850');
-    expect(negocio).not.toHaveTextContent('1289529608');
+    expect(negocio).toHaveTextContent(/Pipeline\s*Comercial \(Pipeline de prueba\)/);
+    expect(negocio).toHaveTextContent(/Etapa del negocio\s*Preventa \/ Etapa de prueba/);
+    expect(negocio).not.toHaveTextContent('900000001');
+    expect(negocio).not.toHaveTextContent('900000002');
   });
 
   it('las propiedades del portal con su etiqueta real de HubSpot; las estándar, en español', () => {
@@ -70,7 +70,7 @@ describe('Información del caso: datos reales y legibles de HubSpot', () => {
     };
     const { container } = render(InformacionDelCaso, { props: { hubspot: sinNombres } });
     expect(panel(container, 'ticket')).toHaveTextContent(/Comercial creador\s*Sin dato en HubSpot/);
-    expect(panel(container, 'negocio')).toHaveTextContent(/Pipeline\s*862528850/);
+    expect(panel(container, 'negocio')).toHaveTextContent(/Pipeline\s*900000001/);
   });
 
   it('sin empresa ni contactos en HubSpot: lo dice, sin el «0» ambiguo', () => {

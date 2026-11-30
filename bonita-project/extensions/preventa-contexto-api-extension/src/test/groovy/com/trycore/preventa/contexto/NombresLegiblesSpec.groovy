@@ -15,14 +15,14 @@ class NombresLegiblesSpec extends Specification {
                     alcance_preliminar: "otra_cosa", createdate: "2026-11-18T15:40:00Z"],
                                                    associations: [deals: [results: [[id: "801", type: "ticket_to_deal"]]]]],
             "/crm/v3/objects/deals/801"          : [id: "801", properties: [
-                    dealname: "Negocio de prueba", pipeline: "862528850", dealstage: "1289529608", hubspot_owner_id: "701",
+                    dealname: "Negocio de prueba", pipeline: "900000001", dealstage: "900000002", hubspot_owner_id: "701",
                     dealtype: "newbusiness"]],
             "/crm/v3/pipelines/tickets/0"        : [id: "0", label: "Mesa de preventa",
                                                    stages: [[id: "1", label: "Solicitud recibida"], [id: "2", label: "En validación"]]],
-            "/crm/v3/pipelines/deals/862528850"  : [id: "862528850", label: "Comercial (People y Tecnología)",
-                                                   stages: [[id: "1289529608", label: "Preventa / Solución GH"]]],
-            "/crm/v3/owners/701"                 : [id: "701", firstName: "Linda Katherine", lastName: "Lozano Rodríguez"],
-            "/crm/v3/owners/702"                 : [id: "702", firstName: "Viviana Paola", lastName: "Velásquez Peña"],
+            "/crm/v3/pipelines/deals/900000001"  : [id: "900000001", label: "Comercial (Pipeline de prueba)",
+                                                   stages: [[id: "900000002", label: "Preventa / Etapa de prueba"]]],
+            "/crm/v3/owners/701"                 : [id: "701", firstName: "Ana María", lastName: "Pérez Gómez"],
+            "/crm/v3/owners/702"                 : [id: "702", firstName: "Laura Sofía", lastName: "Ramírez Díaz"],
             "/crm/v3/properties/tickets"         : [results: [
                     [name: "hs_pipeline", label: "Pipeline", type: "enumeration", options: []],
                     [name: "hubspot_owner_id", label: "Ticket owner", type: "enumeration", referencedObjectType: "OWNER", options: []],
@@ -66,11 +66,11 @@ class NombresLegiblesSpec extends Specification {
         then:
         t.legibles.hs_pipeline == "Mesa de preventa"
         t.legibles.hs_pipeline_stage == "Solicitud recibida"
-        t.legibles.hubspot_owner_id == "Viviana Paola Velásquez Peña"
-        t.legibles.comercial_creador == "Linda Katherine Lozano Rodríguez"
+        t.legibles.hubspot_owner_id == "Laura Sofía Ramírez Díaz"
+        t.legibles.comercial_creador == "Ana María Pérez Gómez"
         t.legibles.complejidad_estimada == "Compleja"
         t.legibles.sistemas_involucrados == "SAP S/4HANA, CRM"
-        t.comercialCreadorNombre == "Linda Katherine Lozano Rodríguez"
+        t.comercialCreadorNombre == "Ana María Pérez Gómez"
         t.properties.hubspot_owner_id == "702"            // la propiedad original no cambia
 
         and: "las etiquetas reales de HubSpot de las propiedades con valor"
@@ -84,9 +84,9 @@ class NombresLegiblesSpec extends Specification {
         Map d = consulta("601").cuerpo.deal
 
         then:
-        d.legibles.pipeline == "Comercial (People y Tecnología)"
-        d.legibles.dealstage == "Preventa / Solución GH"
-        d.legibles.hubspot_owner_id == "Linda Katherine Lozano Rodríguez"
+        d.legibles.pipeline == "Comercial (Pipeline de prueba)"
+        d.legibles.dealstage == "Preventa / Etapa de prueba"
+        d.legibles.hubspot_owner_id == "Ana María Pérez Gómez"
         d.legibles.dealtype == "Nuevo negocio"
     }
 
@@ -103,7 +103,7 @@ class NombresLegiblesSpec extends Specification {
     def "si HubSpot falla al leer owners, pipelines o esquemas, el contexto sale igual y sin nombres inventados"() {
         given:
         hubspot.falla["/crm/v3/owners/701"] = 503
-        hubspot.falla["/crm/v3/pipelines/deals/862528850"] = 500
+        hubspot.falla["/crm/v3/pipelines/deals/900000001"] = 500
         hubspot.falla["/crm/v3/properties/tickets"] = 500
 
         when:
@@ -116,7 +116,7 @@ class NombresLegiblesSpec extends Specification {
         !r.cuerpo.deal.legibles.containsKey("pipeline")
         !r.cuerpo.deal.legibles.containsKey("dealstage")
         r.cuerpo.ticket.etiquetas == [:]
-        r.cuerpo.ticket.legibles.hubspot_owner_id == "Viviana Paola Velásquez Peña" // lo que sí se pudo leer
+        r.cuerpo.ticket.legibles.hubspot_owner_id == "Laura Sofía Ramírez Díaz" // lo que sí se pudo leer
     }
 
     def "cada owner y pipeline se lee una sola vez por petición"() {
