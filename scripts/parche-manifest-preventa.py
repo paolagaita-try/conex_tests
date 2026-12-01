@@ -12,6 +12,13 @@ Permisos que añade:
 - `GET|extension/preventa/contexto` a los tres formularios (precarga del CRM).
 - `POST|extension/preventa/enValidacion` solo a `frm10ValidarSolicitud` (versión 1.6: al abrir la tarea,
   el ticket pasa de «Solicitud recibida» a «En validación»).
+- A la página propia `portalTareas` (versión 1.7, el portal de tareas): `GET|extension/preventa/resumen` (asunto,
+  prioridad, cliente y vencimiento de varios tickets a la vez), `GET|extension/consultas/caso` (el identificador completo
+  del recurso que el generador escribe como `extension/consultas`), y las APIs de Bonita que el portal usa además de las
+  de lectura que pone el generador: tareas realizadas (`GET|bpm/archivedHumanTask`), comentarios del caso (leer
+  `GET|bpm/comment` y `GET|bpm/archivedComment`, publicar `POST|bpm/comment`) y el proceso de cada tarea
+  (`GET|bpm/process`). Desde el rediseño «Panel de Ofelia» (2026-11-30) el portal ya no toma ni libera tareas ni cambia
+  el idioma: el script quita `PUT|bpm/humanTask` y `GET|system/i18nlocale` si los encuentra.
 
 Es idempotente: si el permiso ya está, no cambia nada. El identificador es el recurso completo de la API
 (`extension/<pathTemplate>`): con `GET|extension/preventa` (versión 1.4 y anteriores) Bonita avisaba al arrancar
@@ -25,9 +32,22 @@ from pathlib import Path
 
 ANTIGUO = "GET|extension/preventa"
 FORMULARIOS = ("frm10ValidarSolicitud", "frm20DisenarPropuesta", "frmOverview")
+PORTAL = "portalTareas"
 PERMISOS = {
     "GET|extension/preventa/contexto": FORMULARIOS,
     "POST|extension/preventa/enValidacion": ("frm10ValidarSolicitud",),
+    "GET|extension/preventa/resumen": (PORTAL,),
+    "GET|extension/consultas/caso": (PORTAL,),
+    "GET|bpm/archivedHumanTask": (PORTAL,),
+    "GET|bpm/comment": (PORTAL,),
+    "GET|bpm/archivedComment": (PORTAL,),
+    "POST|bpm/comment": (PORTAL,),
+    "GET|bpm/process": (PORTAL,),
+}
+# Permisos que el portal ya no usa (rediseño «Panel de Ofelia»): se quitan si están.
+QUITAR = {
+    "PUT|bpm/humanTask": (PORTAL,),
+    "GET|system/i18nlocale": (PORTAL,),
 }
 MANIFIESTO = Path(__file__).resolve().parent.parent / "frontend" / "forms.manifest.json"
 
@@ -35,7 +55,7 @@ MANIFIESTO = Path(__file__).resolve().parent.parent / "frontend" / "forms.manife
 def main() -> int:
     datos = json.loads(MANIFIESTO.read_text(encoding="utf-8"))
     por_id = {f["id"]: f for f in datos.get("formularios", [])}
-    faltan = [i for i in FORMULARIOS if i not in por_id]
+    faltan = [i for i in FORMULARIOS + (PORTAL,) if i not in por_id]
     if faltan:
         print(f"ERROR: el manifiesto no tiene {faltan}", file=sys.stderr)
         return 1
@@ -45,6 +65,12 @@ def main() -> int:
         if ANTIGUO in permisos:
             permisos.remove(ANTIGUO)
             cambios.append(f"{i}: quitado {ANTIGUO}")
+    for permiso, formularios in QUITAR.items():
+        for i in formularios:
+            permisos = por_id[i].setdefault("permisos", [])
+            if permiso in permisos:
+                permisos.remove(permiso)
+                cambios.append(f"{i}: quitado {permiso}")
     for permiso, formularios in PERMISOS.items():
         for i in formularios:
             permisos = por_id[i].setdefault("permisos", [])
@@ -54,7 +80,7 @@ def main() -> int:
     if cambios:
         MANIFIESTO.write_text(json.dumps(datos, ensure_ascii=False, indent=2) + "\n",
                               encoding="utf-8", newline="\n")
-        print("permisos añadidos: " + "; ".join(cambios))
+        print("permisos cambiados: " + "; ".join(cambios))
     else:
         print("sin cambios: los permisos de la extensión preventa ya estaban")
     return 0

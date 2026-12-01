@@ -1,23 +1,17 @@
 <script lang="ts">
   /**
-   * Pantalla de cierre del diseño definitivo «Tarea completada» (1.6.1): tarjeta centrada con los anillos de la marca
-   * («Frecuencia Orbitacional»), el círculo con el icono, el sobretítulo, el título, el texto y el botón navy a la lista
-   * de tareas. Tres usos:
-   *  - `completada`: se reabre una tarea ya enviada (texto del diseño);
-   *  - `enviada`: acuse justo después de enviar, con lo que pasó y el estado nuevo del ticket;
+   * Tarjeta centrada para cuando no hay formulario que mostrar (paleta del diseño 1.7): los anillos de la marca, el
+   * círculo con el icono, el sobretítulo, el título, el texto y el botón a la lista de tareas. Dos usos:
+   *  - `completada`: se reabre una tarea ya enviada (la plataforma ya no la tiene activa);
    *  - `sinTarea`: la pantalla se abrió sin tarea (la dirección general de la aplicación).
+   * Justo después de enviar ya no se usa: la pantalla se queda con el aviso verde «Enviado · …» (`AvisoEnviado`).
    */
   import { URL_LISTA_DE_TAREAS } from './contexto';
 
   interface Props {
-    motivo: 'sinTarea' | 'completada' | 'enviada';
-    /** Solo con `enviada`: título («Validación enviada») y detalle (lo que pasa ahora). */
-    titulo?: string;
-    detalle?: string;
-    /** Solo con `enviada`: el estado en que queda el ticket. */
-    estado?: string | null;
+    motivo: 'sinTarea' | 'completada';
   }
-  const { motivo, titulo = '', detalle = '', estado = null }: Props = $props();
+  const { motivo }: Props = $props();
 
   const TEXTOS = {
     sinTarea: {
@@ -32,32 +26,28 @@
       detalle:
         'Lo que enviaste quedó registrado en el caso y en HubSpot. No hace falta hacer nada más aquí: si tienes otra tarea pendiente, la encuentras en tu lista de tareas o en el correo del aviso.',
     },
-    enviada: { sobre: 'Tarea completada', titulo: '', detalle: '' },
   } as const;
   const t = $derived(TEXTOS[motivo]);
 </script>
 
 <div class="cierre">
-  <section class="ds-tarjeta ds-tarjeta--recorte tarjeta" data-testid="estado-de-entrada" data-motivo={motivo} aria-labelledby="titulo-entrada">
+  <section class="ds-tarjeta tarjeta" data-testid="estado-de-entrada" data-motivo={motivo} aria-labelledby="titulo-entrada">
     <div class="cuerpo">
       <div class="orbita" class:info={motivo === 'sinTarea'} aria-hidden="true">
         <div class="anillo"></div>
         <div class="anillo anillo--punteado"></div>
         <div class="centro">
           {#if motivo === 'sinTarea'}
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.5h.01" /></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 16v-4M12 8h.01" /></svg>
           {:else}
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
           {/if}
         </div>
       </div>
       <div class="textos">
         <span class="sobre">{t.sobre}</span>
-        <h1 id="titulo-entrada">{motivo === 'enviada' ? titulo : t.titulo}</h1>
-        <p>{motivo === 'enviada' ? detalle : t.detalle}</p>
-        {#if motivo === 'enviada' && estado}
-          <p class="estado">Estado del ticket: <strong data-testid="estado-ticket">{estado}</strong></p>
-        {/if}
+        <h1 id="titulo-entrada">{t.titulo}</h1>
+        <p>{t.detalle}</p>
       </div>
       <div class="acciones">
         <a class="ds-boton" href={URL_LISTA_DE_TAREAS} target="_top">Ir a mi lista de tareas</a>
@@ -69,11 +59,10 @@
 <style>
   .cierre {
     flex: 1;
-    /* Centrada en la ventana, como el diseño (la página tiene 28 + 64 px de relleno vertical). */
-    min-height: calc(100vh - 92px);
+    /* Centrada en la ventana (la página tiene 20 px de relleno arriba y abajo). */
+    min-height: calc(100vh - 40px);
     width: 100%;
-    box-sizing: border-box;
-    padding: 48px 24px;
+    padding: 32px 0;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -83,7 +72,7 @@
     max-width: 520px;
   }
   .cuerpo {
-    padding: 40px 40px 36px;
+    padding: 36px 32px 32px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -101,65 +90,63 @@
   .anillo {
     position: absolute;
     inset: 0;
-    border-radius: 999px;
-    border: 1px solid var(--ds-teal-borde, #b9e4e1);
+    border-radius: 50%;
+    border: 1px solid var(--ds-verde-borde, #bfe3cc);
   }
   .anillo--punteado {
     inset: 10px;
-    border: 1px dashed #80d6d1;
+    border: 1px dashed var(--ds-verde-borde, #bfe3cc);
   }
   .centro {
     width: 52px;
     height: 52px;
-    border-radius: 999px;
-    background: var(--ds-teal-texto, #007f7a);
-    color: #fff;
+    border-radius: 50%;
+    background: var(--ds-verde-fondo, #e6f5ec);
+    color: var(--ds-verde-texto, #166534);
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 6px 18px rgba(0, 161, 154, 0.35);
+  }
+  .info .anillo,
+  .info .anillo--punteado {
+    border-color: var(--ds-rosa-borde, #ebc3d2);
   }
   .info .centro {
-    background: var(--ds-navy, #1d2751);
-    box-shadow: 0 6px 18px rgba(29, 39, 81, 0.3);
+    background: var(--ds-rosa, #f6e1e9);
+    color: var(--ds-primario, #9a1446);
   }
   .textos {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
   .sobre {
     font-family: var(--ds-titulo);
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
-    letter-spacing: 1.2px;
+    letter-spacing: 1.1px;
     text-transform: uppercase;
-    color: var(--ds-teal-texto, #007f7a);
+    color: var(--ds-primario, #9a1446);
   }
   h1 {
     margin: 0;
     font-family: var(--ds-titulo);
     font-weight: 700;
-    font-size: 24px;
-    line-height: 1.25;
-    color: var(--ds-navy, #1d2751);
+    font-size: 22px;
+    line-height: 1.3;
     letter-spacing: -0.01em;
+    color: var(--ds-tinta, #14161f);
   }
   p {
     margin: 0;
-    font-size: 15px;
-    line-height: 1.6;
-    color: var(--ds-texto-m, #4a5568);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ds-texto, #3a3a40);
     text-wrap: pretty;
-  }
-  .estado strong {
-    font-family: var(--ds-titulo);
-    font-weight: 600;
-    color: var(--ds-navy, #1d2751);
   }
   .acciones {
     display: flex;
     justify-content: center;
-    padding-top: 6px;
+    padding-top: 4px;
   }
 </style>

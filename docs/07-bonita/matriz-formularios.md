@@ -106,10 +106,16 @@ umbral_campos_unidad_propia: 10
 
 | Elemento | Valor |
 |---|---|
-| Application descriptor | la del proyecto (las páginas Svelte de los formularios; la bandeja es la de la Bonita User Application) |
+| Application descriptor | la del proyecto (las páginas Svelte de los formularios y la página propia `portalTareas`, el portal de tareas de las consultoras) |
 | Perfiles con acceso | `User` (las consultoras) |
-| Página de inicio | la de defecto |
-| Layout / tema | layout `custompage_layoutBonita` de la plantilla; tema propio `custompage_temaTrycore` (marca Trycore en la barra superior: fondo navy #000C4C, acento teal #00CCC0, logo y nombre «Trycore») |
+| Página de inicio | `portalTareas` (el portal: Inicio, Mis tareas, Por vencer y Tareas realizadas) |
+| Layout / tema | layout `custompage_layoutBonita` de la plantilla; tema propio `custompage_temaTrycore`, que **oculta siempre la barra superior y la franja de menú** del layout (decisión de la usuaria del 2026-12-01: las consultoras nunca ven la barra azul de Bonita; el portal trae su menú y su cabecera, y los formularios abiertos desde el correo se ven a pantalla completa con la cabecera del caso) |
+
+| Página | Recurso | Aplicación | Menú |
+|---|---|---|---|
+| `portalTareas` | `custompage_portalTareas` | `hubspotBonita` | sin menú (es la página de inicio; su navegación es propia) |
+
+El portal lee las tareas de la sesión (`humanTask`, `archivedHumanTask`), los comentarios del caso, el `ticketId` del objeto `Preventa` (extensión de consultas) y, de HubSpot, el resumen de cada ticket (asunto, prioridad, cliente y `fecha_de_vencimiento`) por `GET …/API/extension/preventa/resumen?ticketIds=` de la extensión `preventaContexto` (solo lectura; token del lado servidor). Abre el formulario de cada tarea en un marco propio que crece con el formulario. Aspecto: diseño «Panel de Ofelia» de la usuaria (2026-11-30): menú lateral plegable, Inicio con indicadores, etapas, alertas y próximas tareas; Por vencer y Tareas realizadas como filas-tarjeta; Mis tareas con filtros, lista ordenable y panel con pestañas Formulario, Comentarios (lee `bpm/comment` y `bpm/archivedComment` y publica con `POST bpm/comment`) y Vista global (recorrido real del proceso según `Preventa.estado`: Solicitud recibida, Validar la solicitud, Diseñar la propuesta y Entregado a ventas o Cerrado por viabilidad); el «Ver» de una tarea realizada abre el overview del caso (`frmOverview`). Sin «Asignarme», «Liberar» ni selector de idioma o de aplicaciones (el actor filter ya asigna cada tarea a su consultora). El resultado de una tarea realizada sale del caso (`Preventa.resultadoValidacion` y `Preventa.estado`), nunca inventado. Los formularios `frm10ValidarSolicitud` y `frm20DisenarPropuesta` siguen el cuerpo del panel del mismo diseño (cabecera del caso con fase y tarjetas Ticket, Prioridad, Consultora y Estado; «Información del caso» en acordeón; tarjeta del formulario), con sus campos, contratos y reglas de siempre.
 
 ## Acceso al BDM y permisos (decisión tomada en la capa 0, detallada aquí)
 

@@ -1,8 +1,13 @@
 /*
- * Diseño definitivo de las pantallas de Preventa (1.6.1): «Gestion de Preventa - Validacion / Diseno de propuesta /
- * Tarea completada» de la usuaria, sobre el Trycore Design System (tokens de producto: Poppins en títulos, Karla 15 px
- * en el cuerpo, navy #1D2751, teal #00A19A y #007F7A como texto). Lo importan solo frm10 y frm20, después de
- * `tema.css`; frmOverview y las pantallas del arnés no cambian.
+ * Diseño de las pantallas de tarea de Preventa (1.7, «Panel de Ofelia rediseñado» de la usuaria, cuerpo del panel con
+ * una tarea elegida): fondo #FAFAFB, una sola columna con 20 px de relleno y 16 px de separación, tarjetas blancas de
+ * borde #ECECF0 (16 px de radio; 14 px las tarjetitas del resumen, 12 px opciones y campos, 10 px botones), magenta
+ * #9A1446 como color de acción, Poppins en títulos y rótulos y Karla en el texto. Lo importan solo frm10 y frm20,
+ * después de `tema.css`; frmOverview y las pantallas del arnés no cambian.
+ *
+ * Contraste: el diseño pinta algunos rótulos pequeños en #8A8C96, que sobre #FAFAFB da 3,2:1 (WCAG AA pide 4,5:1 en
+ * texto). Aquí esos rótulos usan #6B6E7A, el gris secundario del mismo diseño (4,9:1); #8A8C96 queda para los
+ * placeholders y los adornos.
  *
  * Fuentes empaquetadas (sin CDN): Poppins 400–700 y Karla (variable 400–700), subconjunto latino (cubre el
  * español), en `./fuentes/` con sus licencias SIL OFL 1.1. Vite las copia al paquete del formulario.
@@ -52,30 +57,43 @@
 }
 
 :root {
-  --ds-navy: #1d2751;
-  --ds-navy-hover: #11245c;
-  --ds-teal: #00a19a;
-  --ds-teal-texto: #007f7a;
-  --ds-teal-texto-hover: #006b67;
-  --ds-teal-suave: #e8f6f7;
-  --ds-teal-borde: #b9e4e1;
-  --ds-texto: #424242;
-  --ds-texto-m: #4a5568;
-  --ds-texto-s: #9ca3af;
-  --ds-fondo: #f4f6f9;
-  --ds-gris: #f9fafb;
-  --ds-borde: #e5e7eb;
-  --ds-borde-fuerte: #d1d5db;
-  --ds-borde-control: #c9d1db;
-  --ds-rojo: #dc2626;
-  --ds-rojo-texto: #b91c1c;
-  --ds-rojo-borde: #fca5a5;
-  --ds-ambar: #f59e0b;
-  --ds-ambar-texto: #b45309;
+  /* Acción y marca */
+  --ds-primario: #9a1446;
+  --ds-primario-hover: #7a0f37;
+  --ds-rosa: #f6e1e9; /* pastillas, cuadros de icono */
+  --ds-rosa-suave: #faf3f6; /* opción elegida, aviso de inicio, hover de las secciones */
+  --ds-rosa-borde: #ebc3d2;
+  --ds-rosa-hover: #e3bfcd; /* borde de una opción al pasar por encima */
+  --ds-rosa-claro: #f9c9da; /* valor de la banda del Negocio */
+  --ds-vino: #4a0b24; /* banda del Negocio */
+  --ds-deshabilitado: #c9b3bd; /* botón de envío sin poder enviar */
+
+  /* Texto y superficies */
+  --ds-tinta: #14161f; /* títulos y valores */
+  --ds-texto: #3a3a40;
+  --ds-texto-m: #6b6e7a;
+  --ds-texto-s: #8a8c96; /* solo placeholders y adornos: 3,2:1 no alcanza para texto */
+  --ds-borde: #ececf0;
+  --ds-borde-control: #dcdce2;
+  --ds-separador: #e3e3e8;
+  --ds-radio-apagado: #c9c9d1;
+  --ds-fondo: #fafafb;
+
+  /* Estados */
   --ds-verde: #16a34a;
-  --ds-verde-texto: #15803d;
-  --ds-sombra: 0 1px 3px rgba(16, 24, 40, 0.06), 0 4px 12px rgba(16, 24, 40, 0.04);
-  --ds-sombra-chica: 0 1px 3px rgba(16, 24, 40, 0.06);
+  --ds-verde-fondo: #e6f5ec;
+  --ds-verde-texto: #166534;
+  --ds-verde-borde: #bfe3cc;
+  --ds-ambar: #d97706;
+  --ds-ambar-fondo: #fdf3e3;
+  --ds-ambar-texto: #92400e;
+  --ds-ambar-borde: #f2d7a6;
+  --ds-rojo: #c0262d;
+  --ds-rojo-fondo: #fde8e8;
+  --ds-rojo-texto: #b91c1c;
+  --ds-rojo-borde: #f0c4c4;
+
+  --ds-anillo: 0 0 0 3px rgba(154, 20, 70, 0.14);
   --ds-titulo: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
   --ds-cuerpo: 'Karla', 'Helvetica Neue', Arial, sans-serif;
   --ds-ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -93,8 +111,8 @@
 html body {
   background: var(--ds-fondo);
   font-family: var(--ds-cuerpo);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--ds-texto);
   -webkit-font-smoothing: antialiased;
 }
@@ -102,9 +120,9 @@ html body {
 /* ── Página ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
 /* `html … .ds-pagina.ds-pagina` gana a `[data-en-marco] :is(main, .marco)` de tokens.css (arnés), que recortaba el
-   relleno superior dentro del marco: el diseño pide 28 px. */
+   relleno superior dentro del marco: el diseño pide 20 px por los cuatro lados. */
 html .ds-pagina.ds-pagina {
-  padding: 28px 24px 64px;
+  padding: 20px;
 }
 
 .ds-pagina label,
@@ -120,72 +138,67 @@ html .ds-pagina.ds-pagina {
   color: inherit;
 }
 
+/* Suelta (desde el correo) la columna se centra; dentro del panel del portal ocupa todo el marco. */
 .ds-pagina {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 28px 24px 64px;
+  padding: 20px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   font-family: var(--ds-cuerpo);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--ds-texto);
+  background: var(--ds-fondo);
+}
+
+[data-en-marco] .ds-pagina {
+  max-width: none;
+}
+
+.ds-pagina *,
+.ds-pagina *::before,
+.ds-pagina *::after {
+  box-sizing: border-box;
 }
 
 .ds-pagina a {
-  color: var(--ds-teal-texto);
+  color: var(--ds-primario);
   text-decoration: none;
 }
 
 .ds-pagina a:hover {
-  color: var(--ds-teal-texto-hover);
+  color: var(--ds-primario-hover);
   text-decoration: underline;
 }
 
-.ds-columnas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-  align-items: flex-start;
+.ds-pagina a:focus-visible {
+  outline: 2px solid var(--ds-primario);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
-.ds-lateral {
-  flex: 1 1 360px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.ds-principal {
-  flex: 1.4 1 460px;
-  min-width: 0;
-}
-
-/* ── Tarjetas ───────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── Tarjetas (16 px de radio, borde #ECECF0, sin sombra: como el panel del diseño) ─────────────────────── */
 
 .ds-tarjeta {
-  box-sizing: border-box;
   background: #fff;
   border: 1px solid var(--ds-borde);
-  border-radius: 6px;
-  box-shadow: var(--ds-sombra);
-}
-
-.ds-tarjeta--recorte {
+  border-radius: 16px;
   overflow: hidden;
+  min-width: 0;
 }
 
 .ds-tarjeta__cabeza {
-  padding: 16px 20px;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--ds-borde);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .ds-tarjeta__cabeza h2 {
@@ -193,41 +206,38 @@ html .ds-pagina.ds-pagina {
   font-family: var(--ds-titulo);
   font-size: 15px;
   font-weight: 600;
-  line-height: 1.3;
-  color: var(--ds-navy);
-  letter-spacing: -0.01em;
+  line-height: 1.4;
+  color: var(--ds-tinta);
 }
 
-/* Cabecera del formulario (tarjeta principal): más aire y título más grande. */
+/* Cabecera de la tarjeta del formulario: título de 16 px y la línea «Los campos con * son obligatorios». */
 .ds-tarjeta__cabeza--formulario {
-  padding: 18px 24px;
-  flex-wrap: wrap;
+  padding: 16px 18px;
 }
 
 .ds-tarjeta__cabeza--formulario h2 {
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .ds-tarjeta__sub {
   display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  line-height: 1.6;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
   color: var(--ds-texto-m);
 }
 
 .ds-tarjeta__cuerpo {
-  padding: 22px 24px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 18px;
 }
 
 .ds-tarjeta__pie {
-  padding: 16px 24px;
+  padding: 14px 18px;
   border-top: 1px solid var(--ds-borde);
-  background: var(--ds-gris);
-  border-radius: 0 0 6px 6px;
+  background: var(--ds-fondo);
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -236,6 +246,22 @@ html .ds-pagina.ds-pagina {
 }
 
 /* ── Campos ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* El grupo de campos del formulario: atenuado (0,5) y sin uso mientras no se puede editar. */
+.ds-campos {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transition: opacity 0.2s var(--ds-ease);
+}
+
+.ds-campos:disabled {
+  opacity: 0.5;
+}
 
 .ds-campo {
   display: flex;
@@ -252,16 +278,16 @@ html .ds-pagina.ds-pagina {
   font-family: var(--ds-titulo);
   font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.6;
-  color: var(--ds-navy);
+  line-height: 1.5;
+  color: var(--ds-tinta);
 }
 
 .ds-etiqueta {
   font-family: var(--ds-titulo);
   font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.6;
-  color: var(--ds-navy);
+  line-height: 1.5;
+  color: var(--ds-tinta);
   padding: 0;
 }
 
@@ -278,7 +304,7 @@ html .ds-pagina.ds-pagina {
 
 .ds-ayuda {
   margin: 0;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.45;
   color: var(--ds-texto-m);
 }
@@ -286,21 +312,20 @@ html .ds-pagina.ds-pagina {
 .ds-error {
   margin: 0;
   font-size: 12.5px;
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--ds-rojo-texto);
 }
 
 .ds-control {
   width: 100%;
-  box-sizing: border-box;
   height: 42px;
-  padding: 0 12px;
+  padding: 0 14px;
   font-family: var(--ds-cuerpo);
   font-size: 14px;
-  color: var(--ds-navy);
+  color: var(--ds-tinta);
   background: #fff;
-  border: 1px solid var(--ds-borde-fuerte);
-  border-radius: 4px;
+  border: 1px solid var(--ds-borde-control);
+  border-radius: 12px;
   outline: none;
   transition:
     border-color 0.15s,
@@ -309,10 +334,9 @@ html .ds-pagina.ds-pagina {
 
 textarea.ds-control {
   height: auto;
-  min-height: 96px;
+  min-height: 90px;
   padding: 12px 14px;
-  line-height: 1.6;
-  color: var(--ds-texto);
+  line-height: 1.55;
   resize: vertical;
 }
 
@@ -322,40 +346,44 @@ textarea.ds-control {
 
 .ds-control:focus,
 .ds-control:focus-visible {
-  border-color: var(--ds-teal);
-  box-shadow: 0 0 0 3px rgba(0, 161, 154, 0.15);
+  border-color: var(--ds-primario);
+  box-shadow: var(--ds-anillo);
 }
 
 .ds-control[aria-invalid='true'] {
   border-color: var(--ds-rojo);
 }
 
-/* ── Botón navy (TrycoreDesignSystem.Button variant="navy") ─────────────────────────────────────────────── */
+.ds-control:disabled {
+  background: #fff;
+  cursor: not-allowed;
+}
+
+/* ── Botón de acción (magenta; sin poder enviar, #C9B3BD) ───────────────────────────────────────────────── */
 
 .ds-boton {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px;
   font-family: var(--ds-titulo);
-  font-weight: 500;
-  font-size: 14px;
+  font-weight: 600;
+  font-size: 13.5px;
   line-height: 1;
-  /* Medido en el render del diseño (Button navy del sistema de diseño): 9 x 16 px, 33,6 px de alto. */
-  padding: 9px 16px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  background: var(--ds-navy);
+  white-space: nowrap;
+  border-radius: 10px;
+  border: 0;
+  background: var(--ds-primario);
   color: #fff;
   cursor: pointer;
   text-decoration: none;
-  transition:
-    background 0.15s var(--ds-ease),
-    transform 0.12s var(--ds-ease);
+  transition: background 0.15s var(--ds-ease);
 }
 
 .ds-boton:hover:not(:disabled) {
-  background: var(--ds-navy-hover);
-  transform: translateY(-1px);
+  background: var(--ds-primario-hover);
   color: #fff;
   text-decoration: none;
 }
@@ -366,26 +394,29 @@ textarea.ds-control {
   text-decoration: none;
 }
 
-.ds-boton:active:not(:disabled) {
-  transform: translateY(0);
-}
-
 .ds-boton:focus-visible {
-  outline: 3px solid var(--ds-teal);
+  outline: 2px solid var(--ds-primario);
   outline-offset: 2px;
 }
 
 .ds-boton:disabled {
-  opacity: 0.5;
+  background: var(--ds-deshabilitado);
   cursor: not-allowed;
 }
 
-/* Avisos de error del motor o de lectura, con la paleta del diseño. */
+.ds-boton .tc-giro {
+  border-color: rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+}
+
+/* ── Avisos (error del motor, lectura fallida, reintento pendiente) ─────────────────────────────────────── */
+
 .ds-aviso {
   margin: 0;
   padding: 12px 14px;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: 12px;
+  border: 1px solid;
+  font-size: 13.5px;
   line-height: 1.5;
 }
 
@@ -397,13 +428,19 @@ textarea.ds-control {
 }
 
 .ds-aviso--error {
-  background: #fef2f2;
-  border: 1px solid var(--ds-rojo-borde);
+  background: var(--ds-rojo-fondo);
+  border-color: var(--ds-rojo-borde);
   color: var(--ds-rojo-texto);
 }
 
+.ds-aviso--aviso {
+  background: var(--ds-ambar-fondo);
+  border-color: var(--ds-ambar-borde);
+  color: var(--ds-ambar-texto);
+}
+
 .ds-aviso--info {
-  background: var(--ds-teal-suave);
-  border: 1px solid var(--ds-teal-borde);
-  color: var(--ds-navy);
+  background: var(--ds-rosa-suave);
+  border-color: var(--ds-rosa-borde);
+  color: var(--ds-texto);
 }

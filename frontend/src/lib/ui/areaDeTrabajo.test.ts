@@ -70,8 +70,9 @@ describe('embebida, la pantalla no repite la cabecera del contenedor', () => {
   it('todas las pantallas de tarea marcan el documento cuando van dentro de una bandeja', () => {
     // La clase que cierra: no es «las de hoy», es «las que haya». Una pantalla nueva que
     // olvide el import repetiría la cabecera dentro del marco y nadie se enteraría.
-    // Las técnicas y la administración de parámetros no se abren dentro de una bandeja.
-    const SIN_MARCO = ['_muestra', '_semilla', 'parametros'];
+    // Las técnicas y la administración de parámetros no se abren dentro de una bandeja; el portal de tareas
+    // (`portalTareas`, 1.7) ES el contenedor: abre las pantallas dentro de sí, no va dentro de otra.
+    const SIN_MARCO = ['_muestra', '_semilla', 'parametros', 'portalTareas'];
     const carpetas = readdirSync(join(process.cwd(), 'src/forms'), { withFileTypes: true }).filter((d) => d.isDirectory());
     expect(carpetas.map((d) => d.name), 'el barrido mide en el sitio equivocado').toContain('_semilla');
     const pantallas = carpetas

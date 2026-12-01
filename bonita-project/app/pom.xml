@@ -211,8 +211,9 @@
                     <requireFilesExist>
                       <files>
                         <file>${project.build.directory}/bundle/BonitaCommunity-${branding.version}/setup/platform_conf/initial/tenant_portal</file>
+                        <file>${project.build.directory}/bundle/BonitaCommunity-${branding.version}/server/webapps/bonita/login.jsp</file>
                       </files>
-                      <message>El bundle desempaquetado no tiene BonitaCommunity-${branding.version}/setup/platform_conf/initial/tenant_portal: la copia de app/permisos/custom-permissions-mapping.properties (permisos REST del perfil User) no llegaría al bundle. Ajusta la ruta de la ejecución permisos-del-bundle a la carpeta de este bundle.</message>
+                      <message>El bundle desempaquetado no tiene BonitaCommunity-${branding.version}/setup/platform_conf/initial/tenant_portal: la copia de app/permisos/custom-permissions-mapping.properties (permisos REST del perfil User) no llegaría al bundle. Ajusta la ruta de la ejecución permisos-del-bundle a la carpeta de este bundle (o falta server/webapps/bonita/login.jsp: la ejecución login-del-bundle no sustituiría el inicio de sesión).</message>
                     </requireFilesExist>
                   </rules>
                 </configuration>
@@ -236,6 +237,48 @@
                     <resource>
                       <directory>${project.basedir}/permisos</directory>
                       <includes><include>custom-permissions-mapping.properties</include></includes>
+                      <filtering>false</filtering>
+                    </resource>
+                  </resources>
+                </configuration>
+              </execution>
+              <!-- Página de inicio de sesión del proyecto (diseño «Bonita Login»): app/login/login.jsp sustituye al
+                   login.jsp de Bonita, y app/login/login-preventa/ (css, js, logo) más las fuentes Poppins y Karla
+                   (OFL) de frontend/src/lib/preventa/fuentes van a server/webapps/bonita/login-preventa/, ruta
+                   estática que Bonita sirve sin sesión. Despliegue fuera del bundle: docs/08-construccion/login.md. -->
+              <execution>
+                <id>login-del-bundle</id>
+                <phase>prepare-package</phase>
+                <goals><goal>copy-resources</goal></goals>
+                <configuration>
+                  <outputDirectory>${project.build.directory}/bundle/BonitaCommunity-${branding.version}/server/webapps/bonita</outputDirectory>
+                  <overwrite>true</overwrite>
+                  <resources>
+                    <resource>
+                      <directory>${project.basedir}/login</directory>
+                      <includes>
+                        <include>login.jsp</include>
+                        <include>login-preventa/**</include>
+                      </includes>
+                      <filtering>false</filtering>
+                    </resource>
+                  </resources>
+                </configuration>
+              </execution>
+              <execution>
+                <id>fuentes-del-login</id>
+                <phase>prepare-package</phase>
+                <goals><goal>copy-resources</goal></goals>
+                <configuration>
+                  <outputDirectory>${project.build.directory}/bundle/BonitaCommunity-${branding.version}/server/webapps/bonita/login-preventa/fuentes</outputDirectory>
+                  <overwrite>true</overwrite>
+                  <resources>
+                    <resource>
+                      <directory>${project.basedir}/../../frontend/src/lib/preventa/fuentes</directory>
+                      <includes>
+                        <include>*.woff2</include>
+                        <include>OFL-*.txt</include>
+                      </includes>
                       <filtering>false</filtering>
                     </resource>
                   </resources>

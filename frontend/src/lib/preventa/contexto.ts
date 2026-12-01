@@ -177,8 +177,11 @@ export interface Precarga {
   readonly hubspot: ContextoPreventa;
 }
 
-/** Dirección de la lista de tareas de la consultora (aplicación de usuario de la plataforma, `userAppBonita`). */
-export const URL_LISTA_DE_TAREAS = '/bonita/apps/userAppBonita/task-list/';
+/**
+ * Dirección de la lista de tareas de la consultora: el portal propio de la aplicación (1.7), no la bandeja genérica de
+ * la plataforma (`userAppBonita`), que la usuaria no quiere que se vea.
+ */
+export const URL_LISTA_DE_TAREAS = '/bonita/apps/hubspotBonita/portalTareas/';
 
 /** La pantalla se abrió sin tarea ni caso (p. ej. por la dirección general de la aplicación). */
 export class SinTarea extends Error {
@@ -240,6 +243,12 @@ export const ETAPAS_TICKET: Readonly<Record<string, string>> = {
   '1425810258': 'Entregado a ventas',
   '4': 'Cerrado',
 };
+
+/**
+ * Punto de la tarjeta ESTADO (diseño 1.7): `pendiente` (#9A1446) mientras la tarea no se ha iniciado, `curso` (#D97706)
+ * mientras se trabaja y `hecho` (#16A34A) cuando ya se envió. Lo decide la pantalla, que sabe en qué punto está.
+ */
+export type TonoEstado = 'pendiente' | 'curso' | 'hecho';
 
 /** El estado que se muestra: el real del ticket en HubSpot y, si no llegó, el respaldo de la pantalla. */
 export function estadoMostrado(hubspot: ContextoPreventa | null | undefined, respaldo: string): string {

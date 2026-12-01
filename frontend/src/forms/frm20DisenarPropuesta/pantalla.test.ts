@@ -68,11 +68,21 @@ describe('pantalla frm_20_disenarPropuesta', () => {
     const acuse = await screen.findByTestId('acuse-flotante');
     expect(acuse).toHaveAttribute('role', 'status');
     expect(acuse).toHaveTextContent('Propuesta enviada al comercial');
-    expect(screen.getByRole('heading', { name: 'Propuesta enviada' })).toBeInTheDocument();
+    // Diseño 1.7: queda el aviso verde «Enviado · …», la pastilla «Enviado» y ESTADO en verde con el stage nuevo.
+    expect(screen.getByRole('heading', { name: 'Enviado · Propuesta entregada' })).toBeInTheDocument();
+    expect(screen.getByTestId('fase')).toHaveTextContent('Enviado');
     expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Entregado a ventas');
+    expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'hecho');
+    expect(container.querySelector('[data-panel="ticket"]')).toHaveTextContent(/Etapa del ticket\s*Entregado a ventas/);
     await waitFor(() => expect(acuse).toHaveFocus());
-    expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/userAppBonita/task-list/');
-    expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/hubspotBonita/portalTareas/');
+    // No se puede volver a enviar ni añadir archivos: el botón y los campos quedan sin uso.
+    expect(screen.getByRole('button', BOTON)).toBeDisabled();
+    expect(screen.getByLabelText(/Valoración de operaciones/)).toBeDisabled();
+    await fireEvent.drop(container.querySelector('.zona')!, { dataTransfer: { files: [b] } });
+    expect(container.querySelectorAll('.adjuntos li')).toHaveLength(1);
+    await fireEvent.submit(screen.getByRole('button', BOTON).closest('form')!);
+    expect(enviar).toHaveBeenCalledOnce();
   });
 
   it('sin adjuntos envía una lista vacía y muestra errores del motor', async () => {
@@ -113,15 +123,21 @@ describe('Frm20DisenarPropuesta: sin tarea que trabajar (demo v1.5)', () => {
 });
 
 describe('Frm20DisenarPropuesta: rediseño 1.5.1', () => {
-  it('cabecera: migas, asunto del ticket, etapa y las cuatro tarjetas de resumen', async () => {
+  it('cabecera (diseño 1.7): migas, asunto del ticket, fase «Diseño» y las cuatro tarjetas de resumen', async () => {
     const { container } = await pintar();
-    expect(screen.getByRole('navigation', { name: 'Ruta' })).toHaveTextContent('Preventa/Diseñar la propuesta');
-    expect(screen.getByText('Diseño de la propuesta')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Ruta' })).toHaveTextContent('Preventa / Diseñar la propuesta');
+    expect(screen.getByTestId('fase')).toHaveTextContent('Diseño');
+    expect(screen.getByRole('heading', { level: 2, name: 'Diseño de la propuesta' })).toBeInTheDocument();
     const resumen = screen.getByRole('list', { name: 'Resumen del ticket' });
     expect(resumen).toHaveTextContent('#4821');
     expect(resumen).toHaveTextContent('Alta');
-    expect(resumen).toHaveTextContent('laura.preventa');
+    // La consultora es la propietaria del ticket en HubSpot.
+    expect(resumen).toHaveTextContent(/Consultora\s*Laura Preventa/);
     expect(resumen).toHaveTextContent('Validada');
+    // Sin paso «Iniciar diseño»: el ticket ya llega en diseño, ESTADO va en curso y los campos se pueden usar.
+    expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'curso');
+    expect(screen.queryByRole('button', { name: /Iniciar/ })).toBeNull();
+    expect(screen.getByLabelText(/Valoración de operaciones/)).toBeEnabled();
     expect(container.querySelector('[data-prioridad="HIGH"]')).not.toBeNull();
   });
 
@@ -231,7 +247,9 @@ describe('Frm20DisenarPropuesta: ajustes de la prueba en vivo de la 1.6', () => 
       const cabecera = screen.getByTestId('encabezado-diseno');
       expect(cabecera.matches('header.cabecera')).toBe(false);
       expect(getComputedStyle(cabecera).display).not.toBe('none');
-      expect(cabecera).toHaveTextContent('Diseño de la propuesta');
+      expect(cabecera).toHaveTextContent('Diseñar la propuesta');
+      expect(cabecera).toHaveTextContent(/Automatizar la radicación/);
+      expect(screen.getByTestId('fase')).toHaveTextContent('Diseño');
       expect(screen.getByRole('navigation', { name: 'Ruta' })).toBeVisible();
     } finally {
       regla.remove();

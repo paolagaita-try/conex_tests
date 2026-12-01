@@ -44,9 +44,10 @@ function regla(selector: string): string {
 }
 
 describe('diseño definitivo dentro del marco de Bonita: gana a Bootstrap (tema) y al arnés', () => {
-  it('fondo #F4F6F9: `html body` gana al `body { background-color: #fff }` de Bootstrap', () => {
+  it('fondo #FAFAFB (diseño 1.7): `html body` gana al `body { background-color: #fff }` de Bootstrap', () => {
     expect(regla('html body')).toMatch(/background:\s*var\(--ds-fondo\)/);
-    expect(CSS).toMatch(/--ds-fondo:\s*#f4f6f9;/);
+    expect(CSS).toMatch(/--ds-fondo:\s*#fafafb;/);
+    expect(regla('.ds-pagina')).toMatch(/background:\s*var\(--ds-fondo\)/);
     expect(comparar(especificidad('html body'), especificidad('body'))).toBeGreaterThan(0);
   });
 
@@ -63,8 +64,14 @@ describe('diseño definitivo dentro del marco de Bonita: gana a Bootstrap (tema)
     expect(regla('.ds-pagina legend')).toMatch(/border:\s*0/);
   });
 
-  it('relleno superior de 28 px: `html .ds-pagina.ds-pagina` gana a `[data-en-marco] :is(main, .marco)` del arnés', () => {
-    expect(regla('html .ds-pagina.ds-pagina')).toMatch(/padding:\s*28px 24px 64px/);
+  it('relleno de 20 px (diseño 1.7): `html .ds-pagina.ds-pagina` gana a `[data-en-marco] :is(main, .marco)` del arnés', () => {
+    expect(regla('html .ds-pagina.ds-pagina')).toMatch(/padding:\s*20px;/);
     expect(comparar(especificidad('html .ds-pagina.ds-pagina'), especificidad('[data-en-marco] :is(main, .marco)'))).toBeGreaterThan(0);
+  });
+
+  it('dentro del panel del portal la columna ocupa todo el marco: `[data-en-marco] .ds-pagina` gana a `.ds-pagina`', () => {
+    expect(regla('.ds-pagina')).toMatch(/max-width:\s*1040px/);
+    expect(regla('[data-en-marco] .ds-pagina')).toMatch(/max-width:\s*none/);
+    expect(comparar(especificidad('[data-en-marco] .ds-pagina'), especificidad('.ds-pagina'))).toBeGreaterThan(0);
   });
 });

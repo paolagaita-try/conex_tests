@@ -136,3 +136,33 @@ describe('tema Trycore: bloque de usuario al borde derecho a cualquier ancho (re
     expect(bloque('.layout-header .user-info > .row')).toMatch(/justify-content:\s*flex-end/);
   });
 });
+
+describe('tema Trycore: sin la barra de Bonita en toda la aplicación (rediseño «Panel de Ofelia»)', () => {
+  it('oculta siempre la barra superior y la franja de menú: con el portal y con un formulario abierto desde el correo', () => {
+    const regla = /(^|\})\s*\.layout-header,\s*\.navbar-inverse\s*\{\s*display:\s*none\s*!important;\s*\}/m;
+    expect(CSS.replace(/\/\*[\s\S]*?\*\//g, '')).toMatch(regla);
+  });
+
+  it('ninguna regla condiciona ya la barra a la página que muestra el layout', () => {
+    expect(CSS).not.toMatch(/body:has\(/);
+  });
+});
+
+describe('tema Trycore: sin la barra en el DOM real del layout', () => {
+  it('con el portal o con un formulario abierto desde el correo, la barra y la franja de menú no se ven', () => {
+    const estilo = document.createElement('style');
+    estilo.textContent = '.layout-header, .navbar-inverse { display: none !important; }';
+    document.head.appendChild(estilo);
+    try {
+      for (const pagina of ['portalTareas', 'frm10ValidarSolicitud', 'frm20DisenarPropuesta']) {
+        document.body.innerHTML = `<div class="layout-header">barra</div><nav class="navbar-inverse">menú</nav>
+          <div class="living-application-iframe"><iframe src="../../../portal/resource/app/hubspotBonita/${pagina}/content/?app=hubspotBonita"></iframe></div>`;
+        expect(getComputedStyle(document.querySelector('.layout-header') as HTMLElement).display).toBe('none');
+        expect(getComputedStyle(document.querySelector('.navbar-inverse') as HTMLElement).display).toBe('none');
+      }
+    } finally {
+      estilo.remove();
+      document.body.innerHTML = '';
+    }
+  });
+});

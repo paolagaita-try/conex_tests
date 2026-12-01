@@ -1,0 +1,1520 @@
+/*
+ * Estilos del portal de tareas: el diseño «Ofelia Inicio» de la usuaria (Panel de Ofelia rediseñado), con sus medidas,
+ * colores, radios (18 px tarjetas, 14 px filas, 10 px menú, 999 px pastillas), sombras y tipografías (Poppins títulos y
+ * rótulos, Karla texto; las fuentes las empaqueta `fuentes.css`). Todo cuelga de `.ofelia` para no salir de la página.
+ */
+
+html,
+body {
+  margin: 0;
+  background: #fff;
+}
+
+.ofelia {
+  /* El gris de rótulos, migas y fechas del diseño. Contraste 3,1–3,3:1 sobre blanco (axe real lo marca; AA pide 4,5:1
+     en texto pequeño): con #6b6e7a (5,1:1) cumple, si la usuaria lo aprueba. */
+  --gris-suave: #6b6e7a; /* el diseño usa #8a8c96 (3,1:1): se oscurece al gris secundario del diseño para cumplir WCAG AA */
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: #fff;
+  font-family: 'Karla', sans-serif;
+  font-size: 14px;
+  line-height: normal;
+  color: #3a3a40;
+  -webkit-font-smoothing: antialiased;
+}
+.ofelia *,
+.ofelia *::before,
+.ofelia *::after {
+  box-sizing: border-box;
+}
+.ofelia button,
+.ofelia input,
+.ofelia select {
+  font-family: inherit;
+}
+.ofelia button {
+  cursor: pointer;
+}
+.ofelia input::placeholder {
+  color: var(--gris-suave);
+}
+.ofelia :is(button, a, input, select, [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid #9a1446;
+  outline-offset: 2px;
+}
+.ofelia a {
+  color: #9a1446;
+}
+.ofelia .oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.ofelia h1,
+.ofelia h2,
+.ofelia h3,
+.ofelia p {
+  margin: 0;
+}
+
+/* ── Menú lateral ─────────────────────────────────────────────────────────── */
+.ofelia .lateral {
+  width: 248px;
+  flex-shrink: 0;
+  background: #fff;
+  border-right: 1px solid #e3e3e8;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  z-index: 40;
+}
+.ofelia .lateral.plegado {
+  width: 72px;
+}
+.ofelia .lateral nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ofelia .marca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 48px;
+  margin-bottom: 12px;
+}
+.ofelia .marca img {
+  height: 58px;
+  width: auto;
+  display: block;
+  margin-left: -10px;
+}
+.ofelia .boton-plegar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #6b6e7a;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.ofelia .boton-plegar:hover {
+  background: #f6f6f8;
+  color: #14161f;
+}
+.ofelia .simbolo {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  position: relative;
+  padding: 0;
+  flex-shrink: 0;
+}
+.ofelia .simbolo:hover {
+  background: #f6f6f8;
+}
+.ofelia .simbolo img {
+  width: 36px;
+  height: 36px;
+  display: block;
+  margin: 6px;
+}
+.ofelia .grupo {
+  font-family: 'Poppins', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--gris-suave);
+  padding: 4px 12px 6px;
+  white-space: nowrap;
+}
+.ofelia .grupo.segundo {
+  padding-top: 16px;
+}
+.ofelia .separador {
+  height: 1px;
+  background: #e3e3e8;
+  margin: 4px 8px 8px;
+}
+.ofelia .separador.segundo {
+  margin-top: 16px;
+}
+.ofelia .item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #3a3a40;
+  font-family: 'Karla', sans-serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  position: relative;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ofelia .lateral.plegado .item {
+  justify-content: center;
+  padding: 0;
+}
+.ofelia .item:hover {
+  background: #f6e1e9;
+}
+.ofelia .item.activo {
+  background: #f6e1e9;
+  color: #9a1446;
+}
+.ofelia .item .rotulo {
+  flex: 1;
+}
+.ofelia .contador {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #9a1446;
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+}
+.ofelia .punto-mis {
+  position: absolute;
+  top: 8px;
+  left: 30px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9a1446;
+  border: 2px solid #fff;
+  box-sizing: content-box;
+}
+.ofelia .hueco-lateral {
+  display: none;
+}
+
+/* ── Columna principal y cabecera ─────────────────────────────────────────── */
+.ofelia .principal {
+  flex: 1;
+  min-width: 0;
+  padding: 18px 28px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ofelia .vista {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.ofelia .cabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e3e3e8;
+}
+.ofelia .cabecera .titulos {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.ofelia .cabecera h1 {
+  font-family: 'Poppins', sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  color: #14161f;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.ofelia .miga {
+  font-family: 'Poppins', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--gris-suave);
+  margin-top: 4px;
+}
+.ofelia .persona {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ofelia .persona .quien {
+  text-align: right;
+  line-height: 1.25;
+}
+.ofelia .persona .nombre {
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #14161f;
+  white-space: nowrap;
+}
+.ofelia .persona .rol {
+  font-size: 12px;
+  color: #6b6e7a;
+}
+.ofelia .avatar {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #f6e1e9;
+  background: #9a1446 center / cover no-repeat;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ofelia .avatar:hover {
+  border-color: #9a1446;
+}
+
+.ofelia .error-carga {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid #f0c4c4;
+  background: #fde8e8;
+  color: #b91c1c;
+  font-size: 14px;
+}
+.ofelia .error-carga button {
+  margin-left: auto;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #f0c4c4;
+  background: #fff;
+  color: #b91c1c;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ── Tarjetas ─────────────────────────────────────────────────────────────── */
+.ofelia .tarjeta {
+  background: #fff;
+  border: 1px solid #ececf0;
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(20, 22, 31, 0.05),
+    0 4px 12px -2px rgba(20, 22, 31, 0.1);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.ofelia .tarjeta.compacta {
+  padding: 18px;
+  gap: 12px;
+}
+.ofelia .titulo-tarjeta {
+  font-family: 'Poppins', sans-serif;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #14161f;
+}
+.ofelia .titulo-chico {
+  font-family: 'Poppins', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #14161f;
+}
+.ofelia .subtitulo {
+  font-size: 13px;
+  color: #6b6e7a;
+}
+.ofelia .pastilla {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  align-self: flex-start;
+}
+.ofelia .pastilla.chica {
+  height: 22px;
+  font-size: 11px;
+}
+.ofelia .pastilla.rosa {
+  background: #f6e1e9;
+  color: #9a1446;
+}
+.ofelia .pastilla.verde {
+  background: #e6f5ec;
+  color: #166534;
+}
+.ofelia .vacio-guiones {
+  border: 1px dashed #e4e4ea;
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+  font-size: 13.5px;
+  color: #6b6e7a;
+}
+
+/* ── Inicio ───────────────────────────────────────────────────────────────── */
+.ofelia .kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+}
+.ofelia .kpi {
+  text-align: left;
+  background: #fff;
+  border: 1px solid #ececf0;
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(20, 22, 31, 0.05),
+    0 4px 12px -2px rgba(20, 22, 31, 0.1);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: 'Karla', sans-serif;
+  color: inherit;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ofelia .kpi:hover {
+  border-color: #e3bfcd;
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 4px rgba(20, 22, 31, 0.05),
+    0 8px 16px -4px rgba(154, 20, 70, 0.16);
+}
+.ofelia .kpi-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ofelia .kpi-icono {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+.ofelia .kpi-rotulo {
+  font-family: 'Poppins', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+.ofelia .kpi-valor {
+  font-family: 'Poppins', sans-serif;
+  font-size: 40px;
+  font-weight: 600;
+  color: #14161f;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.ofelia .kpi-nota {
+  font-size: 13.5px;
+  color: #6b6e7a;
+}
+.ofelia .dos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+}
+.ofelia .etapas {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ofelia .etapa {
+  display: grid;
+  grid-template-columns: minmax(0, 170px) minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 14px;
+}
+.ofelia .etapa-nombre {
+  font-size: 14px;
+  color: #3a3a40;
+}
+.ofelia .barra {
+  height: 7px;
+  border-radius: 999px;
+  background: #e6e6eb;
+  overflow: hidden;
+}
+.ofelia .barra span {
+  display: block;
+  height: 100%;
+  background: #9a1446;
+  border-radius: 999px;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ofelia .etapa-cuenta {
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #14161f;
+  text-align: right;
+}
+.ofelia .tarjeta.alertas {
+  gap: 12px;
+}
+.ofelia .cab-alertas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ofelia .cab-alertas .titulo-tarjeta {
+  white-space: nowrap;
+}
+.ofelia .lista-alertas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ofelia .alerta {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid #ebc3d2;
+  background: #fff;
+  text-align: left;
+  color: inherit;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ofelia .alerta:hover {
+  background: #faf3f6;
+}
+.ofelia .alerta-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 7px;
+  flex-shrink: 0;
+}
+.ofelia .alerta-textos {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ofelia .alerta-titulo {
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #14161f;
+}
+.ofelia .alerta-detalle {
+  font-size: 13px;
+  color: #6b6e7a;
+  overflow-wrap: anywhere;
+}
+
+/* Próximas tareas */
+.ofelia .tarjeta.proximas {
+  gap: 14px;
+}
+.ofelia .desliza {
+  overflow-x: auto;
+}
+.ofelia .tabla {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.ofelia .tabla th {
+  padding: 12px 6px;
+  background: #f6e1e9;
+  font-family: 'Poppins', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: #9a1446;
+  text-align: left;
+}
+.ofelia .tabla td {
+  padding: 14px 6px;
+  vertical-align: middle;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ofelia .tabla :is(th, td):first-child {
+  padding-left: 16px;
+  border-radius: 10px 0 0 10px;
+}
+.ofelia .tabla :is(th, td):last-child {
+  padding-right: 16px;
+  border-radius: 0 10px 10px 0;
+}
+.ofelia .tabla tbody tr.fila-tabla {
+  cursor: pointer;
+}
+.ofelia .tabla tbody tr.fila-tabla:hover td {
+  background: #faf3f6;
+}
+.ofelia .tabla .nombre-tarea {
+  display: block;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #14161f;
+  overflow-wrap: anywhere;
+}
+.ofelia .tabla .ref {
+  font-size: 12.5px;
+  color: #6b6e7a;
+}
+.ofelia .tabla .cliente,
+.ofelia .tabla .fecha {
+  font-size: 13.5px;
+  color: #3a3a40;
+  overflow-wrap: anywhere;
+}
+.ofelia .tabla .relativo {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.ofelia .tabla .sin-filas {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: #6b6e7a;
+}
+
+/* ── Por vencer y Tareas realizadas ───────────────────────────────────────── */
+.ofelia .cab-lista {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ofelia .cab-lista .textos {
+  flex: 1 1 240px;
+  min-width: 0;
+  line-height: 1.45;
+}
+.ofelia .tickets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ofelia .ticket {
+  border: 1px solid #ececf0;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+  transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ofelia .ticket:hover {
+  border-color: #e3bfcd;
+}
+.ofelia .ticket-cab {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+}
+.ofelia .ticket-quien {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ofelia .ticket-icono {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ofelia .ticket-icono.rosa {
+  background: #f6e1e9;
+  color: #9a1446;
+}
+.ofelia .ticket-icono.verde {
+  background: #e6f5ec;
+  color: #166534;
+}
+.ofelia .ticket-textos {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ofelia .ticket-titulo {
+  font-family: 'Poppins', sans-serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #14161f;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ofelia .ticket-sub {
+  font-size: 13px;
+  color: #6b6e7a;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ofelia .boton-pildora {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #dcdce2;
+  background: #fff;
+  color: #14161f;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ofelia .boton-pildora:hover {
+  border-color: #9a1446;
+  color: #9a1446;
+}
+.ofelia .ticket-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 12px 20px;
+  padding: 12px 16px 14px 70px;
+  border-top: 1px solid #f3f3f5;
+  background: #fcfcfd;
+  margin: 0;
+}
+.ofelia .ticket-datos > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ofelia .ticket-datos dt {
+  font-size: 11.5px;
+  color: var(--gris-suave);
+  line-height: 1.3;
+}
+.ofelia .ticket-datos dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ofelia .ticket-datos .valor {
+  font-size: 13.5px;
+  color: #14161f;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.ofelia .ticket-datos .valor.resultado {
+  font-weight: 600;
+}
+.ofelia .ticket-pie {
+  font-size: 12.5px;
+  color: #6b6e7a;
+}
+
+/* ── Mis tareas ───────────────────────────────────────────────────────────── */
+.ofelia .mis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.ofelia .mis-izquierda {
+  flex: 1 1 340px;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.ofelia .filtros {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ofelia .campo {
+  flex: 1 1 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ofelia .campo > span {
+  font-size: 12.5px;
+  color: #6b6e7a;
+}
+.ofelia .campo select {
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #dcdce2;
+  padding: 0 10px;
+  font-family: 'Karla', sans-serif;
+  font-size: 14px;
+  color: #14161f;
+  background: #fff;
+}
+.ofelia .buscador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #dcdce2;
+  padding: 0 12px;
+  color: #6b6e7a;
+}
+.ofelia .buscador:focus-within {
+  border-color: #9a1446;
+  box-shadow: 0 0 0 3px rgba(154, 20, 70, 0.15);
+}
+.ofelia .buscador input {
+  border: 0;
+  outline: 0;
+  flex: 1;
+  min-width: 0;
+  font-family: 'Karla', sans-serif;
+  font-size: 14px;
+  color: #14161f;
+  background: transparent;
+}
+.ofelia .buscador input:focus-visible {
+  outline: 0;
+}
+.ofelia .lista-cab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ofelia .lista-cab .titulo-chico {
+  flex: 1;
+}
+.ofelia .rango {
+  font-size: 12.5px;
+  color: #6b6e7a;
+}
+.ofelia .boton-cuadrado {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e3e3e8;
+  border-radius: 10px;
+  background: #fff;
+  color: #3a3a40;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.ofelia .boton-cuadrado:hover {
+  border-color: #9a1446;
+  color: #9a1446;
+}
+.ofelia .boton-cuadrado .giro {
+  display: grid;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ofelia .rejilla-tareas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.ofelia .cabecera-rosa {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f6e1e9;
+  font-family: 'Poppins', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #9a1446;
+}
+.ofelia .cabecera-rosa button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+.ofelia .filas-tareas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ofelia .fila-tarea {
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #ececf0;
+  background: #fff;
+  font-family: 'Karla', sans-serif;
+  color: inherit;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ofelia .fila-tarea:hover {
+  border-color: #e3bfcd;
+}
+.ofelia .fila-tarea.elegida {
+  border-color: #e3bfcd;
+  background: #faf3f6;
+}
+.ofelia .fila-tarea .celda-nombre {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ofelia .fila-tarea .nombre {
+  font-family: 'Poppins', sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #14161f;
+  overflow-wrap: anywhere;
+}
+.ofelia .fila-tarea.elegida .nombre {
+  font-weight: 600;
+}
+.ofelia .fila-tarea .sub {
+  font-size: 12px;
+  color: #6b6e7a;
+  overflow-wrap: anywhere;
+}
+.ofelia .fila-tarea .proceso {
+  font-size: 13px;
+  color: #3a3a40;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ofelia .fila-tarea .vence {
+  font-size: 13px;
+  color: #3a3a40;
+}
+.ofelia .vacio-lista {
+  border: 1px dashed #e3e3e8;
+  border-radius: 12px;
+  padding: 22px;
+  text-align: center;
+  font-size: 13.5px;
+  color: #6b6e7a;
+}
+
+.ofelia .sin-seleccion {
+  flex: 999 1 480px;
+  padding: 48px 24px;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.ofelia .icono-cuadro {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #f6e1e9;
+  color: #9a1446;
+  display: grid;
+  place-items: center;
+}
+.ofelia .sin-seleccion .texto {
+  font-size: 13.5px;
+  color: #6b6e7a;
+}
+
+/* Panel de la tarea */
+.ofelia .panel {
+  flex: 999 1 480px;
+  min-width: min(480px, 100%);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.ofelia .panel-pestanas {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px 0;
+  border-bottom: 1px solid #ececf0;
+  overflow-x: auto;
+}
+.ofelia .cerrar-panel {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #3a3a40;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex-shrink: 0;
+}
+.ofelia .cerrar-panel:hover {
+  background: #f6f6f8;
+}
+.ofelia .pestanas {
+  display: flex;
+  gap: 4px;
+}
+.ofelia .pestana {
+  height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #6b6e7a;
+  white-space: nowrap;
+}
+.ofelia .pestana.activa {
+  border-bottom-color: #9a1446;
+  color: #14161f;
+  font-weight: 600;
+}
+.ofelia .panel-cuerpo {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #fafafb;
+}
+.ofelia .panel-cuerpo.con-marco {
+  padding: 0;
+  gap: 0;
+}
+.ofelia .panel-cuerpo.con-marco .banda-enviado {
+  margin: 20px 20px 0;
+}
+.ofelia .marco-tarea {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: #fafafb;
+  height: calc(100vh - 150px);
+  min-height: 560px;
+}
+.ofelia .banda-enviado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #e6f5ec;
+  border: 1px solid #bfe3cc;
+}
+.ofelia .banda-enviado .circulo {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fff;
+  color: #166534;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ofelia .banda-enviado .titulo {
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #14161f;
+}
+.ofelia .banda-enviado .texto {
+  font-size: 13px;
+  color: #3a3a40;
+}
+.ofelia .tarjeta-interior {
+  background: #fff;
+  border: 1px solid #ececf0;
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Comentarios */
+.ofelia .comentarios {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ofelia .comentario {
+  display: flex;
+  gap: 12px;
+}
+.ofelia .comentario-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #9a1446;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-family: 'Poppins', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.ofelia .burbuja {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f6f6f8;
+}
+.ofelia .burbuja-cab {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ofelia .burbuja-autor {
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #14161f;
+}
+.ofelia .burbuja-fecha {
+  font-size: 12px;
+  color: var(--gris-suave);
+  white-space: nowrap;
+}
+.ofelia .burbuja-texto {
+  font-size: 14px;
+  color: #3a3a40;
+  margin-top: 2px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ofelia .nota-comentarios {
+  font-size: 13.5px;
+  color: #6b6e7a;
+  text-align: center;
+  padding: 10px;
+}
+.ofelia .comentar {
+  display: flex;
+  gap: 8px;
+}
+.ofelia .comentar input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 1px solid #dcdce2;
+  border-radius: 10px;
+  padding: 0 12px;
+  font-family: 'Karla', sans-serif;
+  font-size: 14px;
+  color: #14161f;
+}
+.ofelia .boton-primario {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #9a1446;
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ofelia .boton-primario:hover {
+  background: #7a0f37;
+}
+.ofelia .boton-primario:disabled {
+  background: #c9b3bd;
+  cursor: not-allowed;
+}
+
+/* Vista global: recorrido del caso */
+.ofelia .recorrido-titulo {
+  font-family: 'Poppins', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #14161f;
+  margin-bottom: 12px;
+}
+.ofelia .tarjeta-interior.recorrido {
+  gap: 0;
+}
+.ofelia .pasos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ofelia .paso {
+  display: flex;
+  gap: 14px;
+}
+.ofelia .paso-eje {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ofelia .paso-circulo {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #dcdce2;
+  background: #fff;
+  flex-shrink: 0;
+}
+.ofelia .paso-linea {
+  width: 2px;
+  flex: 1;
+  min-height: 22px;
+  background: #ececf0;
+}
+.ofelia .paso-textos {
+  padding-bottom: 16px;
+}
+.ofelia .paso-nombre {
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gris-suave);
+}
+.ofelia .paso-detalle {
+  font-size: 12.5px;
+  color: #6b6e7a;
+}
+.ofelia .paso.hecho .paso-circulo {
+  border-color: #9a1446;
+  background: #9a1446;
+}
+.ofelia .paso.hecho .paso-linea {
+  background: #9a1446;
+}
+.ofelia .paso.actual .paso-circulo {
+  border-color: #9a1446;
+}
+.ofelia .paso:is(.hecho, .actual) .paso-nombre {
+  color: #14161f;
+}
+
+/* ── Aviso flotante ───────────────────────────────────────────────────────── */
+.ofelia .aviso {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  background: #14161f;
+  color: #fff;
+  border-radius: 999px;
+  padding: 12px 20px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13.5px;
+  box-shadow: 0 12px 30px rgba(20, 22, 31, 0.25);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 60;
+}
+.ofelia .aviso-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f9c9da;
+  flex-shrink: 0;
+}
+
+/* ── Diálogo de perfil ────────────────────────────────────────────────────── */
+.ofelia .fondo-dialogo {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 22, 31, 0.45);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+  padding: 20px;
+}
+.ofelia .dialogo {
+  width: 100%;
+  max-width: 460px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(20, 22, 31, 0.25);
+  overflow: hidden;
+  outline: none;
+}
+.ofelia .dialogo-cab {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 24px 24px 20px;
+  border-bottom: 1px solid #e3e3e8;
+  position: relative;
+}
+.ofelia .foto-grande {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 3px solid #f6e1e9;
+  background: #9a1446 center / cover no-repeat;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-family: 'Poppins', sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  padding: 0;
+}
+.ofelia .foto-insignia {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #14161f;
+  color: #fff;
+  border: 2px solid #fff;
+  display: grid;
+  place-items: center;
+}
+.ofelia .dialogo-quien {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  padding-right: 28px;
+}
+.ofelia .dialogo-nombre {
+  font-family: 'Poppins', sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  color: #14161f;
+  overflow-wrap: anywhere;
+}
+.ofelia .pastilla.rol-dialogo {
+  height: 24px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+.ofelia .acciones-foto {
+  display: flex;
+  gap: 12px;
+}
+.ofelia .enlace-foto {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #9a1446;
+}
+.ofelia .enlace-foto.gris {
+  color: #6b6e7a;
+}
+.ofelia .cerrar-dialogo {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #6b6e7a;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.ofelia .cerrar-dialogo:hover {
+  background: #f6f6f8;
+  color: #14161f;
+}
+.ofelia .dialogo-cuerpo {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ofelia .dato {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.ofelia .dato-icono {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #f6e1e9;
+  color: #9a1446;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ofelia .dato-rotulo {
+  font-size: 12.5px;
+  color: #6b6e7a;
+}
+.ofelia .dato-valor {
+  font-size: 15px;
+  color: #14161f;
+  overflow-wrap: anywhere;
+}
+.ofelia .dialogo-pie {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 24px;
+  border-top: 1px solid #e3e3e8;
+  background: #fafafb;
+}
+.ofelia .salir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #f0c4c4;
+  background: #fff;
+  color: #c0262d;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.ofelia .salir:hover {
+  background: #fdf1f1;
+}
+.ofelia .boton-secundario {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid #dcdce2;
+  background: #fff;
+  color: #14161f;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.ofelia .boton-secundario:hover {
+  border-color: #9a1446;
+}
+
+/* ── Móvil (desde 375 px, sin desplazamiento horizontal) ──────────────────── */
+@media (max-width: 640px) {
+  .ofelia .principal {
+    padding: 16px 16px 32px;
+  }
+  .ofelia .lateral:not(.plegado) {
+    position: fixed;
+    left: 0;
+    top: 0;
+    box-shadow: 0 24px 60px rgba(20, 22, 31, 0.25);
+  }
+  .ofelia .lateral:not(.plegado) + .hueco-lateral {
+    display: block;
+    width: 72px;
+    flex-shrink: 0;
+  }
+  .ofelia .ticket-datos {
+    padding-left: 16px;
+  }
+  .ofelia .panel {
+    min-width: 0;
+  }
+  .ofelia .pestana {
+    padding: 0 10px;
+  }
+  .ofelia .marco-tarea {
+    min-height: 480px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ofelia *,
+  .ofelia *::before,
+  .ofelia *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  .ofelia .kpi:hover {
+    transform: none;
+  }
+}
+
+/* Bonita inyecta su tema (theme.css, Bootstrap) en la página: su `input[type="file"] { display: block }` gana al
+   atributo `hidden` y el selector de la foto de perfil aparecía en el diálogo empujando el nombre fuera. Lo oculto
+   se queda oculto. */
+[hidden] {
+  display: none !important;
+}
