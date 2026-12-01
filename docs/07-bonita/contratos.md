@@ -1,14 +1,14 @@
 ---
-actualizado: 2026-11-25
+actualizado: 2026-12-01
 capa: 2
 motor: Bonita
 deriva_de: docs/07-bonita/bpmn.md, docs/07-bonita/bdm.md, docs/07-bonita/insumo-preventa/reunion-socializacion.md, docs/08-construccion/plan-v2-bonita-first.md
-total_contratos: 3
+total_contratos: 4
 ---
 
 # Capa 2 — Contratos y operaciones — Gestión de Preventa
 
-> Fuente: `bpmn.md`, la reunión de socialización y la decisión «Bonita-first» del 2026-11-24. Tres contratos: el de instanciación (lo cumple el middleware por la API al crearse un ticket) y los de las dos tareas humanas de la consultora asignada (`10_validarSolicitud` y `20_disenarPropuesta`), que se cumplen desde formularios de Bonita.
+> Fuente: `bpmn.md`, la reunión de socialización y la decisión «Bonita-first» del 2026-11-24. Cuatro contratos: el de instanciación (lo cumple el middleware por la API al crearse un ticket) y los de las tres tareas humanas de la consultora asignada (`10_validarSolicitud`, `20_disenarPropuesta` y, desde la versión 1.7, `30_registrarCierre`), que se cumplen desde formularios de Bonita.
 
 ## Convenciones
 
@@ -21,7 +21,7 @@ total_contratos: 3
 
 ## Contrato de instanciación — `ctr_instanciacion`
 
-### `GestionPreventa` 1.6
+### `GestionPreventa` 1.7
 
 Formulario asociado (capa 3): `frm_instanciacion` (`No form`). Fuente: el middleware instancia el caso por la API REST al recibir el webhook `ticket.creation` de HubSpot.
 
@@ -91,7 +91,31 @@ Operaciones al instanciar: según plantilla `asignacion-directa` con literales: 
 
 **Operaciones**: plantilla `asignacion-directa`; literales: `Preventa.estado` = `propuestaDisenada`; escribe `Preventa.valoracionOperaciones`, `Preventa.urlPptaPreventa`, `Preventa.linkRepoPreventa`, `Preventa.notaPropuesta` y el documento `adjuntosPropuesta`; por script, `Preventa.fechaPropuesta` ← `la fecha y hora actuales` (`op_20_disenarPropuesta.fechaPropuesta`); por script, `Preventa.cantidadAdjuntos` ← `el número de adjuntos del input adjuntos, 0 si no hay` (`op_20_disenarPropuesta.cantidadAdjuntos`); no actualiza process variables. Desviación de la plantilla: ninguna.
 
-**Conectores a la salida** (`bpmn.md`): `conn_hubspotNegocio` (las cuatro propiedades: `concepto_viabilidad`, `valoracion_operaciones`, `url_ppta_preventa`, `link_repo_preventa`) y `conn_hubspotNota`. Los adjuntos los sube `21_subirAdjuntos` si los hay (`gwXor_2`); el stage «Entregado a ventas» lo pone `40_entregarAVentas`.
+**Conectores a la salida** (`bpmn.md`): `conn_hubspotNegocio` (las cuatro propiedades: `concepto_viabilidad`, `valoracion_operaciones`, `url_ppta_preventa`, `link_repo_preventa`) y `conn_hubspotNota`. Los adjuntos los sube `21_subirAdjuntos` si los hay (`gwXor_2`); el stage «Entregado a ventas» lo pone `40_entregarAVentas`, y después llega a la misma consultora `30_registrarCierre` (versión 1.7).
+
+### `ctr_30_registrarCierre` — Registrar el cierre
+
+- **Tarea** (`bpmn.md`): `30_registrarCierre`, actor Consultora (solo la consultora asignada, actor filter `filtroConsultoraDelCaso`: la misma que validó y diseñó).
+- **Formulario asociado** (capa 3): `frm_30_registrarCierre` (Svelte).
+- **Tarea de Proceso**: versión 1.7, decisión de la usuaria del 2026-12-01 (registrar el cierre con los enlaces de video y de documentación).
+- **Δestado**: ninguno en la tarea (`entregadaAVentas` sigue); `31_cerrarTicket` lo pasa a `cerrada` después de cerrar el ticket.
+
+| Input | Tipo | Múltiple | Obligatorio | Hijos (si COMPLEX) | Destino | Fuente (T-… → Entradas / Salidas) |
+|---|---|---|---|---|---|---|
+| `linkVideo` | TEXT | no | no | — | `Preventa.linkVideo` | consultora → enlace al video del cierre; va al Negocio en `documentacion_adicional` (mapeo provisional, `bpmn.md` › Registrar el cierre) |
+| `linkDocumentacion` | TEXT | no | no | — | `Preventa.linkDocumentacion` | consultora → enlace a la documentación del cierre; va al Negocio en `documentacion_tecnica` (mapeo provisional) |
+
+| Constraint | Expresión | Mensaje de error | AC que la origina |
+|---|---|---|---|
+| `alMenosUnEnlace` | linkVideo o linkDocumentacion no está vacío (sin contar los espacios) | Registre al menos un enlace: el de video o el de documentación | versión 1.7 (no se puede enviar con los dos vacíos; decisión de la usuaria, 2026-12-01) |
+| `linkVideo_valido` | linkVideo está vacío o es un enlace que empieza por http:// o https:// y no tiene espacios | El link de video debe ser un enlace que empiece por http:// o https:// | versión 1.7; `documentacion_adicional` es una URL en HubSpot (400 `INVALID_URL` si no lo es) |
+| `linkDocumentacion_valido` | linkDocumentacion está vacío o es un enlace que empieza por http:// o https:// y no tiene espacios | El link de documentación debe ser un enlace que empiece por http:// o https:// | versión 1.7; `documentacion_tecnica` es una URL en HubSpot |
+
+**Datos de solo lectura que el formulario consulta** (no son inputs): `Preventa` (incluidos los artefactos de la propuesta) y, por `preventaContexto`, el ticket (con su estado real: si ya está «Closed», el formulario lo avisa y deja enviar), el Negocio (los valores iniciales de los dos enlaces salen de `documentacion_adicional` y `documentacion_tecnica`), la empresa, los contactos y el owner.
+
+**Operaciones**: plantilla `asignacion-directa`; literales: ninguno; escribe `Preventa.linkVideo` y `Preventa.linkDocumentacion`; no actualiza process variables. El estado y la fecha de cierre los escribe `31_cerrarTicket`, después de cerrar el ticket. Desviación de la plantilla: ninguna.
+
+**Conectores a la salida** (`bpmn.md`): `conn_hubspotNegocio` (solo los enlaces no vacíos, en `documentacion_adicional` y `documentacion_tecnica`). Sin nota en HubSpot (decisión de la usuaria). El stage «Closed» lo pone `31_cerrarTicket`.
 
 ## Operaciones de tareas de servicio y script
 
@@ -106,6 +130,7 @@ Operaciones al instanciar: según plantilla `asignacion-directa` con literales: 
 | `13_registrarNoViable` | `conn_hubspotNegocio`, `conn_hubspotActualizar` | — (sin escritura) | — | — |
 | `21_subirAdjuntos` | `conn_hubspotArchivos` | — (sin escritura) | — | — |
 | `40_entregarAVentas` | `conn_hubspotActualizar` | `asignacion-directa` / `Preventa.estado` = `entregadaAVentas`; script `Preventa.fechaEntrega` ← `la fecha y hora actuales` (`op_40_entregarAVentas.fechaEntrega`) | `Preventa.estado`, `Preventa.fechaEntrega` | — |
+| `31_cerrarTicket` | `conn_hubspotActualizar` | `asignacion-directa` / `Preventa.estado` = `cerrada`; script `Preventa.fechaCierre` ← `la fecha y hora actuales` (`op_31_cerrarTicket.fechaCierre`). El conector va a la entrada: las operaciones corren después de cerrar el ticket, así que el caso solo queda `cerrada` si HubSpot aceptó el cambio | `Preventa.estado`, `Preventa.fechaCierre` | — |
 
 Los scripts de `5_asignarConsultor` leen solo la process variable `ownerElegido` y el reloj: ninguno depende de lo que escribe otro.
 
@@ -116,6 +141,7 @@ Los scripts de `5_asignarConsultor` leen solo la process variable `ownerElegido`
 | (instanciación) | `ctr_instanciacion` | `frm_instanciacion` | 1 | 1 |
 | `10_validarSolicitud` | `ctr_10_validarSolicitud` | `frm_10_validarSolicitud` | 4 | 6 |
 | `20_disenarPropuesta` | `ctr_20_disenarPropuesta` | `frm_20_disenarPropuesta` | 5 | 3 |
+| `30_registrarCierre` | `ctr_30_registrarCierre` | `frm_30_registrarCierre` | 2 | 3 |
 
 ## Cobertura de las reglas de validación de los AC
 
@@ -128,11 +154,13 @@ Los scripts de `5_asignarConsultor` leen solo la process variable `ownerElegido`
 | plan v2 paso 3 | La validación solo concluye viable, bloqueado o no viable, siempre con nota | `resultado_valido`, `notaValidacion_presente` | constraint de contrato |
 | versión 1.4 | Viable admite solo «Aprobado (Viable)» o «Aprobado con Condiciones»; «Aprobado con Condiciones» exige las condiciones (supuestos) | `conceptoViabilidad_viable`, `supuestos_siCondiciones` | constraint de contrato |
 | versión 1.4 | Bloqueado escribe «Requiere más información» y no viable «No Viable (Rechazado)» en el Negocio, sin que la consultora los elija | `conceptoViabilidad_bloqueado`, `conceptoViabilidad_noViable`, `op_10_validarSolicitud.conceptoViabilidad`, `12_pasarAEnEspera` y `13_registrarNoViable` (`conn_hubspotNegocio`) | constraint de contrato, operación y tarea de servicio |
-| plan v2 paso 3 | Solo la consultora asignada ve y hace la validación y el diseño | actor filter `filtroConsultoraDelCaso` | asignación |
+| plan v2 paso 3; versión 1.7 | Solo la consultora asignada ve y hace la validación, el diseño y el registro del cierre | actor filter `filtroConsultoraDelCaso` | asignación |
 | plan v2 paso 3 | Viable → «Asignado/En diseño»; bloqueado → «En espera información del lead» y vuelve a validar | `gwXor_1`, `11_pasarADiseno`, `12_pasarAEnEspera` | flujo y tarea de servicio |
 | plan v2 paso 3 (decisión de la usuaria, 2026-11-24) | No viable → nota «Cerrado por viabilidad: …» y ticket a «Closed» | `conn_hubspotNota` en `10_validarSolicitud` y `13_registrarNoViable` | tarea de servicio |
 | plan v2 paso 4; versión 1.3 | La valoración de operaciones y las URLs de los artefactos son enlaces | `valoracionOperaciones_valida`, `urlPptaPreventa_valida`, `linkRepoPreventa_valido` | constraint de contrato |
-| `A40` | Con la propuesta diseñada, el ticket pasa a «Entregado a ventas» | `conn_hubspotActualizar` en `40_entregarAVentas` | tarea de servicio |
+| `A40` | Con la propuesta diseñada, el ticket pasa a «Entregado a ventas» y la misma consultora recibe «Registrar el cierre» | `conn_hubspotActualizar` en `40_entregarAVentas`; `30_registrarCierre` | tarea de servicio y tarea humana |
+| versión 1.7 (decisión de la usuaria, 2026-12-01) | No se registra el cierre con los dos enlaces vacíos; cada enlace escrito es una URL http(s) | `alMenosUnEnlace`, `linkVideo_valido`, `linkDocumentacion_valido` | constraint de contrato |
+| versión 1.7 (decisión de la usuaria, 2026-12-01) | Al registrar el cierre, los enlaces no vacíos van al Negocio (`documentacion_adicional`, `documentacion_tecnica`) y el ticket pasa a «Closed»; sin nota | `conn_hubspotNegocio` en `30_registrarCierre`; `conn_hubspotActualizar` en `31_cerrarTicket` | tarea humana y tarea de servicio |
 
 ## Pendientes de definición
 

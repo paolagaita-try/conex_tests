@@ -23,6 +23,9 @@
         <field type="OFFSETDATETIME" name="fechaValidacion" nullable="true" collection="false" />
         <field type="OFFSETDATETIME" name="fechaPropuesta" nullable="true" collection="false" />
         <field type="OFFSETDATETIME" name="fechaEntrega" nullable="true" collection="false" />
+        <field type="STRING" length="1000" name="linkVideo" nullable="true" collection="false" />
+        <field type="STRING" length="1000" name="linkDocumentacion" nullable="true" collection="false" />
+        <field type="OFFSETDATETIME" name="fechaCierre" nullable="true" collection="false" />
       </fields>
       <uniqueConstraints>
         <uniqueConstraint name="UK_PREVENTA_TICKETID">

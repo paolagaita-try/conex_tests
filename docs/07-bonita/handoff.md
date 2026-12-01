@@ -2,7 +2,7 @@
 estado: listo-para-construccion
 proyecto: hubspot-bonita
 generado_por: agent01
-fecha: 2026-11-25
+fecha: 2026-12-01
 ---
 
 # Handoff de construcción — Integración HubSpot ↔ Bonita
@@ -18,7 +18,7 @@ fecha: 2026-11-25
 > La usuaria aprobó el plan `docs/08-construccion/plan-v2-bonita-first.md` («construye»). El equipo de Preventa **no
 > vuelve a entrar a HubSpot**: trabaja en Bonita y Bonita alimenta el CRM.
 
-Proceso `GestionPreventa` **1.6** (`bpmn.md`). El equipo de Preventa opera **100 % desde Bonita**: abre su tarea en
+Proceso `GestionPreventa` **1.7** (`bpmn.md`). El equipo de Preventa opera **100 % desde Bonita**: abre su tarea en
 el portal de Bonita, ve el CRM precargado en el formulario y, al enviar, Bonita escribe en HubSpot el stage del
 ticket, las notas, las propiedades del Negocio y los adjuntos. El middleware solo instancia el caso.
 
@@ -43,7 +43,12 @@ ticket, las notas, las propiedades del Negocio y los adjuntos. El middleware sol
 4. **`20_disenarPropuesta`** (formulario «Diseñar la propuesta», misma consultora): los cuatro artefactos del Negocio
    (`concepto_viabilidad`, `valoracion_operaciones`, `url_ppta_preventa`, `link_repo_preventa`), nota y adjuntos
    (`21_subirAdjuntos` si los hay); `40_entregarAVentas` pasa el ticket a «Entregado a ventas».
-5. El cierre lo hace el comercial en HubSpot, como hoy.
+5. **`30_registrarCierre`** (formulario «Registrar el cierre», versión 1.7, decisión de la usuaria del 2026-12-01): la
+   misma consultora recibe la tercera tarea con su correo y registra el «Link de video» y el «Link de documentación»
+   (al menos uno; cada uno, una URL). Mientras no la envía, el ticket sigue en «Entregado a ventas». Al enviar, Bonita
+   escribe los enlaces no vacíos en el Negocio (mapeo provisional: video → `documentacion_adicional`, documentación →
+   `documentacion_tecnica`), `31_cerrarTicket` pasa el ticket a **«Closed»** y el caso termina (`cerrada`). Sin nota en
+   HubSpot. Los casos que ya corrían en la 1.6 no reciben esta tarea: se cierran a mano en HubSpot, como antes.
 
 Los formularios precargan todo el CRM de solo lectura por la REST API extension `preventaContexto`
 (`GET preventa/contexto?ticketId=`), que desde la versión 1.6 trae también el estado real del ticket
@@ -115,13 +120,19 @@ El borrador del proceso completo queda archivado, sin uso, en `insumo-preventa/b
 - **Estados del ticket por momento de trabajo (versión 1.6, decisión de la usuaria del 2026-11-27):** al asignarse,
   el ticket queda con propietaria pero **sigue en «Solicitud recibida»** (puede quedarse horas o días); pasa a **«En
   validación»** cuando la consultora pulsa «Iniciar validación» en el formulario; a **«Asignado/En diseño»** al enviar la validación
-  viable; a **«Entregado a ventas»** al enviar los artefactos. Consecuencia: «Solicitud recibida» entra en la carga del
+  viable; a **«Entregado a ventas»** al enviar los artefactos y, desde la 1.7, a **«Closed»** al registrar el cierre. Consecuencia: «Solicitud recibida» entra en la carga del
   reparto (si no, los tickets asignados y sin abrir no pesarían).
 - **Carga del reparto (decisión aprobada por la usuaria el 2026-11-29):** cuentan para la carga los tickets en los
   stages 1 «Solicitud recibida» (`param_stageRecibido`), 2 «En validación» y 3 «Asignado/En diseño», ponderados por
   prioridad; se excluyen el ticket que se está asignando y el bot `88449388`. Sustituye a la regla anterior («solo
   cuentan los stages 2 y 3»).
-- **Aviso por correo de cada tarea nueva (versión 1.5, aprobado por la usuaria el 2026-11-26):** al crearse `10_validarSolicitud` (también al volver tras «bloqueado») y `20_disenarPropuesta`, la consultora asignada recibe un correo (Gmail / Google Workspace, plantilla aprobada con el logo de Trycore) con la tarea, el ticket, el Negocio, la prioridad y un botón que abre la tarea en Bonita (`conn_correoTarea`, `IGNORE`: si el correo falla, la tarea se asigna igual y queda en el log). Pendiente: la cuenta remitente, su contraseña de aplicación (variable `PREVENTA_SMTP_CONTRASENA` del servidor) y la URL pública de Bonita para el enlace.
+- **Registrar el cierre (versión 1.7, decisión de la usuaria del 2026-12-01):** el caso ya no termina en «Entregado a
+  ventas». La misma consultora registra los enlaces de video y de documentación (no se envía con los dos vacíos) y, al
+  enviar, Bonita los escribe en el Negocio y pasa el ticket a «Closed», sin nota. Lo que muestra Bonita y lo que
+  muestra HubSpot quedan iguales (caso `cerrada`, ticket «Closed»). La tarea de cierre no cuenta en la carga del
+  reparto («Entregado a ventas» no es uno de los stages que miden la carga). El mapeo de los enlaces a
+  `documentacion_adicional` y `documentacion_tecnica` es provisional, hasta que creen propiedades propias.
+- **Aviso por correo de cada tarea nueva (versión 1.5, aprobado por la usuaria el 2026-11-26):** al crearse `10_validarSolicitud` (también al volver tras «bloqueado»), `20_disenarPropuesta` y, desde la 1.7, `30_registrarCierre`, la consultora asignada recibe un correo (Gmail / Google Workspace, plantilla aprobada con el logo de Trycore) con la tarea, el ticket, el Negocio, la prioridad y un botón que abre la tarea en Bonita (`conn_correoTarea`, `IGNORE`: si el correo falla, la tarea se asigna igual y queda en el log). Pendiente: la cuenta remitente, su contraseña de aplicación (variable `PREVENTA_SMTP_CONTRASENA` del servidor) y la URL pública de Bonita para el enlace.
   «Aprobado (Viable)» o «Aprobado con Condiciones» (con condiciones obligatorias); bloqueado escribe «Requiere más
   información» y no viable «No Viable (Rechazado)», sin que la consultora los elija.
 - **No hay Fase 2:** la asignación no usa bloqueo transaccional ni contador; el último asignado se lee del caso

@@ -6,7 +6,7 @@ import type { Lectura } from '$lib/bonita/caso';
 import type { ValoresDelFormulario } from '$lib/ui/valores';
 
 /** Identidad del formulario: su id en la matriz, su página, su tarea, su contrato y su proceso. */
-export const FORMULARIO = { id: "frm_overview", pagina: "frmOverview", tipo: "resumen", tarea: null, contrato: null, proceso: "GestionPreventa", version: "1.6" } as const;
+export const FORMULARIO = { id: "frm_overview", pagina: "frmOverview", tipo: "resumen", tarea: null, contrato: null, proceso: "GestionPreventa", version: "1.7" } as const;
 
 /** Todos los inputs del contrato, en su orden: el cuerpo los lleva siempre. */
 export const ENTRADAS = [] as const;
@@ -47,9 +47,10 @@ export const CAMPOS: readonly CampoDeContrato[] = [];
  * no es `Objeto.atributo`.
  */
 export const LECTURAS: readonly Lectura[] = [
-  { etiqueta: "Estado y etapas", lee: "Preventa.estado`, `Preventa.fechaRecepcion`, `fechaAsignacion`, `fechaValidacion`, `fechaPropuesta`, `fechaEntrega", atributo: null },
+  { etiqueta: "Estado y etapas", lee: "Preventa.estado`, `Preventa.fechaRecepcion`, `fechaAsignacion`, `fechaValidacion`, `fechaPropuesta`, `fechaEntrega`, `fechaCierre", atributo: null },
   { etiqueta: "Validación", lee: "Preventa.resultadoValidacion`, `conceptoViabilidad`, `notaValidacion`, `supuestos", atributo: null },
   { etiqueta: "Artefactos", lee: "Preventa.valoracionOperaciones`, `urlPptaPreventa`, `linkRepoPreventa`, `notaPropuesta", atributo: null },
+  { etiqueta: "Enlaces del cierre", lee: "Preventa.linkVideo`, `linkDocumentacion", atributo: null },
   { etiqueta: "CRM", lee: "ctx.ticket.*`, `ctx.deal.*`, `ctx.company.*`, `ctx.contacts[]", atributo: null },
 ];
 

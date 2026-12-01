@@ -162,6 +162,30 @@
             "obligatorio": false,
             "relacion": null,
             "tipo": "OFFSETDATETIME"
+          },
+          {
+            "longitud": 1000,
+            "multiple": false,
+            "nombre": "linkVideo",
+            "obligatorio": false,
+            "relacion": null,
+            "tipo": "STRING"
+          },
+          {
+            "longitud": 1000,
+            "multiple": false,
+            "nombre": "linkDocumentacion",
+            "obligatorio": false,
+            "relacion": null,
+            "tipo": "STRING"
+          },
+          {
+            "longitud": null,
+            "multiple": false,
+            "nombre": "fechaCierre",
+            "obligatorio": false,
+            "relacion": null,
+            "tipo": "OFFSETDATETIME"
           }
         ],
         "consultas": [
@@ -206,6 +230,13 @@
           "para": [
             "linda.lozano@trycore.com"
           ]
+        },
+        {
+          "asunto": "Nueva tarea de Preventa: Registrar el cierre",
+          "cc": [],
+          "para": [
+            "linda.lozano@trycore.com"
+          ]
         }
       ],
       "esperado": {
@@ -214,12 +245,13 @@
         "preventa.conceptoViabilidad": "Aprobado (Viable)",
         "preventa.consultor": "Linda",
         "preventa.consultorOwnerId": "89450376",
-        "preventa.estado": "entregadaAVentas",
+        "preventa.estado": "cerrada",
+        "preventa.linkVideo": "https://example.com/video-cierre",
         "preventa.resultadoValidacion": "viable",
         "preventa.urlPptaPreventa": "https://example.com/ppta",
         "preventa.valoracionOperaciones": "https://example.com/valoracion"
       },
-      "fin": "fin_entregada",
+      "fin": "fin_cerrada",
       "id": "entregada",
       "pasos": [
         {
@@ -263,6 +295,22 @@
           },
           "tarea": "20_disenarPropuesta",
           "usuario": "linda.lozano"
+        },
+        {
+          "evento": null,
+          "objetivo": "30_registrarCierre",
+          "payload": null,
+          "tarea": "(no ve)",
+          "usuario": "viviana.velasquez"
+        },
+        {
+          "evento": null,
+          "payload": {
+            "linkDocumentacion": null,
+            "linkVideo": "https://example.com/video-cierre"
+          },
+          "tarea": "30_registrarCierre",
+          "usuario": "linda.lozano"
         }
       ],
       "salidas": [
@@ -292,16 +340,24 @@
           "para": [
             "linda.lozano@trycore.com"
           ]
+        },
+        {
+          "asunto": "Nueva tarea de Preventa: Registrar el cierre",
+          "cc": [],
+          "para": [
+            "linda.lozano@trycore.com"
+          ]
         }
       ],
       "esperado": {
         "preventa.conceptoViabilidad": "Aprobado con Condiciones",
-        "preventa.estado": "entregadaAVentas",
+        "preventa.estado": "cerrada",
+        "preventa.linkDocumentacion": "https://example.com/documentacion-cierre",
         "preventa.notaValidacion": "El lead completó la información.",
         "preventa.resultadoValidacion": "viable",
         "preventa.supuestos": "El cliente entrega el volumen real antes del diseño"
       },
-      "fin": "fin_entregada",
+      "fin": "fin_cerrada",
       "id": "bloqueada",
       "pasos": [
         {
@@ -344,6 +400,15 @@
             "valoracionOperaciones": "https://example.com/valoracion2"
           },
           "tarea": "20_disenarPropuesta",
+          "usuario": "linda.lozano"
+        },
+        {
+          "evento": null,
+          "payload": {
+            "linkDocumentacion": "https://example.com/documentacion-cierre",
+            "linkVideo": ""
+          },
+          "tarea": "30_registrarCierre",
           "usuario": "linda.lozano"
         }
       ],
@@ -789,7 +854,8 @@
       },
       "tareas_doc": [
         "10_validarSolicitud",
-        "20_disenarPropuesta"
+        "20_disenarPropuesta",
+        "30_registrarCierre"
       ]
     }
   },
@@ -1091,6 +1157,97 @@
         "titulo": "Diseñar la propuesta"
       },
       {
+        "acciones": "Enviar (fija linkVideo y linkDocumentacion; un enlace vacío va a null).",
+        "actor": "Consultora (la asignada)",
+        "campos": [
+          {
+            "campo": "Ticket",
+            "catalogo": null,
+            "control": "Text (solo lectura)",
+            "depende": null,
+            "escribe": null,
+            "lee": "Preventa.ticketId`, `ctx.ticket.*",
+            "obligatorio": false,
+            "validacion": null,
+            "visibilidad": null
+          },
+          {
+            "campo": "Negocio",
+            "catalogo": null,
+            "control": "Text (solo lectura)",
+            "depende": null,
+            "escribe": null,
+            "lee": "ctx.deal.*",
+            "obligatorio": false,
+            "validacion": null,
+            "visibilidad": null
+          },
+          {
+            "campo": "Empresa",
+            "catalogo": null,
+            "control": "Text (solo lectura)",
+            "depende": null,
+            "escribe": null,
+            "lee": "ctx.company.*",
+            "obligatorio": false,
+            "validacion": null,
+            "visibilidad": null
+          },
+          {
+            "campo": "Contactos",
+            "catalogo": null,
+            "control": "Tabla (solo lectura)",
+            "depende": null,
+            "escribe": null,
+            "lee": "ctx.contacts[]",
+            "obligatorio": false,
+            "validacion": null,
+            "visibilidad": null
+          },
+          {
+            "campo": "Propuesta entregada",
+            "catalogo": null,
+            "control": "Enlaces (solo lectura)",
+            "depende": null,
+            "escribe": null,
+            "lee": "Preventa.valoracionOperaciones`, `Preventa.urlPptaPreventa`, `Preventa.linkRepoPreventa`, `Preventa.fechaPropuesta",
+            "obligatorio": false,
+            "validacion": null,
+            "visibilidad": null
+          },
+          {
+            "campo": "Link de video",
+            "catalogo": null,
+            "control": "Text (URL)",
+            "depende": null,
+            "escribe": "linkVideo",
+            "lee": "`ctx.deal.documentacion_adicional` (valor inicial; mapeo provisional)",
+            "obligatorio": false,
+            "validacion": "espeja alMenosUnEnlace, linkVideo_valido",
+            "visibilidad": null
+          },
+          {
+            "campo": "Link de documentación",
+            "catalogo": null,
+            "control": "Text (URL)",
+            "depende": null,
+            "escribe": "linkDocumentacion",
+            "lee": "`ctx.deal.documentacion_tecnica` (valor inicial; mapeo provisional)",
+            "obligatorio": false,
+            "validacion": "espeja alMenosUnEnlace, linkDocumentacion_valido",
+            "visibilidad": null
+          }
+        ],
+        "contrato": "ctr_30_registrarCierre",
+        "familia_actores": null,
+        "familia_formularios": "FAM-consultoras",
+        "id": "frm_30_registrarCierre",
+        "mapping": "Svelte",
+        "tarea": "30_registrarCierre",
+        "tipo": "Task form",
+        "titulo": "Registrar el cierre"
+      },
+      {
         "acciones": "ninguna.",
         "actor": "Consultora",
         "campos": [
@@ -1100,7 +1257,7 @@
             "control": "Línea de tiempo (solo lectura)",
             "depende": null,
             "escribe": null,
-            "lee": "Preventa.estado`, `Preventa.fechaRecepcion`, `fechaAsignacion`, `fechaValidacion`, `fechaPropuesta`, `fechaEntrega",
+            "lee": "Preventa.estado`, `Preventa.fechaRecepcion`, `fechaAsignacion`, `fechaValidacion`, `fechaPropuesta`, `fechaEntrega`, `fechaCierre",
             "obligatorio": false,
             "validacion": null,
             "visibilidad": null
@@ -1123,6 +1280,17 @@
             "depende": null,
             "escribe": null,
             "lee": "Preventa.valoracionOperaciones`, `urlPptaPreventa`, `linkRepoPreventa`, `notaPropuesta",
+            "obligatorio": false,
+            "validacion": null,
+            "visibilidad": null
+          },
+          {
+            "campo": "Enlaces del cierre",
+            "catalogo": null,
+            "control": "Enlaces (solo lectura)",
+            "depende": null,
+            "escribe": null,
+            "lee": "Preventa.linkVideo`, `linkDocumentacion",
             "obligatorio": false,
             "validacion": null,
             "visibilidad": null
@@ -1515,6 +1683,65 @@
           "salidas": [],
           "tarea": "40_entregarAVentas",
           "tipo": "propio"
+        },
+        {
+          "definicion": "correo-tarea-asignada",
+          "entradas": {
+            "contrasena": "return param_smtpContrasena",
+            "dealId": "return preventa.dealId ?: \"\"",
+            "enlace": "return param_bonitaUrlBase.replaceAll('/+$', '') + \"/apps/hubspotBonita/frm30RegistrarCierre/?id=\" + activityInstanceId",
+            "host": "return param_smtpHost",
+            "nombre": "return preventa.consultor ?: \"\"",
+            "para": "def identidad = apiAccessor.getIdentityAPI(); def asignada = apiAccessor.getProcessAPI().getHumanTaskInstance(activityInstanceId).getAssigneeId(); def usuario = null; if (asignada > 0) usuario = identidad.getUser(asignada); if (usuario == null) { def nombre = \"\"; param_consultores.replaceAll(\"\\\\s\",\"\").split(\";\").findAll{it}.each{ p -> def kv = p.split(\":\"); if (kv.length >= 3 && kv[0] == preventa.consultorOwnerId) nombre = kv[2] }; usuario = identidad.getUserByUserName(nombre) }; def correo = identidad.getUserContactData(usuario.getId(), false)?.getEmail(); if (!correo?.trim()) throw new RuntimeException(\"la consultora \" + usuario.getUserName() + \" no tiene correo profesional en Bonita\"); return correo.trim()",
+            "puerto": "return param_smtpPuerto as Integer",
+            "remitenteNombre": "return param_smtpRemitenteNombre",
+            "rutaTickets": "return param_hubspotRutaTickets",
+            "starttls": "return param_smtpStarttls as Boolean",
+            "tarea": "return \"Registrar el cierre\"",
+            "ticketAsunto": "return preventa.asunto ?: \"\"",
+            "ticketId": "return preventa.ticketId",
+            "urlBase": "return param_hubspotUrlBase",
+            "usuario": "return param_smtpUsuario"
+          },
+          "id": "conn_correoTarea",
+          "ignorar_errores": true,
+          "momento": "entrada",
+          "orden": 1,
+          "salidas": [],
+          "tarea": "30_registrarCierre",
+          "tipo": "propio"
+        },
+        {
+          "definicion": "hubspot-negocio-actualizar",
+          "entradas": {
+            "dealId": "return preventa.dealId ?: \"\"",
+            "propiedadesJson": "def propiedades = [linkVideo: \"documentacion_adicional\", linkDocumentacion: \"documentacion_tecnica\"]; def enlaces = [linkVideo: preventa.linkVideo, linkDocumentacion: preventa.linkDocumentacion]; def m = [:]; enlaces.each { k, v -> if (v?.trim()) m[propiedades[k]] = v.trim() }; return groovy.json.JsonOutput.toJson(m)",
+            "urlBase": "return param_hubspotUrlBase"
+          },
+          "id": "conn_hubspotNegocio",
+          "ignorar_errores": false,
+          "momento": "salida",
+          "orden": 1,
+          "salidas": [],
+          "tarea": "30_registrarCierre",
+          "tipo": "propio"
+        },
+        {
+          "definicion": "hubspot-ticket-actualizar",
+          "entradas": {
+            "ownerId": "return \"\"",
+            "rutaTickets": "return param_hubspotRutaTickets",
+            "stageId": "return param_stageCerrado",
+            "ticketId": "return preventa.ticketId",
+            "urlBase": "return param_hubspotUrlBase"
+          },
+          "id": "conn_hubspotActualizar",
+          "ignorar_errores": false,
+          "momento": "entrada",
+          "orden": 1,
+          "salidas": [],
+          "tarea": "31_cerrarTicket",
+          "tipo": "propio"
         }
       ],
       "contratos": {
@@ -1654,6 +1881,41 @@
               "groovy": "return (linkRepoPreventa ?: \"\").trim().matches(\"(?i)https?://.+\")",
               "mensaje": "El enlace al repositorio debe empezar por http:// o https://",
               "nombre": "linkRepoPreventa_valido"
+            }
+          ]
+        },
+        "30_registrarCierre": {
+          "inputs": [
+            {
+              "hijos": [],
+              "multiple": false,
+              "nombre": "linkVideo",
+              "obligatorio": false,
+              "tipo": "TEXT"
+            },
+            {
+              "hijos": [],
+              "multiple": false,
+              "nombre": "linkDocumentacion",
+              "obligatorio": false,
+              "tipo": "TEXT"
+            }
+          ],
+          "restricciones": [
+            {
+              "groovy": "return !((linkVideo ?: \"\").trim().isEmpty() && (linkDocumentacion ?: \"\").trim().isEmpty())",
+              "mensaje": "Registre al menos un enlace: el de video o el de documentación",
+              "nombre": "alMenosUnEnlace"
+            },
+            {
+              "groovy": "def v = (linkVideo ?: \"\").trim(); return v.isEmpty() ? true : v.matches(\"(?i)https?://\\\\S+\")",
+              "mensaje": "El link de video debe ser un enlace que empiece por http:// o https://",
+              "nombre": "linkVideo_valido"
+            },
+            {
+              "groovy": "def v = (linkDocumentacion ?: \"\").trim(); return v.isEmpty() ? true : v.matches(\"(?i)https?://\\\\S+\")",
+              "mensaje": "El link de documentación debe ser un enlace que empiece por http:// o https://",
+              "nombre": "linkDocumentacion_valido"
             }
           ]
         }
@@ -1806,13 +2068,35 @@
         },
         {
           "anfitrion": null,
-          "documentacion": "No cambia el propietario",
+          "documentacion": "No cambia el propietario. Desde la versión 1.7 el caso no termina aquí: sigue en 30_registrarCierre",
           "duracion": null,
           "id": "40_entregarAVentas",
           "interruptor": null,
           "lane": "Orquestador",
           "llamado": null,
           "nombre": "Cambiar estado del ticket a «Entregado a ventas»",
+          "tipo": "servicio"
+        },
+        {
+          "anfitrion": null,
+          "documentacion": "La misma consultora del caso recibe el correo y registra el link de video y el de documentación (al menos uno); a la salida, Bonita los escribe en el Negocio. Mientras no lo envía, el ticket sigue en «Entregado a ventas»",
+          "duracion": null,
+          "id": "30_registrarCierre",
+          "interruptor": null,
+          "lane": "Consultoras",
+          "llamado": null,
+          "nombre": "Registrar el cierre",
+          "tipo": "humana"
+        },
+        {
+          "anfitrion": null,
+          "documentacion": "Pasa el ticket a «Closed» (param_stageCerrado, 4) sin cambiar el propietario y, después, deja el caso en cerrada con su fecha de cierre. Sin nota en HubSpot (decisión de la usuaria)",
+          "duracion": null,
+          "id": "31_cerrarTicket",
+          "interruptor": null,
+          "lane": "Orquestador",
+          "llamado": null,
+          "nombre": "Cerrar el ticket en HubSpot",
           "tipo": "servicio"
         },
         {
@@ -1841,11 +2125,11 @@
           "anfitrion": null,
           "documentacion": "",
           "duracion": null,
-          "id": "fin_entregada",
+          "id": "fin_cerrada",
           "interruptor": null,
           "lane": "Orquestador",
           "llamado": null,
-          "nombre": "fin_entregada",
+          "nombre": "fin_cerrada",
           "tipo": "fin"
         },
         {
@@ -1984,6 +2268,38 @@
           }
         ],
         "21_subirAdjuntos": [],
+        "30_registrarCierre": [
+          {
+            "destino": "preventa.linkVideo",
+            "expresion": {
+              "tipo": "input",
+              "valor": "linkVideo"
+            }
+          },
+          {
+            "destino": "preventa.linkDocumentacion",
+            "expresion": {
+              "tipo": "input",
+              "valor": "linkDocumentacion"
+            }
+          }
+        ],
+        "31_cerrarTicket": [
+          {
+            "destino": "preventa.estado",
+            "expresion": {
+              "tipo": "literal",
+              "valor": "cerrada"
+            }
+          },
+          {
+            "destino": "preventa.fechaCierre",
+            "expresion": {
+              "tipo": "groovy",
+              "valor": "return java.time.OffsetDateTime.now()"
+            }
+          }
+        ],
         "3_consultarTicket": [],
         "40_entregarAVentas": [
           {
@@ -2298,7 +2614,19 @@
           "defecto": false,
           "desde": "40_entregarAVentas",
           "expresion": null,
-          "hacia": "fin_entregada"
+          "hacia": "30_registrarCierre"
+        },
+        {
+          "defecto": false,
+          "desde": "30_registrarCierre",
+          "expresion": null,
+          "hacia": "31_cerrarTicket"
+        },
+        {
+          "defecto": false,
+          "desde": "31_cerrarTicket",
+          "expresion": null,
+          "hacia": "fin_cerrada"
         }
       ],
       "variables": [
@@ -2309,7 +2637,7 @@
           "transitoria": false
         }
       ],
-      "version": "1.6"
+      "version": "1.7"
     }
   ],
   "proyecto": {

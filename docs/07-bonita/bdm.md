@@ -1,5 +1,5 @@
 ---
-actualizado: 2026-11-26
+actualizado: 2026-12-01
 capa: 0
 motor: Bonita
 deriva_de: docs/07-bonita/insumo-preventa/reunion-socializacion.md, docs/07-bonita/insumo-preventa/Proceso_Preventa_Bonita.bpmn, docs/08-construccion/fase-0-descubrimiento-hubspot.md, docs/00-parametros/catalogo-parametros.md
@@ -8,7 +8,7 @@ total_objetos: 1
 
 # Capa 0 — BDM, organización y persistencia — Gestión de Preventa
 
-> Fuente: la reunión de socialización del proceso (`insumo-preventa/reunion-socializacion.md`), la Fase 0 de HubSpot y la decisión del 2026-11-24 «Bonita-first» (`docs/08-construccion/plan-v2-bonita-first.md`): el equipo de Preventa trabaja en Bonita (validar la solicitud y diseñar la propuesta) y HubSpot solo se alimenta. Los objetos de aquí son lo que la asignación y esas dos tareas necesitan guardar en el caso.
+> Fuente: la reunión de socialización del proceso (`insumo-preventa/reunion-socializacion.md`), la Fase 0 de HubSpot y la decisión del 2026-11-24 «Bonita-first» (`docs/08-construccion/plan-v2-bonita-first.md`): el equipo de Preventa trabaja en Bonita (validar la solicitud y diseñar la propuesta) y HubSpot solo se alimenta. Desde la versión 1.7 (2026-12-01) la consultora registra además el cierre (enlaces de video y de documentación). Los objetos de aquí son lo que la asignación y esas tres tareas necesitan guardar en el caso.
 
 ## Convenciones
 
@@ -27,12 +27,12 @@ total_objetos: 1
 
 ### `Preventa` (paquete `co.trycore.preventa.model`)
 
-Traza a: ticket del pipeline «Mesa de preventa», actividades `A03`–`A06` y `A40` del insumo, y las tareas `10_validarSolicitud` y `20_disenarPropuesta` (v2, 2026-11-24). Descripción: el caso de preventa: qué ticket y Negocio es, a quién se asignó, qué concluyó la validación, qué artefactos entregó el diseño y cuándo pasó cada etapa.
+Traza a: ticket del pipeline «Mesa de preventa», actividades `A03`–`A06` y `A40` del insumo, las tareas `10_validarSolicitud` y `20_disenarPropuesta` (v2, 2026-11-24) y `30_registrarCierre` y `31_cerrarTicket` (versión 1.7, 2026-12-01). Descripción: el caso de preventa: qué ticket y Negocio es, a quién se asignó, qué concluyó la validación, qué artefactos entregó el diseño, qué enlaces dejó el cierre y cuándo pasó cada etapa.
 
 | Atributo | Tipo | Obligatorio | Múltiple | Longitud | Relación | Origen (atributo conceptual / actividad que lo crea) | `[PARAM]` |
 |---|---|---|---|---|---|---|---|
 | ticketId | STRING | sí | no | 50 | — | id del ticket / instanciación (`ticketId`) | — |
-| estado | STRING | sí | no | 40 | — | estado del caso / instanciación (`recibida`), `5_asignarConsultor` (`asignada`), `10_validarSolicitud` (`op_10_validarSolicitud.estado`: `validada`, `bloqueada` o `noViable`), `20_disenarPropuesta` (`propuestaDisenada`), `40_entregarAVentas` (`entregadaAVentas`) | — |
+| estado | STRING | sí | no | 40 | — | estado del caso / instanciación (`recibida`), `5_asignarConsultor` (`asignada`), `10_validarSolicitud` (`op_10_validarSolicitud.estado`: `validada`, `bloqueada` o `noViable`), `20_disenarPropuesta` (`propuestaDisenada`), `40_entregarAVentas` (`entregadaAVentas`), `31_cerrarTicket` (`cerrada`, versión 1.7) | — |
 | asunto | STRING | no | no | 255 | — | `subject` del ticket / `3_consultarTicket` (`conn_hubspotLeer`) | — |
 | consultor | STRING | no | no | 100 | — | nombre del consultor asignado, tomado de `param_consultores` / `5_asignarConsultor` (`op_5_asignarConsultor.consultor`) | — |
 | consultorOwnerId | STRING | no | no | 50 | — | owner de HubSpot del consultor asignado / `5_asignarConsultor` (`op_5_asignarConsultor.consultorOwnerId`) | — |
@@ -51,6 +51,9 @@ Traza a: ticket del pipeline «Mesa de preventa», actividades `A03`–`A06` y `
 | fechaValidacion | OFFSETDATETIME | no | no | — | — | última validación / `10_validarSolicitud` (`op_10_validarSolicitud.fechaValidacion`) | — |
 | fechaPropuesta | OFFSETDATETIME | no | no | — | — | propuesta diseñada / `20_disenarPropuesta` (`op_20_disenarPropuesta.fechaPropuesta`) | — |
 | fechaEntrega | OFFSETDATETIME | no | no | — | — | entrega a ventas / `40_entregarAVentas` (`op_40_entregarAVentas.fechaEntrega`) | — |
+| linkVideo | STRING | no | no | 1000 | — | link de video del cierre; va al Negocio en `documentacion_adicional` (mapeo provisional) / `30_registrarCierre` (input `linkVideo`) | — |
+| linkDocumentacion | STRING | no | no | 1000 | — | link de documentación del cierre; va al Negocio en `documentacion_tecnica` (mapeo provisional) / `30_registrarCierre` (input `linkDocumentacion`) | — |
+| fechaCierre | OFFSETDATETIME | no | no | — | — | cierre del caso, tras cerrar el ticket en HubSpot / `31_cerrarTicket` (`op_31_cerrarTicket.fechaCierre`); vacía en los casos de la 1.6 | — |
 
 **Unique constraints**: `ticketId` (un ticket, un caso: es la base de la idempotencia esperada de la instanciación, `[no verificado]` en ejecución; genera la consulta `findByTicketId`).
 
@@ -131,7 +134,7 @@ Valores por entorno (Local apunta al doble de pruebas `mock.json`; los `stageId`
 
 | Actor filter | Tarea que asigna | Definición | Entradas |
 |---|---|---|---|
-| `filtroConsultoraDelCaso` | `10_validarSolicitud`, `20_disenarPropuesta` | `usuario-por-nombre` | `usuario` ← `el usuario de Bonita que param_consultores da al owner de HubSpot del consultor asignado` (`flt_filtroConsultoraDelCaso.usuario`) |
+| `filtroConsultoraDelCaso` | `10_validarSolicitud`, `20_disenarPropuesta`, `30_registrarCierre` | `usuario-por-nombre` | `usuario` ← `el usuario de Bonita que param_consultores da al owner de HubSpot del consultor asignado` (`flt_filtroConsultoraDelCaso.usuario`) |
 
 `ofelia.bot` es el usuario técnico con el que el middleware instancia el caso. Las consultoras (`linda.lozano` = owner HubSpot `89450376`, `viviana.velasquez` = owner `89450377`) son usuarias de Bonita desde la v2: trabajan sus tareas en formularios de Bonita. El actor filter `usuario-por-nombre` (módulo propio `bonita-project/extensions/preventa-filtros`) entrega cada tarea humana **solo** a la consultora que eligió el reparto y se la asigna directamente; si el usuario no existe, la tarea queda en fallo en lugar de llegar a otra persona. El enlace owner → usuario vive en `param_consultores`.
 
@@ -155,7 +158,7 @@ El **correo** de cada consultora es su correo profesional en Bonita: a él llega
 |---|---|---|---|
 | — | — | — | — |
 
-No hay componentes propios: `frm_10_validarSolicitud`, `frm_20_disenarPropuesta` y `frm_overview` usan los widgets de la plantilla Svelte (ver `matriz-formularios.md`).
+No hay componentes propios: `frm_10_validarSolicitud`, `frm_20_disenarPropuesta`, `frm_30_registrarCierre` y `frm_overview` usan los widgets de la plantilla Svelte (ver `matriz-formularios.md`).
 
 ## Acceso al BDM (decisión previa a los formularios)
 
@@ -173,4 +176,5 @@ No hay componentes propios: `frm_10_validarSolicitud`, `frm_20_disenarPropuesta`
 - **Dónde vive la lista de consultoras**: se documenta como parámetro de proceso (`param_consultores`). En Bonita Community cambiarlo exige volver a desplegar el proceso; en Subscription se edita en caliente. La alternativa (un catálogo en el BDM) necesitaría además una pantalla o un proceso para mantenerlo, que nadie pidió. Requiere confirmación.
 - **Tipo de `concepto_viabilidad` y `valoracion_operaciones` en HubSpot**: verificado por GET al esquema el 2026-11-25. `concepto_viabilidad` es una enumeración (select, valor interno = etiqueta) de cuatro opciones y `valoracion_operaciones` una URL. En el BDM siguen como `TEXT`; las opciones y el formato los exige el contrato (`contratos.md`; desde la versión 1.4, qué concepto vale con cada resultado).
 - **Cuenta remitente y URL de Bonita del correo** (versión 1.5): `preventa@trycore.com` es una propuesta; infraestructura confirma la cuenta de Google Workspace que envía, genera su contraseña de aplicación (verificación en dos pasos activa) y la pone en `PREVENTA_SMTP_CONTRASENA` del servidor. `param_bonitaUrlBase` sigue en `http://localhost:8080/bonita` hasta que haya URL pública. `[no verificado]` contra Gmail real.
+- **Atributos de la versión 1.7** (`linkVideo`, `linkDocumentacion`, `fechaCierre`): opcionales y añadidos a `Preventa`, sin cambiar los que había. Al desplegar el BDM nuevo, los casos que ya existían los tienen vacíos; que el despliegue sobre una base con datos de la 1.6 conserve esos casos `[no verificado]` en el servidor de la usuaria (el journey parte de una base nueva).
 - **Escritura real en HubSpot** (`PATCH` del ticket): nunca ejecutada. La lectura y la búsqueda sí se verificaron en vivo el 2026-11-12. `[no verificado]`
