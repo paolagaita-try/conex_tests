@@ -29,9 +29,14 @@
     long versionCss = rutaCss == null ? 0L : new java.io.File(rutaCss).lastModified();
     long versionJs = rutaJs == null ? 0L : new java.io.File(rutaJs).lastModified();
 
-    // Destino tras iniciar sesión: el redirectUrl que trae Bonita o, si no viene, la aplicación del proyecto.
+    // Destino tras iniciar sesión: el redirectUrl que trae Bonita o, si no viene, la aplicación del proyecto. Si pide
+    // el catálogo de aplicaciones (apps/appDirectoryBonita: lo que manda Bonita al cerrar sesión y su página raíz) o la
+    // raíz, se va al portal: las consultoras nunca ven el catálogo (decisión de la usuaria, 2026-12-01). Quien
+    // administra lo abre después por su dirección completa.
     String redirectUrl = JSP.getParameter("redirectUrl");
-    if (redirectUrl == null || redirectUrl.trim().isEmpty()) {
+    if (redirectUrl == null || redirectUrl.trim().isEmpty()
+            || redirectUrl.matches("(?i).*apps/appDirectoryBonita.*")
+            || redirectUrl.trim().matches("^(/bonita)?/?(index[.]html)?$")) {
         redirectUrl = "apps/hubspotBonita/";
     }
     String actionUrl = "loginservice?redirect=true&redirectUrl=" + URLEncoder.encode(redirectUrl, "UTF-8");
