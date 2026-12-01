@@ -20,8 +20,15 @@ async function pintar(enviar = vi.fn(async (_c: unknown) => undefined)) {
 describe('pantalla frm_10_validarSolicitud', () => {
   it('pinta el encabezado y los paneles de solo lectura con la precarga', async () => {
     const { container } = await pintar();
-    expect(screen.getByRole('list', { name: 'Resumen del ticket' })).toHaveTextContent('Alta');
-    expect(screen.getByText('laura.preventa')).toBeInTheDocument();
+    // Diseño 1.7: migas «Preventa / <tarea>», pastilla de la fase y las cuatro tarjetitas.
+    expect(screen.getByRole('navigation', { name: 'Ruta' })).toHaveTextContent('Preventa / Validar la solicitud');
+    expect(screen.getByTestId('fase')).toHaveTextContent('Validación');
+    const resumen = screen.getByRole('list', { name: 'Resumen del ticket' });
+    expect(resumen).toHaveTextContent(/Ticket\s*#4821/);
+    expect(resumen).toHaveTextContent(/Prioridad\s*Alta/);
+    // La consultora es la propietaria del ticket en HubSpot.
+    expect(resumen).toHaveTextContent(/Consultora\s*Laura Preventa/);
+    expect(screen.getByRole('heading', { level: 2, name: 'Validación de la solicitud' })).toBeInTheDocument();
     for (const p of ['ticket', 'negocio', 'empresa', 'contactos', 'comercial']) {
       expect(container.querySelector(`[data-panel="${p}"]`), p).not.toBeNull();
     }
@@ -94,11 +101,19 @@ describe('pantalla frm_10_validarSolicitud', () => {
     const acuse = await screen.findByTestId('acuse-flotante');
     expect(acuse).toHaveAttribute('role', 'status');
     expect(acuse).toHaveTextContent('Solicitud validada · pasa a Diseño de la propuesta');
-    // Y queda la tarjeta «Tarea completada» del diseño, con el título del acuse.
-    expect(screen.getByRole('heading', { name: 'Validación enviada' })).toBeInTheDocument();
+    // Y queda el aviso verde «Enviado · Viable» del diseño 1.7, con lo que pasa ahora.
+    expect(screen.getByRole('heading', { name: 'Enviado · Viable' })).toBeInTheDocument();
+    expect(screen.getByTestId('aviso-enviado')).toHaveTextContent('La solicitud pasa a Diseño de la propuesta.');
+    expect(screen.getByTestId('fase')).toHaveTextContent('Enviado');
+    expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'hecho');
     await waitFor(() => expect(acuse).toHaveFocus());
     expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/hubspotBonita/portalTareas/');
-    expect(screen.queryByRole('button', { name: /^Enviar/ })).toBeNull();
+    // No se puede volver a enviar: el botón y los campos quedan sin uso.
+    expect(screen.getByRole('button', BOTON)).toBeDisabled();
+    for (const r of screen.getAllByRole('radio')) expect(r).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: /Nota de validación/ })).toBeDisabled();
+    await fireEvent.submit(screen.getByRole('button', BOTON).closest('form')!);
+    expect(enviar).toHaveBeenCalledOnce();
   });
 
   it('«Aprobado con Condiciones» sin condiciones no se envía; con condiciones sí', async () => {
@@ -272,6 +287,9 @@ describe('Frm10ValidarSolicitud: estado real del ticket e «Iniciar validación�
     await new Promise((r) => setTimeout(r, 20));
     expect(marcar).not.toHaveBeenCalled();
     expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Solicitud recibida');
+    // Diseño 1.7: punto magenta «sin iniciar» y los campos atenuados (el grupo desactivado).
+    expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'pendiente');
+    expect(screen.getByTestId('campo-resultado').closest('fieldset.ds-campos')).toBeDisabled();
   });
 
   it('«Iniciar validación» llama UNA vez a enValidacion, refresca el estado y habilita los campos', async () => {
@@ -286,6 +304,8 @@ describe('Frm10ValidarSolicitud: estado real del ticket e «Iniciar validación�
     for (const r of screen.getAllByRole('radio')) expect(r).toBeEnabled();
     expect(screen.getByRole('textbox', { name: /Nota de validación/ })).toBeEnabled();
     expect(screen.getByRole('button', BOTON)).toBeEnabled();
+    // En curso: punto ámbar.
+    expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'curso');
   });
 
   it('ya iniciada (ticket en «En validación») o de vuelta tras «bloqueado»: sin botón, campos habilitados, sin llamar', async () => {
@@ -453,4 +473,24 @@ describe('Frm10ValidarSolicitud: la etapa del ticket sigue a la tarjeta ESTADO (
     await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En validación'));
     expect(container.querySelector('[data-panel="ticket"]')).toHaveTextContent(/Etapa del ticket\s*En validación/);
   });
+});
+
+describe('Frm10ValidarSolicitud: diseño 1.7 tras enviar', () => {
+  it('«Bloqueado»: aviso verde con su texto, ESTADO en verde con el stage nuevo y axe sin infracciones', async () => {
+    const enviar = vi.fn(async (_c: unknown) => undefined);
+    const { container } = render(Frm10ValidarSolicitud, { props: { enviar, cargar } });
+    await screen.findByRole('heading', { level: 1, name: /Automatizar la radicación/ });
+    await fireEvent.click(screen.getByRole('radio', { name: /^Bloqueado/ }));
+    await fireEvent.input(screen.getByRole('textbox', { name: /Nota de validación/ }), { target: { value: 'Falta el volumen' } });
+    await fireEvent.click(screen.getByRole('button', BOTON));
+    await waitFor(() => expect(enviar).toHaveBeenCalledOnce());
+    expect(await screen.findByRole('heading', { name: 'Enviado · Bloqueado' })).toBeInTheDocument();
+    expect(screen.getByTestId('aviso-enviado')).toHaveTextContent('En espera información del lead');
+    expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En espera información del lead');
+    expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'hecho');
+    // Lo enviado sigue a la vista (atenuado): el resultado elegido y la nota.
+    expect(screen.getByRole('radio', { name: /^Bloqueado/ })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: /Nota de validación/ })).toHaveValue('Falta el volumen');
+    expect(await infraccionesAxe(container)).toEqual([]);
+  }, 15_000);
 });

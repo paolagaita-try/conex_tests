@@ -1,11 +1,12 @@
 <script lang="ts">
   /**
-   * «Información del caso» del diseño definitivo (1.6.1), en frm10 y frm20: secciones plegables con icono (Ticket y
-   * Negocio abiertas, como el diseño), rejilla de etiquetas y valores, enlaces cortos que abren en otra pestaña y, en el
-   * Negocio, la banda navy con el nombre y el monto. Todo de SOLO LECTURA.
+   * «Información del caso» (diseño 1.7), en frm10 y frm20: tarjeta con «Solo lectura» y candado, y un acordeón de
+   * secciones (Ticket y Negocio abiertas; Empresa, Contactos y Propietario del ticket cerradas), cada una con su icono en
+   * un cuadro rosa y una rejilla de 3 columnas de etiqueta y valor (2 o 1 en pantallas estrechas). El Negocio abre con
+   * la franja vino del nombre y el monto. Los enlaces se acortan y abren en otra pestaña («↗»). Todo de SOLO LECTURA y
+   * con los datos reales que trae `preventa/contexto`: etiquetas y valores legibles de HubSpot.
    *
-   * El diseño solo muestra Ticket y Negocio; Empresa, Contactos y Comercial (que también trae `preventa/contexto`) van
-   * debajo con el mismo estilo, cerradas, para no perder información del CRM.
+   * Las secciones son `<details>`: el navegador da el plegado, el teclado y el estado abierto/cerrado accesibles.
    */
   import {
     enlaceCorto,
@@ -27,6 +28,20 @@
   }
   const { hubspot, fallo = null, estadoTicket = null }: Props = $props();
 
+  /** Lo que se dice en una sección sin datos (texto del diseño). */
+  const VACIO = 'Sin registros asociados en HubSpot.';
+
+  /** Trazos de los iconos de cada sección (los del diseño). */
+  const ICONOS = {
+    ticket: 'M3 8a2 2 0 0 0 0 8v2a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-2a2 2 0 0 0 0-8V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z',
+    negocio:
+      'M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',
+    empresa: 'M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1',
+    contactos:
+      'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+    comercial: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10M20 21a8 8 0 0 0-16 0',
+  } as const;
+
   type Fila = { clave: string; etiqueta: string; texto: string; url: string | null };
   function filas(o: ObjetoHubspot | null, ocultar: string[] = []): Fila[] {
     if (!o) return [];
@@ -36,6 +51,17 @@
         const url = esUrl(v) ? (v as string) : null;
         return { clave: k, etiqueta: etiquetaPara(o, k), texto: url ? enlaceCorto(url) : valorPara(o, k, v), url };
       });
+  }
+  /** Las filas de un contacto: nombre, cargo, correo (enlace `mailto:`) y teléfono, sin las vacías. */
+  function filasContacto(c: ObjetoHubspot): Fila[] {
+    const q = c.properties;
+    const lista: Fila[] = [
+      { clave: 'nombre', etiqueta: 'Nombre', texto: nombreDe({ firstName: q.firstname, lastName: q.lastname }), url: null },
+    ];
+    if (q.jobtitle) lista.push({ clave: 'jobtitle', etiqueta: 'Cargo', texto: q.jobtitle, url: null });
+    if (q.email) lista.push({ clave: 'email', etiqueta: 'Correo', texto: q.email, url: `mailto:${q.email}` });
+    if (q.phone) lista.push({ clave: 'phone', etiqueta: 'Teléfono', texto: q.phone, url: null });
+    return lista;
   }
   function monto(o: ObjetoHubspot | null): string {
     const a = o?.properties.amount;
@@ -57,30 +83,51 @@
     {#each lista as f (f.clave)}
       <div>
         <dt>{f.etiqueta}</dt>
-        {#if f.url}
+        {#if f.url?.startsWith('mailto:')}
+          <dd><a class="enlace" href={f.url}><span class="corto">{f.texto}</span></a></dd>
+        {:else if f.url}
           <dd>
-            <a href={f.url} target="_blank" rel="noopener noreferrer" title={f.url}>
-              <span class="corto">{f.texto}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
-              <span class="tc-sr">(se abre en otra pestaña)</span>
-            </a>
+            <a class="enlace" href={f.url} target="_blank" rel="noopener noreferrer" title={f.url}
+              ><span class="corto">{f.texto}</span><span class="flecha" aria-hidden="true">↗</span><span class="tc-sr"
+                >(se abre en otra pestaña)</span
+              ></a
+            >
           </dd>
         {:else}
-          <dd class="texto">{f.texto}</dd>
+          <dd>{f.texto}</dd>
         {/if}
       </div>
     {/each}
   </dl>
 {/snippet}
 
-{#snippet chevron()}
-  <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A5568" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+{#snippet cabeza(icono: keyof typeof ICONOS, titulo: string, cuenta: number = 0)}
+  <summary>
+    <span class="icono" aria-hidden="true"
+      ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+        ><path d={ICONOS[icono]} /></svg
+      ></span
+    ><span class="nombre">{titulo}{#if cuenta > 0}&nbsp;<span class="cuenta">{cuenta}</span>{/if}</span><svg
+      class="chevron"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+    >
+  </summary>
 {/snippet}
 
-<section class="ds-tarjeta ds-tarjeta--recorte informacion" aria-labelledby="titulo-informacion" aria-busy={!hubspot && !fallo}>
-  <div class="ds-tarjeta__cabeza">
+<section class="ds-tarjeta informacion" aria-labelledby="titulo-informacion" aria-busy={!hubspot && !fallo}>
+  <div class="cabeza">
     <h2 id="titulo-informacion">Información del caso</h2>
     <span class="lectura"
-      ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>Solo lectura</span
+      ><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"
+        ><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg
+      >Solo lectura</span
     >
   </div>
   {#if fallo}
@@ -89,90 +136,80 @@
     <div class="esqueleto" aria-label="Cargando la información del caso"><span></span><span></span><span></span></div>
   {:else}
     <details open data-panel="ticket">
-      <summary>
-        <span class="icono" aria-hidden="true"
-          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /></svg></span
-        ><span class="nombre">Ticket</span>{@render chevron()}
-      </summary>
+      {@render cabeza('ticket', 'Ticket')}
       <div class="contenido">
         {#if hubspot.ticket.properties.content}<p class="descripcion">{hubspot.ticket.properties.content}</p>{/if}
         {@render rejilla(filas(ticketParaMostrar(hubspot.ticket, estadoTicket), ['subject', 'content']))}
       </div>
     </details>
     <details open data-panel="negocio">
-      <summary>
-        <span class="icono" aria-hidden="true"
-          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></svg></span
-        ><span class="nombre">Negocio</span>{@render chevron()}
-      </summary>
-      <div class="contenido negocio">
+      {@render cabeza('negocio', 'Negocio')}
+      <div class="contenido">
         {#if hubspot.deal}
           <div class="banda">
             <span>{valor(hubspot.deal.properties.dealname)}</span><strong>{monto(hubspot.deal)}</strong>
           </div>
           {@render rejilla(filas(hubspot.deal, ['dealname', 'amount', 'deal_currency_code']))}
-        {:else}<p class="vacio">El ticket no tiene un negocio asociado.</p>{/if}
+        {:else}<p class="vacio">{VACIO}</p>{/if}
       </div>
     </details>
     <details data-panel="empresa">
-      <summary>
-        <span class="icono" aria-hidden="true"
-          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" /><path d="M6 12H4a2 2 0 0 0-2 2v8h4" /><path d="M18 9h2a2 2 0 0 1 2 2v11h-4" /><path d="M10 6h4M10 10h4M10 14h4M10 18h4" /></svg></span
-        ><span class="nombre">Empresa</span>{@render chevron()}
-      </summary>
+      {@render cabeza('empresa', 'Empresa')}
       <div class="contenido">
-        {#if hubspot.company}{@render rejilla(filas(hubspot.company))}{:else}<p class="vacio">Sin empresa asociada en HubSpot.</p>{/if}
+        {#if hubspot.company && filas(hubspot.company).length > 0}{@render rejilla(filas(hubspot.company))}{:else}<p class="vacio">{VACIO}</p>{/if}
       </div>
     </details>
     <details data-panel="contactos">
-      <summary>
-        <span class="icono" aria-hidden="true"
-          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg></span
-        ><span class="nombre">Contactos{#if hubspot.contacts.length > 0}&nbsp;<span class="cuenta">{hubspot.contacts.length}</span>{/if}</span>{@render chevron()}
-      </summary>
+      {@render cabeza('contactos', 'Contactos', hubspot.contacts.length)}
       <div class="contenido">
-        {#if hubspot.contacts.length === 0}<p class="vacio">Sin contactos asociados en HubSpot.</p>{/if}
         {#each hubspot.contacts as c (c.id)}
-          {@const q = c.properties}
-          <p class="contacto">
-            <strong>{nombreDe({ firstName: q.firstname, lastName: q.lastname })}</strong>
-            <span>{valor(q.jobtitle)}</span>
-            {#if q.email}<a href={`mailto:${q.email}`}>{q.email}</a>{/if}
-            {#if q.phone}<span>{q.phone}</span>{/if}
-          </p>
+          <div class="contacto">{@render rejilla(filasContacto(c))}</div>
+        {:else}
+          <p class="vacio">{VACIO}</p>
         {/each}
       </div>
     </details>
     <details data-panel="comercial">
-      <summary>
-        <span class="icono" aria-hidden="true"
-          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg></span
-        ><span class="nombre">Propietario del ticket</span>{@render chevron()}
-      </summary>
+      {@render cabeza('comercial', 'Propietario del ticket')}
       <div class="contenido">
         {#if hubspot.owner}
-          <dl class="rejilla">
-            <div><dt>Nombre</dt><dd class="texto">{nombreDe(hubspot.owner)}</dd></div>
-            <div><dt>Correo</dt><dd class="texto">{valor(hubspot.owner.email)}</dd></div>
-          </dl>
-        {:else}<p class="vacio">Sin propietario en HubSpot.</p>{/if}
+          {@render rejilla([
+            { clave: 'nombre', etiqueta: 'Nombre', texto: nombreDe(hubspot.owner), url: null },
+            { clave: 'correo', etiqueta: 'Correo', texto: valor(hubspot.owner.email), url: null },
+          ])}
+        {:else}<p class="vacio">{VACIO}</p>{/if}
       </div>
     </details>
   {/if}
 </section>
 
 <style>
+  .cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--ds-borde);
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--ds-titulo);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ds-tinta);
+  }
   .lectura {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-family: var(--ds-titulo);
-    font-size: 11px;
-    font-weight: 500;
+    font-size: 12.5px;
     color: var(--ds-texto-m);
+    white-space: nowrap;
   }
   .aviso {
-    margin: 16px 20px;
+    margin: 16px 18px;
   }
   details {
     border-bottom: 1px solid var(--ds-borde);
@@ -182,120 +219,117 @@
   }
   summary {
     list-style: none;
-    width: 100%;
-    box-sizing: border-box;
-    background: var(--ds-gris);
-    padding: 12px 20px;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+    padding: 12px 18px;
+    background: #fff;
     cursor: pointer;
     text-align: left;
+    transition: background 0.15s var(--ds-ease);
   }
   details[open] > summary {
-    border-bottom: 1px solid var(--ds-borde);
+    background: var(--ds-fondo);
   }
   summary::-webkit-details-marker {
     display: none;
   }
-  summary:hover {
-    background: #f3f4f6;
+  summary:hover,
+  details[open] > summary:hover {
+    background: var(--ds-rosa-suave);
   }
   summary:focus-visible {
-    outline: 3px solid var(--ds-teal);
-    outline-offset: -3px;
+    outline: 2px solid var(--ds-primario);
+    outline-offset: -2px;
   }
   .icono {
-    width: 26px;
-    height: 26px;
-    border-radius: 4px;
-    background: var(--ds-teal-suave);
-    color: var(--ds-teal-texto);
-    display: flex;
-    align-items: center;
-    justify-content: center;
     flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--ds-rosa);
+    color: var(--ds-primario);
+    display: grid;
+    place-items: center;
   }
   .nombre {
     flex: 1;
+    min-width: 0;
     font-family: var(--ds-titulo);
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 600;
-    color: var(--ds-navy);
+    line-height: 1.4;
+    color: var(--ds-tinta);
+  }
+  .cuenta {
+    display: inline-block;
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--ds-rosa);
+    color: var(--ds-primario);
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
   }
   .chevron {
     flex: none;
+    color: var(--ds-texto-m);
     transition: transform 0.2s var(--ds-ease);
   }
   details[open] > summary .chevron {
     transform: rotate(180deg);
   }
-  .cuenta {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--ds-teal-texto);
-    background: var(--ds-teal-suave);
-    border-radius: 999px;
-    padding: 1px 7px;
-    margin-left: 4px;
-  }
   .contenido {
-    padding: 16px 20px;
-  }
-  .negocio {
+    padding: 4px 18px 18px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
   .descripcion {
-    margin: 0 0 14px;
+    margin: 0;
     font-size: 14px;
+    line-height: 1.55;
     color: var(--ds-texto);
+    overflow-wrap: anywhere;
   }
   .rejilla {
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 14px 20px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 24px;
   }
   .rejilla > div {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
     min-width: 0;
   }
   dt {
-    font-family: var(--ds-titulo);
-    font-size: 11.5px;
-    font-weight: 500;
-    line-height: 1.6;
+    margin-bottom: 3px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
     color: var(--ds-texto-m);
   }
   dd {
     margin: 0;
-    min-width: 0;
-  }
-  .texto {
     font-size: 14px;
-    line-height: 1.6;
-    color: var(--ds-navy);
+    line-height: 1.45;
+    color: var(--ds-tinta);
     overflow-wrap: anywhere;
   }
-  dd a {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
+  .enlace {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
     max-width: 100%;
-    font-size: 13.5px;
-    font-weight: 500;
-    line-height: 1.6;
+    font-size: 14px;
   }
   .corto {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  dd a svg {
+  .flecha {
     flex: none;
   }
   .banda {
@@ -303,46 +337,54 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 14px;
-    border-radius: 4px;
-    background: var(--ds-navy);
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--ds-vino);
     color: #fff;
   }
   .banda span {
     font-size: 14px;
-    line-height: 1.35;
+    line-height: 1.4;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .banda strong {
     font-family: var(--ds-titulo);
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 700;
-    color: #80fff4;
+    color: var(--ds-rosa-claro);
     white-space: nowrap;
   }
   .vacio {
     margin: 0;
-    font-size: 14px;
+    font-size: 13.5px;
     color: var(--ds-texto-m);
   }
-  .contacto {
-    display: grid;
-    gap: 2px;
-    margin: 0 0 12px;
-    font-size: 14px;
-  }
-  .contacto strong {
-    font-family: var(--ds-titulo);
-    font-weight: 600;
-    color: var(--ds-navy);
+  .contacto + .contacto {
+    padding-top: 14px;
+    border-top: 1px solid var(--ds-borde);
   }
   .esqueleto {
     display: grid;
     gap: 10px;
-    padding: 16px 20px;
+    padding: 16px 18px;
   }
   .esqueleto span {
     height: 14px;
-    border-radius: 4px;
-    background: linear-gradient(90deg, #eef0f4, #f7f8fa, #eef0f4);
+    border-radius: 6px;
+    background: linear-gradient(90deg, #efeff3, #f7f7f9, #efeff3);
+  }
+  /* Panel estrecho o móvil: la rejilla baja a 2 columnas y, en lo más estrecho, a 1. */
+  @media (max-width: 600px) {
+    .rejilla {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 18px;
+    }
+  }
+  @media (max-width: 360px) {
+    .rejilla {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

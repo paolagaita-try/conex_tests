@@ -244,6 +244,12 @@ export const ETAPAS_TICKET: Readonly<Record<string, string>> = {
   '4': 'Cerrado',
 };
 
+/**
+ * Punto de la tarjeta ESTADO (diseño 1.7): `pendiente` (#9A1446) mientras la tarea no se ha iniciado, `curso` (#D97706)
+ * mientras se trabaja y `hecho` (#16A34A) cuando ya se envió. Lo decide la pantalla, que sabe en qué punto está.
+ */
+export type TonoEstado = 'pendiente' | 'curso' | 'hecho';
+
 /** El estado que se muestra: el real del ticket en HubSpot y, si no llegó, el respaldo de la pantalla. */
 export function estadoMostrado(hubspot: ContextoPreventa | null | undefined, respaldo: string): string {
   const etiqueta = hubspot?.ticket.estado?.etiqueta;

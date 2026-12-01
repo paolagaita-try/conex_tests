@@ -1,9 +1,9 @@
 <script lang="ts">
   /**
    * Área de texto con barra ligera (negrita, cursiva, viñetas, numerada) que escribe Markdown sencillo, y contador.
-   * Aspecto del diseño definitivo (1.6.1): barra gris con iconos de línea, separador, placeholder y «N / 4000».
-   * El diseño usa un editor enriquecido (HTML); aquí sigue siendo texto (el contrato recibe texto y la nota de HubSpot
-   * lo convierte), con la misma apariencia.
+   * Aspecto del diseño 1.7: marco de 12 px de radio y borde #DCDCE2, barra gris clara con «B», «I» (Georgia), separador
+   * y los iconos de lista, y el contador «n / máximo» abajo a la derecha. El diseño usa un editor enriquecido (HTML);
+   * aquí sigue siendo texto (el contrato recibe texto y la nota de HubSpot lo convierte), con la misma apariencia.
    */
   interface Props {
     id: string;
@@ -55,25 +55,25 @@
   {#if ayuda}<p class="ds-ayuda" id={`${id}-ayuda`}>{ayuda}</p>{/if}
   <div class="marco" class:invalido={!!error}>
     <div class="barra" role="toolbar" aria-label={`Formato de ${etiqueta}`}>
-      <button type="button" title="Negrita" onclick={() => envolver('**')} aria-label="Negrita"
-        ><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8" /></svg></button
-      >
-      <button type="button" title="Cursiva" onclick={() => envolver('_')} aria-label="Cursiva"
-        ><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M19 4h-9" /><path d="M14 20H5" /><path d="M15 4 9 20" /></svg></button
-      >
+      <button type="button" class="letra negrita" title="Negrita" onclick={() => envolver('**')} aria-label="Negrita">B</button>
+      <button type="button" class="letra cursiva" title="Cursiva" onclick={() => envolver('_')} aria-label="Cursiva">I</button>
       <span class="separador" aria-hidden="true"></span>
       <button type="button" title="Lista" onclick={() => prefijo('- ')} aria-label="Lista con viñetas"
-        ><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" /></svg></button
+        ><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
+          ><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg
+        ></button
       >
       <button type="button" title="Lista numerada" onclick={() => prefijo('1. ')} aria-label="Lista numerada"
-        ><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 6h11" /><path d="M10 12h11" /><path d="M10 18h11" /><path d="M4 6h1v4" /><path d="M4 10h2" /><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" /></svg></button
+        ><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
+          ><path d="M10 6h10M10 12h10M10 18h10M4 4v4M3 18h3l-3 2h3" /></svg
+        ></button
       >
     </div>
     <textarea
       {id}
       bind:this={area}
       bind:value={valor}
-      rows="4"
+      rows="5"
       maxlength={maximo}
       {placeholder}
       aria-required={requerido}
@@ -87,8 +87,8 @@
 
 <style>
   .marco {
-    border: 1px solid var(--ds-borde-fuerte, #d1d5db);
-    border-radius: 4px;
+    border: 1px solid var(--ds-borde-control, #dcdce2);
+    border-radius: 12px;
     overflow: hidden;
     background: #fff;
     transition:
@@ -96,73 +96,88 @@
       box-shadow 0.15s;
   }
   .marco:focus-within {
-    border-color: var(--ds-teal, #00a19a);
-    box-shadow: 0 0 0 3px rgba(0, 161, 154, 0.15);
+    border-color: var(--ds-primario, #9a1446);
+    box-shadow: var(--ds-anillo, 0 0 0 3px rgba(154, 20, 70, 0.14));
   }
   .marco.invalido {
-    border-color: var(--ds-rojo, #dc2626);
+    border-color: var(--ds-rojo, #c0262d);
   }
   .barra {
     display: flex;
     gap: 2px;
-    padding: 6px;
-    background: var(--ds-gris, #f9fafb);
-    border-bottom: 1px solid var(--ds-borde, #e5e7eb);
+    padding: 6px 8px;
+    background: var(--ds-fondo, #fafafb);
+    border-bottom: 1px solid var(--ds-borde, #ececf0);
   }
   .barra button {
     width: 30px;
-    height: 30px;
-    border: 0;
-    border-radius: 4px;
-    background: transparent;
-    color: var(--ds-navy, #1d2751);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    height: 28px;
+    margin: 0;
     padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ds-texto, #3a3a40);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    line-height: 1;
   }
-  .barra button:hover {
-    background: var(--ds-teal-suave, #e8f6f7);
+  .barra button:hover:not(:disabled) {
+    background: var(--ds-borde, #ececf0);
   }
   .barra button:focus-visible {
-    outline: 2px solid var(--ds-teal, #00a19a);
+    outline: 2px solid var(--ds-primario, #9a1446);
     outline-offset: 1px;
+  }
+  .barra button:disabled {
+    cursor: not-allowed;
+  }
+  .negrita {
+    font-family: var(--ds-cuerpo, inherit);
+    font-weight: 700;
+  }
+  .cursiva {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-style: italic;
   }
   .separador {
     width: 1px;
-    margin: 5px 4px;
-    background: var(--ds-borde, #e5e7eb);
+    margin: 4px;
+    background: var(--ds-separador, #e3e3e8);
   }
   textarea {
     display: block;
     width: 100%;
     box-sizing: border-box;
-    min-height: 130px;
+    min-height: 120px;
     max-height: 320px;
+    margin: 0;
     border: 0;
     padding: 12px 14px;
     font-family: var(--ds-cuerpo, inherit);
     font-size: 14px;
-    line-height: 1.6;
-    color: var(--ds-texto, #424242);
+    line-height: 1.55;
+    color: var(--ds-tinta, #14161f);
     outline: none;
-    resize: none;
+    resize: vertical;
     overflow: auto;
     background: transparent;
   }
   textarea::placeholder {
-    color: var(--ds-texto-s, #9ca3af);
+    color: var(--ds-texto-s, #8a8c96);
+  }
+  textarea:disabled {
+    cursor: not-allowed;
   }
   .pie {
-    display: flex;
-    justify-content: flex-end;
     padding: 6px 12px;
-    border-top: 1px solid #f3f4f6;
+    text-align: right;
     font-size: 12px;
-    color: var(--ds-texto-s, #9ca3af);
+    color: var(--ds-texto-m, #6b6e7a);
   }
   .pie.cerca {
-    color: var(--ds-ambar-texto, #b45309);
+    color: var(--ds-ambar-texto, #92400e);
   }
 </style>

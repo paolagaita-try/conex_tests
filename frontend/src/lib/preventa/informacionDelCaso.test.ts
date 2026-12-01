@@ -73,12 +73,52 @@ describe('Información del caso: datos reales y legibles de HubSpot', () => {
     expect(panel(container, 'negocio')).toHaveTextContent(/Pipeline\s*900000001/);
   });
 
-  it('sin empresa ni contactos en HubSpot: lo dice, sin el «0» ambiguo', () => {
+  it('sin empresa ni contactos en HubSpot: lo dice con el texto del diseño, sin el «0» ambiguo', () => {
     const { container } = render(InformacionDelCaso, { props: { hubspot: BASE } });
-    expect(panel(container, 'empresa')).toHaveTextContent('Sin empresa asociada en HubSpot.');
+    expect(panel(container, 'empresa')).toHaveTextContent('Sin registros asociados en HubSpot.');
     const contactos = panel(container, 'contactos');
-    expect(contactos).toHaveTextContent('Sin contactos asociados en HubSpot.');
+    expect(contactos).toHaveTextContent('Sin registros asociados en HubSpot.');
     expect(contactos.querySelector('.cuenta')).toBeNull();
+  });
+
+  it('diseño 1.7: Ticket y Negocio abiertas, el resto cerradas; contactos con su cuenta y correo que se puede pulsar', () => {
+    const conContactos: ContextoPreventa = {
+      ...BASE,
+      company: { id: '9', properties: { name: 'Empresa de prueba', domain: 'empresa.example' } },
+      contacts: [
+        { id: '1', properties: { firstname: 'Ana', lastname: 'Uno', email: 'ana@empresa.example', phone: null, jobtitle: 'Gerente' } },
+        { id: '2', properties: { firstname: 'Beto', lastname: 'Dos', email: null, phone: '+57 1', jobtitle: null } },
+      ],
+    };
+    const { container } = render(InformacionDelCaso, { props: { hubspot: conContactos } });
+    const abiertas = [...container.querySelectorAll('details')].map((d) => [d.dataset.panel, d.open]);
+    expect(abiertas).toEqual([
+      ['ticket', true],
+      ['negocio', true],
+      ['empresa', false],
+      ['contactos', false],
+      ['comercial', false],
+    ]);
+    expect(panel(container, 'empresa')).toHaveTextContent(/Empresa de prueba/);
+    const contactos = panel(container, 'contactos');
+    expect(contactos.querySelector('.cuenta')).toHaveTextContent('2');
+    expect(contactos).toHaveTextContent(/Nombre\s*Ana Uno/);
+    expect(contactos).toHaveTextContent(/Cargo\s*Gerente/);
+    expect(contactos).toHaveTextContent(/Teléfono\s*\+57 1/);
+    expect(screen.getByRole('link', { name: 'ana@empresa.example' })).toHaveAttribute('href', 'mailto:ana@empresa.example');
+  });
+
+  it('un enlace de HubSpot se acorta, lleva «↗» y avisa que abre en otra pestaña', () => {
+    const conEnlace: ContextoPreventa = {
+      ...BASE,
+      deal: { ...BASE.deal!, properties: { ...BASE.deal!.properties, meddpicc: 'https://docs.example/document/d/1234567890abcdefghij/edit' } },
+    };
+    render(InformacionDelCaso, { props: { hubspot: conEnlace } });
+    const enlace = screen.getByRole('link', { name: /docs\.example\/document/ });
+    expect(enlace).toHaveAttribute('target', '_blank');
+    expect(enlace).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(enlace).toHaveTextContent('↗');
+    expect(enlace).toHaveAccessibleName(/se abre en otra pestaña/);
   });
 
   it('el propietario del ticket se llama así (no «Comercial»): es la consultora dueña del ticket', () => {

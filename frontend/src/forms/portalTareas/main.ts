@@ -3,8 +3,8 @@ import { mount } from 'svelte';
 import './fuentes.css';
 import PortalTareas from './PortalTareas.svelte';
 
-// El portal tiene su propio diseño (menú lateral vino, cabecera blanca): no carga los tokens ni la marca de los
-// formularios. Tampoco `enMarco`: es la página de inicio de la aplicación, no una pantalla embebida en una bandeja.
+// El portal tiene su propio diseño («Ofelia Inicio»: menú lateral blanco, `portal.css`): no carga los tokens ni la marca
+// de los formularios. Tampoco `enMarco`: es la página de inicio de la aplicación, no una pantalla embebida en una bandeja.
 // Sin la barra de Bonita: el portal trae su propia cabecera. La regla equivalente vive en el tema, pero el tema se
 // cachea hasta 10 h en el navegador; por eso el propio portal, que comparte origen con el layout, oculta la barra
 // del documento padre mientras está abierto y la devuelve al salir (los formularios abiertos solos la conservan).

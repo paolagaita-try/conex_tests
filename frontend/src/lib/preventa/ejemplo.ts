@@ -56,7 +56,8 @@ export const CONTEXTO_EJEMPLO: ContextoPreventa = {
       properties: { firstname: 'Julián', lastname: 'Pérez', email: 'julian.perez@acme.example', phone: null, jobtitle: 'Jefe de TI' },
     },
   ],
-  owner: { id: '123', email: 'comercial@trycore.example', firstName: 'Andrés', lastName: 'Gómez' },
+  // La propietaria del ticket es la consultora asignada (la misma de `CASO_EJEMPLO.consultor`).
+  owner: { id: '123', email: 'laura.preventa@trycore.example', firstName: 'Laura', lastName: 'Preventa' },
 };
 
 export const CASO_EJEMPLO: DatosDelCaso = {

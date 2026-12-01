@@ -1,42 +1,60 @@
-/** Pruebas de la página `portalTareas` (el portal de tareas). Del proyecto. Datos de prueba anónimos. */
+/** Pruebas de la página `portalTareas` (el portal de tareas, diseño «Ofelia Inicio»). Del proyecto. Datos anónimos. */
 import { fireEvent, render, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { infraccionesAxe } from '$pruebas/axe';
-import PortalTareas, { type Servicios } from './PortalTareas.svelte';
-import type { ResumenTicket, Tarea, Usuaria } from './datos';
+import PortalTareas from './PortalTareas.svelte';
+import type { Servicios } from './servicios';
+import type { Comentario, DatosDelCaso, ResumenTicket, Tarea, Usuaria } from './datos';
 
 const AHORA = new Date(2026, 10, 30, 12, 0, 0); // lunes
 
 const USUARIA: Usuaria = { id: '3', usuario: 'usuaria.uno', nombre: 'Usuaria.uno', rol: 'Consultora', iniciales: 'UU', correo: 'u1@ejemplo.test' };
+const FOTO = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
 
 function tarea(p: Partial<Tarea>): Tarea {
-  return { id: '1', nombre: 'Validar la solicitud', caseId: '10', proceso: 'GestionPreventa', asignadaA: '3', fecha: '2026-11-30 08:00:00.000', orden: 1, ticketId: null, ticket: null, sinDatosHubspot: false, ...p };
+  return {
+    id: '1', idOrigen: p.id ?? '1', nombre: 'Validar la solicitud', caseId: '10', proceso: 'GestionPreventa', realizada: false,
+    estadoMotor: 'ready', fecha: '2026-11-30 08:00:00.000', orden: 1, ticketId: null, ticket: null, caso: null, sinDatosHubspot: false, ...p,
+  };
 }
 function ticket(p: Partial<ResumenTicket>): ResumenTicket {
   return { id: 'T', asunto: 'Asunto', prioridad: null, fechaVencimiento: null, cliente: 'Cliente Uno', clienteOrigen: 'empresa', ...p };
 }
+function caso(p: Partial<DatosDelCaso>): DatosDelCaso {
+  return { estado: null, resultadoValidacion: null, consultor: null, fechaRecepcion: null, fechaValidacion: null, fechaPropuesta: null, fechaEntrega: null, ...p };
+}
 
 const ABIERTAS = [
-  tarea({ id: '21', nombre: 'Diseñar la propuesta', caseId: '101', orden: 9, ticket: ticket({ prioridad: 'HIGH', fechaVencimiento: new Date(2026, 10, 30, 18).toISOString(), cliente: 'Empresa Uno' }) }),
-  tarea({ id: '22', nombre: 'Validar la solicitud', caseId: '102', orden: 6, asignadaA: '', ticket: ticket({ prioridad: 'LOW', cliente: 'Negocio dos' }) }),
+  tarea({
+    id: '21', nombre: 'Diseñar la propuesta', caseId: '101', orden: 9, ticketId: 'T21',
+    ticket: ticket({ prioridad: 'HIGH', fechaVencimiento: new Date(2026, 10, 30, 18).toISOString(), cliente: 'Empresa Uno' }),
+    caso: caso({ estado: 'validada', resultadoValidacion: 'viable' }),
+  }),
+  tarea({ id: '22', nombre: 'Validar la solicitud', caseId: '102', orden: 6, ticketId: 'T22', ticket: ticket({ prioridad: 'LOW', cliente: 'Negocio dos' }), caso: caso({ estado: 'asignada' }) }),
 ];
 const REALIZADAS = [
-  tarea({ id: '11', nombre: 'Validar la solicitud', caseId: '90', orden: 6, fecha: '2026-11-30 09:00:00.000' }),
-  tarea({ id: '12', nombre: 'Validar la solicitud', caseId: '91', orden: 6, fecha: '2026-11-20 09:00:00.000' }),
+  tarea({
+    id: '11', idOrigen: '5', nombre: 'Validar la solicitud', caseId: '90', orden: 5, realizada: true, estadoMotor: 'completed',
+    fecha: '2026-11-30 09:00:00.000', ticketId: 'T90', ticket: ticket({ prioridad: 'MEDIUM', cliente: 'Piloto' }),
+    caso: caso({ estado: 'validada', resultadoValidacion: 'viable' }),
+  }),
+  tarea({ id: '12', idOrigen: '4', nombre: 'Validar la solicitud', caseId: '91', orden: 4, realizada: true, estadoMotor: 'completed', fecha: '2026-11-20 09:00:00.000' }),
 ];
+const COMENTARIO: Comentario = { id: '1', contenido: 'Revisar alcance', autor: 'Usuaria Uno', iniciales: 'UU', fecha: '2026-11-30 10:42:00.000' };
 
 function servicios(p: Partial<Servicios> = {}): Partial<Servicios> {
   return {
     usuaria: vi.fn(async () => USUARIA),
-    abiertas: vi.fn(async () => ABIERTAS.map((t) => ({ ...t, ticket: null }))),
-    realizadas: vi.fn(async () => ({ tareas: REALIZADAS, total: 2 })),
-    // el resumen de HubSpot llega después de la lista
-    completar: vi.fn(async (t: Tarea[]) => t.map((x) => ABIERTAS.find((a) => a.id === x.id) ?? x)),
-    comentarios: vi.fn(async () => []),
-    idiomas: vi.fn(async () => [{ locale: 'es', nombre: 'Español' }, { locale: 'en', nombre: 'English' }]),
-    asignar: vi.fn(async () => undefined),
+    // el resumen de HubSpot y el caso llegan después de la lista
+    abiertas: vi.fn(async () => ABIERTAS.map((t) => ({ ...t, ticket: null, caso: null }))),
+    realizadas: vi.fn(async () => ({ tareas: REALIZADAS.map((t) => ({ ...t, ticket: null, caso: null })), total: 2 })),
+    completar: vi.fn(async (t: Tarea[]) => t.map((x) => [...ABIERTAS, ...REALIZADAS].find((a) => a.id === x.id && a.realizada === x.realizada) ?? x)),
+    comentarios: vi.fn(async (c: string) => (c === '101' ? [] : [COMENTARIO])),
+    comentar: vi.fn(async () => undefined),
+    leerFoto: vi.fn(() => ''),
+    guardarFoto: vi.fn(),
+    recortarFoto: vi.fn(async () => FOTO),
     navegar: vi.fn(),
-    cookie: vi.fn(),
     ahora: () => AHORA,
     ...p,
   };
@@ -50,131 +68,277 @@ async function abrir(p: Partial<Servicios> = {}) {
   return { ...r, s };
 }
 
+const texto = (e: Element) => e.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
 describe('página portalTareas', () => {
-  it('inicio: la usuaria de la sesión, los KPI reales y los contadores del menú', async () => {
-    const { getByRole, getByTestId } = await abrir();
+  it('inicio: la persona de la sesión, los indicadores reales y el contador del menú; sin «Aplicaciones»', async () => {
+    const { getByRole, getByTestId, container, queryByRole } = await abrir();
     expect(getByRole('heading', { level: 1 }).textContent).toBe('Inicio');
-    const boton = getByTestId('boton-usuaria');
-    expect(boton.textContent).toContain('Usuaria.uno');
-    expect(boton.textContent).toContain('Consultora');
-    expect(boton.textContent).toContain('UU');
-    expect(getByTestId('kpi-mis').textContent).toContain('2');
-    expect(getByTestId('kpi-mis').textContent).toContain('Ninguna con vencimiento atrasado');
-    expect(getByTestId('kpi-porvencer').textContent).toContain('1'); // vence hoy a las 18:00
-    expect(getByTestId('kpi-realizadas').textContent).toMatch(/Realizadas esta semana\s*1/); // solo la del lunes
-    expect(getByTestId('cuenta-mis').textContent).toBe('2');
-    expect(getByTestId('cuenta-porvencer').textContent).toBe('1');
-    expect(getByTestId('cuenta-realizadas').textContent).toBe('2');
+    expect(container.querySelector('.miga')!.textContent).toBe('Bonita User Application / Inicio');
+    expect(container.querySelector('.persona')!.textContent).toContain('Usuaria.uno');
+    expect(container.querySelector('.persona')!.textContent).toContain('Consultora');
+    expect(getByTestId('boton-usuaria').textContent).toContain('UU');
+    expect(texto(getByTestId('kpi-mis'))).toBe('Mis tareas abiertas 2 Ninguna con vencimiento atrasado');
+    expect(texto(getByTestId('kpi-porvencer'))).toBe('Por vencer hoy 1 Tareas con vencimiento < 24 h'); // vence hoy a las 18:00
+    expect(texto(getByTestId('kpi-realizadas'))).toBe('Realizadas esta semana 1 Tareas completadas'); // solo la del lunes
+    expect(texto(getByTestId('cuenta-mis'))).toBe('2 abiertas');
+    expect(queryByRole('button', { name: /Aplicaciones/ })).toBeNull();
   });
 
-  it('etapas, alertas y próximas tareas con los datos de HubSpot', async () => {
-    const { getAllByTestId } = await abrir();
-    expect(getAllByTestId('etapa').map((e) => e.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      'Validar la solicitud 1',
-      'Diseñar la propuesta 1',
-    ]);
-    expect(getAllByTestId('alerta').map((a) => a.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      'Por vencer · Diseñar la propuesta #101 · Empresa Uno · Usuaria',
-    ]);
+  it('etapas del proceso, alertas y próximas tareas por vencimiento con los datos de HubSpot', async () => {
+    const { getAllByTestId, getByTestId } = await abrir();
+    expect(getAllByTestId('etapa').map(texto)).toEqual(['Validar la solicitud 1', 'Diseñar la propuesta 1']);
+    expect(getAllByTestId('alerta').map(texto)).toEqual(['Por vencer · Diseñar la propuesta #T21 · Empresa Uno · Usuaria']);
+    expect(texto(getByTestId('cuenta-alertas'))).toBe('1 alerta');
+    const celdas = (fila: Element) => [...fila.querySelectorAll('td')].map(texto);
     const [primera, segunda] = getAllByTestId('proxima');
-    expect(primera.textContent).toContain('Empresa Uno');
-    expect(primera.textContent).toContain('Alta');
-    expect(primera.textContent).toContain('30 Nov 2026 18:00');
-    expect(primera.textContent).toContain('Por vencer');
-    expect(segunda.textContent).toContain('Baja');
-    expect(segunda.textContent).toContain('Sin fecha');
-    expect(segunda.textContent).toContain('—');
+    expect(celdas(primera)).toEqual(['Diseñar la propuesta #T21', 'Empresa Uno · Usuaria', 'Alta', '30 nov 2026, 6:00 p. m.', 'Vence en 6 h']);
+    expect(celdas(segunda)).toEqual(['Validar la solicitud #T22', 'Negocio dos · Usuaria', 'Baja', '—', 'Sin fecha']);
+    expect(primera.querySelector('.relativo')).toHaveStyle({ color: '#C0262D' });
   });
 
-  it('sin alertas: el estado vacío', async () => {
+  it('sin tareas: los vacíos del diseño', async () => {
     const r = render(PortalTareas, {
-      props: { servicios: servicios({ abiertas: vi.fn(async () => []), completar: vi.fn(async (t: Tarea[]) => t) }) },
+      props: { servicios: servicios({ abiertas: vi.fn(async () => []), realizadas: vi.fn(async () => ({ tareas: [], total: 0 })) }) },
     });
-    await waitFor(() => expect(r.getByText('Sin alertas')).toBeTruthy());
+    await waitFor(() => expect(r.getByText('Sin alertas activas.')).toBeTruthy());
     expect(r.getByText('No tienes tareas abiertas.')).toBeTruthy();
+    await fireEvent.click(r.getByTestId('menu-porvencer'));
+    expect(r.getByText('No hay tickets por vencer.')).toBeTruthy();
+    await fireEvent.click(r.getByTestId('menu-realizadas'));
+    expect(r.getByText('Aún no hay tareas cerradas.')).toBeTruthy();
+    await fireEvent.click(r.getByTestId('menu-mis'));
+    expect(r.getByText('No hay tareas con estos filtros.')).toBeTruthy();
+    expect(r.getByText('Selecciona una tarea')).toBeTruthy();
   });
 
-  it('un KPI lleva a su lista; la tarea elegida abre su formulario en el marco por la dirección del motor', async () => {
-    const { getByTestId, getAllByTestId, getByRole, container } = await abrir();
-    await fireEvent.click(getByTestId('kpi-mis'));
+  it('una fila de «Próximas tareas» abre esa tarea en Mis tareas, con su formulario en el marco', async () => {
+    const { getAllByTestId, getByRole, container } = await abrir();
+    await fireEvent.click(getAllByTestId('proxima')[1]);
     expect(getByRole('heading', { level: 1 }).textContent).toBe('Mis tareas');
-    expect(getAllByTestId('fila-tarea')).toHaveLength(2);
     const marco = container.querySelector('iframe')!;
-    expect(marco.getAttribute('src')).toBe('/bonita/portal/form/taskInstance/21');
+    expect(marco.getAttribute('src')).toBe('/bonita/portal/form/taskInstance/22');
     expect(marco.id.startsWith('bonitaframe')).toBe(true);
+  });
+
+  it('por vencer: todas las abiertas por fecha de vencimiento, con el tiempo restante y «Sin fecha definida»', async () => {
+    const { getByTestId, getAllByTestId, getByRole, container } = await abrir();
+    await fireEvent.click(getByTestId('menu-porvencer'));
+    expect(getByRole('heading', { level: 1 }).textContent).toBe('Por vencer');
+    expect(getByRole('heading', { name: 'Tickets por vencer' })).toBeTruthy();
+    expect(texto(getByTestId('cuenta-lista'))).toBe('2 tickets');
+    const [a, b] = getAllByTestId('ticket');
+    expect(texto(a)).toBe('Empresa Uno #T21 · Diseñar la propuesta Abrir Prioridad Alta Vencimiento 30 nov 2026, 6:00 p. m. Tiempo restante Vence en 6 h');
+    expect(texto(b)).toBe('Negocio dos #T22 · Validar la solicitud Abrir Prioridad Baja Vencimiento Sin fecha definida Tiempo restante Sin fecha');
+    expect(getAllByTestId('tiempo-restante')[0]).toHaveStyle({ color: '#92400E' });
+    await fireEvent.click(within(b).getByRole('button', { name: /Abrir/ }));
+    expect(getByRole('heading', { level: 1 }).textContent).toBe('Mis tareas');
+    expect(container.querySelector('iframe')!.getAttribute('src')).toBe('/bonita/portal/form/taskInstance/22');
+  });
+
+  it('tareas realizadas: cerradas con fecha de cierre y resultado real; «Ver» muestra «Enviado» y la vista del caso', async () => {
+    const { getByTestId, getAllByTestId, getByRole, container } = await abrir();
+    await fireEvent.click(getByTestId('menu-realizadas'));
+    expect(getByRole('heading', { name: 'Tickets cerrados' })).toBeTruthy();
+    expect(texto(getByTestId('cuenta-lista'))).toBe('2 cerradas');
+    const [a, b] = getAllByTestId('ticket');
+    expect(texto(a)).toBe('Piloto #T90 · Validar la solicitud Ver Prioridad Media Fecha de cierre 30 nov 2026, 9:00 a. m. Resultado Viable Estado Cerrada');
+    expect(getAllByTestId('resultado')[0]).toHaveStyle({ color: '#166534' });
+    expect(texto(b)).toContain('Resultado —'); // el caso no se pudo leer: no se inventa
+    await fireEvent.click(within(a).getByRole('button', { name: /Ver/ }));
+    expect(getByRole('heading', { level: 1 }).textContent).toBe('Mis tareas');
+    expect(texto(getByTestId('banda-enviado'))).toBe('Enviado · Viable La solicitud pasa a Diseño de la propuesta.');
+    expect(container.querySelector('iframe')!.getAttribute('src')).toBe('/bonita/portal/form/processInstance/90');
+    // la realizada se ve en la lista junto a las abiertas
+    expect(getAllByTestId('fila-tarea')).toHaveLength(3);
+  });
+
+  it('mis tareas: abre la primera, cambia de tarea, ordena por nombre, filtra y se cierra', async () => {
+    const { getByTestId, getAllByTestId, getByLabelText, getByRole, getByText, container } = await abrir();
+    await fireEvent.click(getByTestId('menu-mis'));
+    const filas = () => getAllByTestId('fila-tarea').map((f) => f.querySelector('.nombre')!.textContent);
+    expect(filas()).toEqual(['Diseñar la propuesta', 'Validar la solicitud']);
+    expect(texto(getByTestId('rango'))).toBe('1 - 2 / 2');
+    expect(container.querySelector('iframe')!.getAttribute('src')).toBe('/bonita/portal/form/taskInstance/21');
+    expect(getAllByTestId('fila-tarea')[0]).toHaveAttribute('aria-pressed', 'true');
     await fireEvent.click(getAllByTestId('fila-tarea')[1]);
     expect(container.querySelector('iframe')!.getAttribute('src')).toBe('/bonita/portal/form/taskInstance/22');
-    await fireEvent.click(getByRole('tab', { name: 'Vista global' }));
-    expect(container.querySelector('iframe')!.getAttribute('src')).toBe('/bonita/portal/form/processInstance/102');
-  });
-
-  it('búsqueda y filtro de caso; sin resultados, el estado vacío del diseño', async () => {
-    const { getByTestId, getAllByTestId, getByLabelText, getByText } = await abrir();
-    await fireEvent.click(getByTestId('menu-mis'));
+    await fireEvent.click(getByTestId('ordenar'));
+    expect(getByTestId('ordenar').textContent).toBe('Tarea ↓');
+    expect(filas()).toEqual(['Validar la solicitud', 'Diseñar la propuesta']);
     await fireEvent.input(getByLabelText('Buscar por nombre de tarea'), { target: { value: 'diseñar' } });
-    expect(getAllByTestId('fila-tarea')).toHaveLength(1);
-    await fireEvent.input(getByLabelText('ID del caso'), { target: { value: '999' } });
-    expect(getByText('Sin resultados')).toBeTruthy();
+    expect(filas()).toEqual(['Diseñar la propuesta']);
+    await fireEvent.input(getByLabelText('Buscar por nombre de tarea'), { target: { value: 'nada' } });
+    expect(getByText('No hay tareas con estos filtros.')).toBeTruthy();
+    await fireEvent.change(getByLabelText('Proceso'), { target: { value: 'GestionPreventa' } });
+    await fireEvent.click(getByRole('button', { name: 'Cerrar formulario' }));
+    expect(getByText('Selecciona una tarea')).toBeTruthy();
+    expect(getByText('El formulario se abre aquí.')).toBeTruthy();
+    expect(container.querySelector('iframe')).toBeNull();
   });
 
-  it('Asignarme (tarea sin asignar) y Liberar (tarea mía) cambian la asignación real y vuelven a consultar', async () => {
-    const { getByTestId, getAllByTestId, getByRole, s } = await abrir();
+  it('sin Asignarme, Liberar, abrir en pestaña nueva ni filtro por ID de caso', async () => {
+    const { getByTestId, queryByRole, queryByLabelText } = await abrir();
     await fireEvent.click(getByTestId('menu-mis'));
-    const liberar = getByRole('button', { name: /Liberar/ });
-    const asignarme = getByRole('button', { name: 'Asignarme la tarea' });
-    expect(liberar).not.toBeDisabled(); // la 21 es suya
-    expect(asignarme).toBeDisabled();
-    await fireEvent.click(liberar);
-    await waitFor(() => expect(s.asignar).toHaveBeenCalledWith('21', ''));
-    await fireEvent.click(getAllByTestId('fila-tarea')[1]); // la 22 está sin asignar
-    expect(getByRole('button', { name: /Liberar/ })).toBeDisabled();
-    await fireEvent.click(getByRole('button', { name: 'Asignarme la tarea' }));
-    await waitFor(() => expect(s.asignar).toHaveBeenCalledWith('22', '3'));
-    await waitFor(() => expect(s.abiertas).toHaveBeenCalledTimes(3));
+    expect(queryByRole('button', { name: /Asignarme/ })).toBeNull();
+    expect(queryByRole('button', { name: /Liberar/ })).toBeNull();
+    expect(queryByRole('link', { name: /pestaña nueva/ })).toBeNull();
+    expect(queryByLabelText('ID del caso')).toBeNull();
   });
 
-  it('comentarios del caso: vacío y con comentarios', async () => {
-    const comentarios = vi.fn(async (c: string) =>
-      c === '101' ? [] : [{ id: '1', contenido: 'Revisar alcance', autor: 'Usuaria Uno', fecha: '2026-11-30 10:00:00.000' }],
-    );
-    const { getByTestId, getAllByTestId, getByRole, findByText, findByTestId } = await abrir({ comentarios });
+  it('comentarios: vacío, con comentarios y publicar de verdad (botón y Enter), con aviso', async () => {
+    const { getByTestId, getAllByTestId, getByRole, findByText, findByTestId, s } = await abrir();
     await fireEvent.click(getByTestId('menu-mis'));
     await fireEvent.click(getByRole('tab', { name: 'Comentarios' }));
-    expect(await findByText('Sin comentarios')).toBeTruthy();
+    expect(await findByText('Aún no hay comentarios en este caso.')).toBeTruthy();
+    expect(s.comentarios).toHaveBeenCalledWith('101', false);
+
+    const campo = getByRole('textbox', { name: 'Escribe un comentario' });
+    expect(campo).toHaveAttribute('maxlength', '512');
+    await fireEvent.input(campo, { target: { value: '  Llamar al cliente  ' } });
+    await fireEvent.click(getByRole('button', { name: 'Comentar' }));
+    await waitFor(() => expect(s.comentar).toHaveBeenCalledWith('101', 'Llamar al cliente'));
+    expect(texto(await findByTestId('aviso'))).toBe('Comentario publicado');
+    await waitFor(() => expect(s.comentarios).toHaveBeenCalledTimes(2)); // se vuelven a leer
+    expect((campo as HTMLInputElement).value).toBe('');
+
+    await fireEvent.input(campo, { target: { value: 'Con Enter' } });
+    await fireEvent.submit(campo.closest('form')!);
+    await waitFor(() => expect(s.comentar).toHaveBeenCalledWith('101', 'Con Enter'));
+
     await fireEvent.click(getAllByTestId('fila-tarea')[1]);
+    await fireEvent.click(getByRole('tab', { name: 'Comentarios' }));
     const lista = await findByTestId('comentarios');
-    expect(lista.textContent).toContain('Revisar alcance');
-    expect(lista.textContent).toContain('Usuaria Uno');
+    expect(texto(lista)).toBe('UU Usuaria Uno 30 nov · 10:42 a. m. Revisar alcance');
   });
 
-  it('tareas realizadas: sin panel de formulario y con el total del motor', async () => {
-    const { getByTestId, getAllByTestId, container, getByText } = await abrir();
-    await fireEvent.click(getByTestId('menu-realizadas'));
-    expect(getAllByTestId('fila-tarea')).toHaveLength(2);
-    expect(container.querySelector('iframe')).toBeNull();
-    expect(getByText('1 - 2 / 2', { selector: '.rango' })).toBeTruthy();
+  it('comentar: si Bonita lo rechaza, lo dice y conserva el texto', async () => {
+    const { getByTestId, getByRole, findByTestId, findByText } = await abrir({
+      comentar: vi.fn(async () => {
+        throw new Error('403');
+      }),
+    });
+    await fireEvent.click(getByTestId('menu-mis'));
+    await fireEvent.click(getByRole('tab', { name: 'Comentarios' }));
+    await findByText('Aún no hay comentarios en este caso.');
+    const campo = getByRole('textbox', { name: 'Escribe un comentario' });
+    await fireEvent.input(campo, { target: { value: 'Hola' } });
+    await fireEvent.click(getByRole('button', { name: 'Comentar' }));
+    expect(texto(await findByTestId('aviso'))).toBe('No se pudo publicar el comentario');
+    expect((campo as HTMLInputElement).value).toBe('Hola');
   });
 
-  it('el menú se pliega y se despliega', async () => {
-    const { getByRole } = await abrir();
+  it('vista global: el recorrido real del caso por GestionPreventa (sin «Aprobar propuesta»)', async () => {
+    const { getByTestId, getByRole, queryByText } = await abrir();
+    await fireEvent.click(getByTestId('menu-mis'));
+    await fireEvent.click(getByRole('tab', { name: 'Vista global' }));
+    expect(getByRole('heading', { name: 'Recorrido del caso · GestionPreventa' })).toBeTruthy();
+    const pasos = [...getByTestId('recorrido').querySelectorAll('li')];
+    expect(pasos.map((p) => p.querySelector('.paso-nombre')!.firstChild!.textContent)).toEqual([
+      'Solicitud recibida',
+      'Validar la solicitud',
+      'Diseñar la propuesta',
+      'Entregado a ventas',
+    ]);
+    expect(pasos.map((p) => p.className.replace('paso ', '').trim())).toEqual(['hecho', 'hecho', 'actual', 'pendiente']);
+    expect(texto(pasos[1])).toContain('Completado · Viable');
+    expect(pasos[2]).toHaveAttribute('aria-current', 'step');
+    expect(queryByText(/Aprobar propuesta/)).toBeNull();
+  });
+
+  it('las pestañas se recorren con las flechas', async () => {
+    const { getByTestId, getByRole } = await abrir();
+    await fireEvent.click(getByTestId('menu-mis'));
+    const formulario = getByRole('tab', { name: 'Formulario' });
+    formulario.focus();
+    await fireEvent.keyDown(formulario, { key: 'ArrowRight' });
+    expect(getByRole('tab', { name: 'Comentarios' })).toHaveAttribute('aria-selected', 'true');
+    expect(document.activeElement).toBe(getByRole('tab', { name: 'Comentarios' }));
+    await fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
+    expect(getByRole('tab', { name: 'Formulario' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('el formulario del marco avisa que se envió: la lista se vuelve a consultar', async () => {
+    const { getByTestId, s } = await abrir();
+    await fireEvent.click(getByTestId('menu-mis'));
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: JSON.stringify({ action: 'Submit task', message: 'success', taskId: '21' }),
+        origin: window.location.origin,
+      }),
+    );
+    await waitFor(() => expect(s.abiertas).toHaveBeenCalledTimes(2));
+  });
+
+  it('actualizar vuelve a consultar y avisa «Lista actualizada»', async () => {
+    const { getByTestId, getByRole, findByTestId, s } = await abrir();
+    await fireEvent.click(getByTestId('menu-mis'));
+    await fireEvent.click(getByRole('button', { name: 'Actualizar' }));
+    expect(texto(await findByTestId('aviso'))).toBe('Lista actualizada');
+    expect(s.abiertas).toHaveBeenCalledTimes(2);
+  });
+
+  it('el menú se pliega (símbolo, separadores y punto en Mis tareas) y se despliega', async () => {
+    const { getByRole, getByTestId, container, queryByText } = await abrir();
+    expect(container.querySelector('.marca img')!.getAttribute('alt')).toBe('Ofelia');
+    expect(queryByText('Operación')).toBeTruthy();
     await fireEvent.click(getByRole('button', { name: 'Contraer menú' }));
+    expect(container.querySelector('.lateral')).toHaveClass('plegado');
+    expect(queryByText('Operación')).toBeNull();
+    expect(container.querySelectorAll('.separador')).toHaveLength(2);
+    expect(getByTestId('punto-mis')).toBeTruthy();
+    expect(getByRole('button', { name: 'Mis tareas (2 abiertas)' })).toBeTruthy();
     await fireEvent.click(getByRole('button', { name: 'Expandir menú' }));
     expect(getByRole('button', { name: 'Contraer menú' })).toBeTruthy();
+    expect(container.querySelector('.lateral')).not.toHaveClass('plegado');
   });
 
-  it('diálogo de la usuaria: datos de la sesión, idioma de Bonita y cerrar sesión', async () => {
-    const { getByTestId, getByRole, s } = await abrir();
-    await fireEvent.click(getByTestId('boton-usuaria'));
-    const dialogo = getByRole('dialog', { name: 'Detalles del usuario' });
+  it('diálogo de perfil: datos reales de Bonita, sin selector de idioma, foco atrapado y Escape', async () => {
+    const { getByTestId, getByRole, queryByRole, queryByLabelText, s } = await abrir();
+    const avatar = getByTestId('boton-usuaria');
+    await fireEvent.click(avatar);
+    const dialogo = getByRole('dialog', { name: 'Usuaria.uno' });
     const d = within(dialogo);
-    expect(dialogo.textContent).toContain('usuaria.uno');
-    expect(dialogo.textContent).toContain('u1@ejemplo.test');
-    await fireEvent.change(d.getByLabelText('Idioma'), { target: { value: 'en' } });
-    await fireEvent.click(d.getByRole('button', { name: 'Aplicar' }));
-    expect(s.cookie).toHaveBeenCalledWith('BOS_Locale=en;path=/;max-age=31536000');
-    expect(s.navegar).toHaveBeenCalledWith(null);
+    expect(texto(dialogo)).toContain('Nombre de usuario usuaria.uno');
+    expect(texto(dialogo)).toContain('Correo electrónico u1@ejemplo.test');
+    expect(d.getByText('Consultora')).toBeTruthy();
+    expect(queryByLabelText('Idioma')).toBeNull();
+    // foco atrapado: de «Cerrar» (el último) vuelve a «Subir foto» (el primero), y al revés
+    const ultimo = d.getAllByRole('button', { name: 'Cerrar' }).at(-1)!; // la X de arriba también se llama «Cerrar»
+    const primero = d.getByRole('button', { name: 'Subir foto' });
+    ultimo.focus();
+    await fireEvent.keyDown(window, { key: 'Tab' });
+    expect(document.activeElement).toBe(primero);
+    await fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(ultimo);
     await fireEvent.click(d.getByRole('button', { name: /Cerrar sesión/ }));
     expect(s.navegar).toHaveBeenCalledWith('/bonita/logoutservice?redirect=true');
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    expect(queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(avatar);
+  });
+
+  it('foto de perfil: subir (recortada), mostrarla en el avatar, guardarla y quitarla', async () => {
+    const { getByTestId, getByRole, findByTestId, s } = await abrir();
+    await fireEvent.click(getByTestId('boton-usuaria'));
+    const d = within(getByRole('dialog'));
+    const archivo = new File(['x'], 'foto.png', { type: 'image/png' });
+    await fireEvent.change(getByTestId('archivo-foto'), { target: { files: [archivo] } });
+    await waitFor(() => expect(s.recortarFoto).toHaveBeenCalledWith(archivo));
+    await waitFor(() => expect(getByTestId('boton-usuaria').style.backgroundImage).toContain('data:image/jpeg'));
+    expect(getByTestId('boton-usuaria').textContent).toBe('');
+    expect(s.guardarFoto).toHaveBeenCalledWith('usuaria.uno', FOTO);
+    expect(texto(await findByTestId('aviso'))).toBe('Foto actualizada');
+    expect(d.getByRole('button', { name: 'Cambiar foto' })).toBeTruthy();
+    expect(getByTestId('foto-grande').style.backgroundImage).toContain('data:image/jpeg');
+    await fireEvent.click(d.getByRole('button', { name: 'Quitar' }));
+    expect(s.guardarFoto).toHaveBeenLastCalledWith('usuaria.uno', '');
+    expect(getByTestId('boton-usuaria').textContent).toBe('UU');
+  });
+
+  it('la foto guardada en este navegador aparece al abrir', async () => {
+    const { getByTestId } = await abrir({ leerFoto: vi.fn(() => FOTO) });
+    expect(getByTestId('boton-usuaria').style.backgroundImage).toContain('data:image/jpeg');
   });
 
   it('si Bonita no responde, lo dice y ofrece reintentar', async () => {
@@ -188,15 +352,24 @@ describe('página portalTareas', () => {
       },
     });
     expect(await r.findByRole('alert')).toHaveTextContent('No pudimos consultar tus tareas');
+    expect(r.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });
 
-  it('sin infracciones de axe en Inicio, en la lista de tareas y en el diálogo', async () => {
+  it('sin infracciones de axe en Inicio, Por vencer, Tareas realizadas, Mis tareas y el diálogo', async () => {
     const { container, getByTestId, getByRole, findByText } = await abrir();
     expect(await infraccionesAxe(container)).toEqual([]);
+    await fireEvent.click(getByTestId('menu-porvencer'));
+    expect(await infraccionesAxe(container)).toEqual([]);
+    await fireEvent.click(getByTestId('menu-realizadas'));
+    expect(await infraccionesAxe(container)).toEqual([]);
     await fireEvent.click(getByTestId('menu-mis'));
-    // axe no puede entrar en un iframe de jsdom: el panel se mide en la pestaña de comentarios (sin marco).
+    // axe no puede entrar en un iframe de jsdom: el panel se mide en las pestañas sin marco.
     await fireEvent.click(getByRole('tab', { name: 'Comentarios' }));
-    await findByText('Sin comentarios');
+    await findByText('Aún no hay comentarios en este caso.');
+    expect(await infraccionesAxe(container)).toEqual([]);
+    await fireEvent.click(getByRole('tab', { name: 'Vista global' }));
+    expect(await infraccionesAxe(container)).toEqual([]);
+    await fireEvent.click(getByRole('button', { name: 'Contraer menú' }));
     expect(await infraccionesAxe(container)).toEqual([]);
     await fireEvent.click(getByTestId('boton-usuaria'));
     expect(await infraccionesAxe(container)).toEqual([]);

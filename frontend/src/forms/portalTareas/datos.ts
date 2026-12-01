@@ -2,22 +2,31 @@
  * Datos del portal de tareas (`portalTareas`): todo sale de Bonita o de HubSpot, nada se inventa.
  *
  *  - La usuaria: la sesión (`system/session`) y su usuario (`identity/user`, con `professional_data`).
- *  - Sus tareas abiertas: `bpm/humanTask` listas para ella (`state=ready`, `user_id=<yo>`: las asignadas a ella y las
- *    del pool de sus actores). Las realizadas: `bpm/archivedHumanTask` asignadas a ella.
- *  - Por caso: el `ticketId` del objeto `Preventa` (extensión de consultas, `$lib/bonita/caso`) y, de HubSpot, el
- *    resumen del ticket (asunto, prioridad, cliente y `fecha_de_vencimiento`) por la extensión propia
- *    `GET /API/extension/preventa/resumen?ticketIds=` (el token de HubSpot nunca llega al navegador).
- *  - Comentarios del caso: `bpm/comment`. Tomar y liberar: `PUT bpm/humanTask/{id}` con `assigned_id`.
- *  - Idioma: el mismo mecanismo que el layout de Bonita (medido en `custompage_layoutBonita` 2026.2-u0): la cookie
- *    `BOS_Locale` con `path=/` y un año de vida, y recargar; la lista de idiomas, de `system/i18nlocale`.
+ *  - Sus tareas abiertas: `bpm/humanTask` listas para ella (`state=ready`, `user_id=<yo>`; el actor filter ya se las
+ *    asignó). Las realizadas: `bpm/archivedHumanTask` asignadas a ella.
+ *  - Por caso, el objeto `Preventa` (extensión de consultas, `$lib/bonita/caso`): el `ticketId`, el `estado`, el
+ *    `resultadoValidacion`, la consultora y las fechas de cada etapa. Y de HubSpot, el resumen del ticket (asunto,
+ *    prioridad, cliente y `fecha_de_vencimiento`) por la extensión propia `GET /API/extension/preventa/resumen?ticketIds=`
+ *    (el token de HubSpot nunca llega al navegador).
+ *  - Comentarios del caso: `bpm/comment` (y `bpm/archivedComment` si el caso ya terminó); publicar, `POST bpm/comment`
+ *    con el token CSRF (lo pone `peticion` en toda escritura).
+ *  - La foto de perfil: solo en este navegador (`localStorage`), nunca en Bonita.
  *
- * Lo puro (vencimiento, fechas, prioridades, iniciales, recuentos) está separado y probado en `datos.test.ts`.
+ * Lo puro (vencimiento, fechas, prioridades, resultado, recorrido del caso, iniciales, recuentos) está separado y
+ * probado en `datos.test.ts`.
  */
 
 import { peticion, peticionPaginada } from '$lib/bonita/cliente';
 import { consulta } from '$lib/bonita/bandeja';
 import { leerCaso } from '$lib/bonita/caso';
-import { PRIORIDADES } from '$lib/preventa/contexto';
+
+// ------------------------------------------------------------------------------------------------ proceso
+
+/** Las dos tareas humanas de `GestionPreventa` (nombre de la tarea en el `.proc`, ver `docs/07-bonita/bpmn.md`). */
+export const TAREA_VALIDAR = 'Validar la solicitud';
+export const TAREA_DISENAR = 'Diseñar la propuesta';
+/** «Mis tareas por etapa»: las etapas humanas del proceso, en su orden, aunque estén a 0. */
+export const ETAPAS_DEL_PROCESO: readonly string[] = [TAREA_VALIDAR, TAREA_DISENAR];
 
 // ------------------------------------------------------------------------------------------------ usuaria
 
@@ -65,7 +74,7 @@ export function iniciales(nombre: string, usuario = ''): string {
   return (primera + ultima).toUpperCase();
 }
 
-/** La primera parte del nombre, con mayúscula («Viviana.velasquez» -> «Viviana»): la responsable en las alertas. */
+/** La primera parte del nombre, con mayúscula («Viviana.velasquez» -> «Viviana»): la consultora en las listas. */
 export function nombreCorto(nombre: string): string {
   return conMayuscula(nombre.split(/[\s.]+/).filter(Boolean)[0] ?? nombre);
 }
@@ -114,21 +123,42 @@ export interface ResumenTicket {
   clienteOrigen: string | null;
 }
 
+/** Lo que el portal usa del objeto `Preventa` del caso (atributos del BDM, `docs/07-bonita/bdm.md`). */
+export interface DatosDelCaso {
+  /** `recibida`, `asignada`, `validada`, `bloqueada`, `noViable`, `propuestaDisenada` o `entregadaAVentas`. */
+  estado: string | null;
+  /** `viable`, `bloqueado` o `no_viable` (la última validación). */
+  resultadoValidacion: string | null;
+  /** La consultora del caso (de `param_consultores`). */
+  consultor: string | null;
+  fechaRecepcion: string | null;
+  fechaValidacion: string | null;
+  fechaPropuesta: string | null;
+  fechaEntrega: string | null;
+}
+
 export interface Tarea {
+  /** El id del motor (en una realizada, el del registro archivado). */
   id: string;
+  /** El id de la tarea (en una realizada, `sourceObjectId`): el mismo para todos sus registros. */
+  idOrigen: string;
   /** El nombre visible de la tarea (`displayName`). */
   nombre: string;
   caseId: string;
   proceso: string;
-  /** `assigned_id` del motor; vacío o `0` si nadie la tomó. */
-  asignadaA: string;
+  /** `true` si viene de `archivedHumanTask`. */
+  realizada: boolean;
+  /** `state` del motor (`ready`, `completed`…). */
+  estadoMotor: string;
   /** Cuándo quedó lista (abiertas) o cuándo se archivó (realizadas), como la da el motor. */
   fecha: string;
-  /** Orden de creación en el motor (para ordenar las etapas como el proceso). */
+  /** Orden de creación en el motor (para desempatar como el proceso). */
   orden: number;
   ticketId: string | null;
   /** El resumen de HubSpot; `null` si no se pudo leer (o el caso no tiene ticket). */
   ticket: ResumenTicket | null;
+  /** El objeto `Preventa` del caso; `null` si no se pudo leer. */
+  caso: DatosDelCaso | null;
   /** `true` si falló la lectura del caso o de HubSpot (no es lo mismo que «sin fecha»). */
   sinDatosHubspot: boolean;
 }
@@ -140,7 +170,7 @@ interface TareaDelMotor {
   caseId: string;
   rootCaseId?: string;
   sourceObjectId?: string;
-  assigned_id?: string;
+  state?: string;
   reached_state_date?: string;
   archivedDate?: string;
   processId?: { displayName?: string; name?: string } | string;
@@ -152,20 +182,47 @@ function procesoDe(p: TareaDelMotor['processId']): string {
 }
 
 /** Una tarea del motor a la forma del portal (pura). */
-export function tareaDe(t: TareaDelMotor, archivada = false): Tarea {
-  const fuente = archivada ? t.sourceObjectId ?? t.id : t.id;
+export function tareaDe(t: TareaDelMotor, realizada = false): Tarea {
+  const origen = String(realizada ? t.sourceObjectId ?? t.id : t.id);
   return {
     id: String(t.id),
+    idOrigen: origen,
     nombre: t.displayName || t.name,
     caseId: String(t.rootCaseId || t.caseId),
     proceso: procesoDe(t.processId),
-    asignadaA: String(t.assigned_id ?? ''),
-    fecha: (archivada ? t.archivedDate : t.reached_state_date) ?? '',
-    orden: Number(fuente) || 0,
+    realizada,
+    estadoMotor: t.state ?? '',
+    fecha: (realizada ? t.archivedDate : t.reached_state_date) ?? '',
+    orden: Number(origen) || 0,
     ticketId: null,
     ticket: null,
+    caso: null,
     sinDatosHubspot: false,
   };
+}
+
+/** Clave única en el portal: los ids de abiertas y archivadas son de series distintas y pueden coincidir. */
+export function claveDe(t: Tarea): string {
+  return `${t.realizada ? 'h' : 'a'}${t.id}`;
+}
+
+/** «#51223233059» (el ticket de HubSpot, como el diseño) o, si el caso no tiene ticket, «Caso #12». */
+export function referenciaDe(t: Tarea): string {
+  return t.ticketId ? `#${t.ticketId}` : `Caso #${t.caseId}`;
+}
+
+/** El cliente del ticket (empresa, Negocio o asunto, lo que da la extensión); sin él, lo que pasó. */
+export function clienteDe(t: Tarea, completando = false): string {
+  if (t.ticket?.cliente) return t.ticket.cliente;
+  if (completando) return 'Cargando…';
+  if (t.sinDatosHubspot) return 'Cliente no disponible';
+  return t.ticketId ? 'Sin cliente en HubSpot' : 'Sin ticket';
+}
+
+/** La consultora del caso (`Preventa.consultor`) o, sin el caso, la persona de la sesión (sus tareas son suyas). */
+export function consultoraDe(t: Tarea, usuaria: Usuaria | null): string {
+  const nombre = t.caso?.consultor ?? usuaria?.nombre ?? '';
+  return nombre ? nombreCorto(nombre) : '—';
 }
 
 /** Máximo que se lee de cada lista (una persona no debería tener más abiertas; las realizadas dicen su total). */
@@ -190,7 +247,12 @@ export async function cargarRealizadas(idUsuaria: string): Promise<{ tareas: Tar
       { porPagina: MAXIMO_POR_LISTA, despliega: ['processId'], orden: 'archivedDate DESC' },
     ),
   );
-  return { tareas: elementos.map((t) => tareaDe(t, true)), total: total ?? elementos.length };
+  // Un registro por tarea: si el motor archivara la misma tarea dos veces, vale el más reciente (el primero).
+  const vistas = new Set<string>();
+  const tareas = elementos
+    .map((t) => tareaDe(t, true))
+    .filter((t) => (vistas.has(t.idOrigen) ? false : (vistas.add(t.idOrigen), true)));
+  return { tareas, total: total ?? elementos.length };
 }
 
 /** Máximo de tickets por petición al resumen (el mismo tope que la extensión). */
@@ -208,9 +270,28 @@ export async function leerResumenes(ids: readonly string[]): Promise<Record<stri
   return out;
 }
 
+function textoDe(v: unknown): string | null {
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim();
+  return s ? s : null;
+}
+
+/** Lo que el portal usa del objeto `Preventa` (pura). */
+export function datosDelCaso(o: Record<string, unknown>): DatosDelCaso {
+  return {
+    estado: textoDe(o.estado),
+    resultadoValidacion: textoDe(o.resultadoValidacion),
+    consultor: textoDe(o.consultor),
+    fechaRecepcion: textoDe(o.fechaRecepcion),
+    fechaValidacion: textoDe(o.fechaValidacion),
+    fechaPropuesta: textoDe(o.fechaPropuesta),
+    fechaEntrega: textoDe(o.fechaEntrega),
+  };
+}
+
 /**
- * Completa las tareas con el ticket de su caso y su resumen de HubSpot. Un caso que no se puede leer (p. ej. ya
- * cerrado) o un fallo de HubSpot no tumban la lista: esas tareas quedan con `sinDatosHubspot`.
+ * Completa las tareas con el objeto `Preventa` de su caso y el resumen de HubSpot de su ticket. Un caso que no se puede
+ * leer o un fallo de HubSpot no tumban la lista: esas tareas quedan con `sinDatosHubspot`.
  */
 export async function completarConHubspot(
   tareas: Tarea[],
@@ -218,19 +299,18 @@ export async function completarConHubspot(
   resumenes: (ids: readonly string[]) => Promise<Record<string, ResumenTicket | null>> = leerResumenes,
 ): Promise<Tarea[]> {
   const casos = [...new Set(tareas.map((t) => t.caseId))];
-  const ticketDeCaso = new Map<string, string | null>();
+  const leidos = new Map<string, { ticketId: string | null; caso: DatosDelCaso }>();
   await Promise.all(
     casos.map(async (c) => {
       try {
-        const objeto = await leer(c);
-        const id = objeto?.ticketId;
-        ticketDeCaso.set(c, id === null || id === undefined || id === '' ? null : String(id));
+        const objeto = (await leer(c)) ?? {};
+        leidos.set(c, { ticketId: textoDe(objeto.ticketId), caso: datosDelCaso(objeto) });
       } catch {
         // Sin entrada en el mapa: el caso no se pudo leer.
       }
     }),
   );
-  const ids = [...new Set([...ticketDeCaso.values()].filter((v): v is string => typeof v === 'string'))];
+  const ids = [...new Set([...leidos.values()].map((l) => l.ticketId).filter((v): v is string => v !== null))];
   let porTicket: Record<string, ResumenTicket | null> | null = {};
   if (ids.length) {
     try {
@@ -240,19 +320,19 @@ export async function completarConHubspot(
     }
   }
   return tareas.map((t) => {
-    const ticketId = ticketDeCaso.get(t.caseId);
-    if (ticketId === undefined) return { ...t, sinDatosHubspot: true };
-    if (ticketId === null) return { ...t, ticketId: null };
-    if (porTicket === null) return { ...t, ticketId, sinDatosHubspot: true };
-    return { ...t, ticketId, ticket: porTicket[ticketId] ?? null };
+    const l = leidos.get(t.caseId);
+    if (l === undefined) return { ...t, sinDatosHubspot: true };
+    if (l.ticketId === null) return { ...t, ticketId: null, caso: l.caso };
+    if (porTicket === null) return { ...t, ticketId: l.ticketId, caso: l.caso, sinDatosHubspot: true };
+    return { ...t, ticketId: l.ticketId, caso: l.caso, ticket: porTicket[l.ticketId] ?? null };
   });
 }
 
 // ------------------------------------------------------------------------------------------------ fechas
 
 /**
- * La fecha de vencimiento de HubSpot. Una propiedad `datetime` llega como ISO 8601 (o como milisegundos); una `date`,
- * como `aaaa-mm-dd` (se toma el final de ese día, hora local). Vacía o ilegible: `null`.
+ * Una fecha de HubSpot o del BDM. Una propiedad `datetime` llega como ISO 8601 (o como milisegundos); una `date`, como
+ * `aaaa-mm-dd` (se toma el final de ese día, hora local). Vacía o ilegible: `null`.
  */
 export function leerFecha(v: string | null | undefined): Date | null {
   if (v === null || v === undefined) return null;
@@ -273,12 +353,13 @@ export function fechaDelMotor(v: string): Date | null {
 }
 
 export const HORAS_POR_VENCER = 24;
+const HORA_MS = 3600 * 1000;
 
 export function vencimientoDe(vence: Date | null, ahora: Date): Vencimiento {
   if (!vence) return 'sinFecha';
   const faltan = vence.getTime() - ahora.getTime();
   if (faltan <= 0) return 'vencida';
-  if (faltan < HORAS_POR_VENCER * 3600 * 1000) return 'porVencer';
+  if (faltan < HORAS_POR_VENCER * HORA_MS) return 'porVencer';
   return 'enPlazo';
 }
 
@@ -286,32 +367,23 @@ export function venceDe(t: Tarea): Date | null {
   return leerFecha(t.ticket?.fechaVencimiento);
 }
 
-export const ROTULO_VENCIMIENTO: Readonly<Record<Vencimiento, string>> = {
-  vencida: 'Vencida',
-  porVencer: 'Por vencer',
-  enPlazo: 'En plazo',
-  sinFecha: 'Sin fecha',
-};
-
-export const COLOR_VENCIMIENTO: Readonly<Record<Vencimiento, string>> = {
-  vencida: '#DC2626',
-  porVencer: '#F59E0B',
-  enPlazo: '#16A34A',
-  sinFecha: '#9CA3AF',
-};
-
-const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const dos = (n: number) => String(n).padStart(2, '0');
 
-/** «30 Nov 2026 18:00» (hora local); sin fecha, «—». */
-export function fechaLarga(d: Date | null): string {
-  if (!d) return '—';
-  return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()} ${dos(d.getHours())}:${dos(d.getMinutes())}`;
+/** «5:00 p. m.» (hora local, como el diseño). */
+function hora(d: Date): string {
+  const h = d.getHours() % 12 || 12;
+  return `${h}:${dos(d.getMinutes())} ${d.getHours() < 12 ? 'a. m.' : 'p. m.'}`;
 }
 
-/** «30 Nov» (hora local); sin fecha, «—». */
-export function fechaCorta(d: Date | null): string {
-  return d ? `${d.getDate()} ${MESES[d.getMonth()]}` : '—';
+/** «1 dic 2026, 5:00 p. m.» (hora local); sin fecha, «—». */
+export function fechaDelDiseno(d: Date | null): string {
+  return d ? `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}, ${hora(d)}` : '—';
+}
+
+/** «18 nov · 10:42 a. m.» (la fecha de un comentario); sin fecha, «—». */
+export function fechaDeComentario(d: Date | null): string {
+  return d ? `${d.getDate()} ${MESES[d.getMonth()]} · ${hora(d)}` : '—';
 }
 
 /** El lunes de esta semana a las 00:00 (hora local). */
@@ -322,28 +394,59 @@ export function inicioDeSemana(ahora: Date): Date {
   return d;
 }
 
-// ------------------------------------------------------------------------------------------------ prioridad
-
-export interface Prioridad {
+export interface Pastilla {
   texto: string;
   fondo: string;
   color: string;
+}
+
+/**
+ * «Tiempo restante» del diseño: «Vencido hace 5 h» / «Vencido hace 3 días» (rojo), «Vence en 23 h» (ámbar, menos de
+ * 24 h), «Vence en 30 h» / «En 4 días» (verde) y «Sin fecha» (gris), el caso normal: casi ningún ticket tiene
+ * `fecha_de_vencimiento`.
+ */
+export function tiempoRestante(vence: Date | null, ahora: Date): Pastilla {
+  if (!vence) return { texto: 'Sin fecha', fondo: '#F3F3F5', color: '#6B6E7A' };
+  const ms = vence.getTime() - ahora.getTime();
+  const horas = Math.round(Math.abs(ms) / HORA_MS);
+  if (ms <= 0) {
+    const texto =
+      horas < 1 ? 'Vencido hace menos de 1 h' : horas < 48 ? `Vencido hace ${horas} h` : `Vencido hace ${Math.round(horas / 24)} días`;
+    return { texto, fondo: '#FDE8E8', color: '#B91C1C' };
+  }
+  if (ms < HORAS_POR_VENCER * HORA_MS) {
+    return { texto: horas < 1 ? 'Vence en menos de 1 h' : `Vence en ${horas} h`, fondo: '#FDF3E3', color: '#92400E' };
+  }
+  return { texto: horas < 48 ? `Vence en ${horas} h` : `En ${Math.round(horas / 24)} días`, fondo: '#E6F5EC', color: '#166534' };
+}
+
+/** El color del texto de «Vencimiento» en «Próximas tareas» (rojo si vence en menos de 24 h o ya venció). */
+export const COLOR_DEL_VENCIMIENTO: Readonly<Record<Vencimiento, string>> = {
+  vencida: '#C0262D',
+  porVencer: '#C0262D',
+  enPlazo: '#3A3A40',
+  sinFecha: '#6B6E7A',
+};
+
+// ------------------------------------------------------------------------------------------------ prioridad
+
+export interface Prioridad extends Pastilla {
   alta: boolean;
 }
 
-const COLORES_PRIORIDAD: Readonly<Record<string, [string, string]>> = {
-  URGENT: ['#FEE2E2', '#991B1B'],
-  HIGH: ['#FEE2E2', '#B91C1C'],
-  MEDIUM: ['#FEF3C7', '#B45309'],
-  LOW: ['#DCFCE7', '#15803D'],
+const PRIORIDADES: Readonly<Record<string, [texto: string, fondo: string, color: string]>> = {
+  URGENT: ['Urgente', '#FDE8E8', '#B91C1C'],
+  HIGH: ['Alta', '#F6E1E9', '#9A1446'],
+  MEDIUM: ['Media', '#FDF3E3', '#92400E'],
+  LOW: ['Baja', '#E6F5EC', '#166534'],
 };
 
-/** La prioridad de HubSpot (`hs_ticket_priority`) en español; sin prioridad, `null`. */
+/** La prioridad de HubSpot (`hs_ticket_priority`) en español, con los colores del diseño; sin prioridad, `null`. */
 export function prioridadDe(valor: string | null | undefined): Prioridad | null {
   if (!valor) return null;
   const clave = valor.toUpperCase();
-  const [fondo, color] = COLORES_PRIORIDAD[clave] ?? ['#F1E7EA', '#5E1832'];
-  return { texto: PRIORIDADES[clave] ?? valor, fondo, color, alta: clave === 'HIGH' || clave === 'URGENT' };
+  const [texto, fondo, color] = PRIORIDADES[clave] ?? [valor, '#F3F3F5', '#6B6E7A'];
+  return { texto, fondo, color, alta: clave === 'HIGH' || clave === 'URGENT' };
 }
 
 // ------------------------------------------------------------------------------------------------ inicio
@@ -354,18 +457,21 @@ export interface Etapa {
 }
 
 /**
- * «Mis tareas por etapa»: cuántas tareas abiertas hay por nombre de tarea. Salen las etapas que la usuaria ha tenido
- * (abiertas o realizadas), también con 0, en el orden en que el motor las creó (el del proceso).
+ * «Mis tareas por etapa»: cuántas tareas abiertas hay de cada tarea humana del proceso (las dos, también con 0) y,
+ * después, de cualquier otra tarea que tenga abierta (otro proceso), en el orden en que el motor las creó.
  */
-export function etapas(abiertas: readonly Tarea[], realizadas: readonly Tarea[]): Etapa[] {
-  const primera = new Map<string, number>();
-  for (const t of [...abiertas, ...realizadas]) {
-    const previo = primera.get(t.nombre);
-    if (previo === undefined || t.orden < previo) primera.set(t.nombre, t.orden);
+export function etapas(abiertas: readonly Tarea[]): Etapa[] {
+  const otras = new Map<string, number>();
+  for (const t of abiertas) {
+    if (ETAPAS_DEL_PROCESO.includes(t.nombre)) continue;
+    const previo = otras.get(t.nombre);
+    if (previo === undefined || t.orden < previo) otras.set(t.nombre, t.orden);
   }
-  return [...primera.entries()]
-    .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], 'es'))
-    .map(([nombre]) => ({ nombre, cuenta: abiertas.filter((t) => t.nombre === nombre).length }));
+  const nombres = [
+    ...ETAPAS_DEL_PROCESO,
+    ...[...otras.entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], 'es')).map(([n]) => n),
+  ];
+  return nombres.map((nombre) => ({ nombre, cuenta: abiertas.filter((t) => t.nombre === nombre).length }));
 }
 
 export interface Alerta {
@@ -379,38 +485,168 @@ export function alertas(abiertas: readonly Tarea[], ahora: Date): Alerta[] {
   const out: Alerta[] = [];
   for (const t of abiertas) {
     const v = vencimientoDe(venceDe(t), ahora);
-    if (v === 'vencida') out.push({ tarea: t, motivo: 'Vencida', color: COLOR_VENCIMIENTO.vencida });
-    else if (v === 'porVencer') out.push({ tarea: t, motivo: 'Por vencer', color: COLOR_VENCIMIENTO.porVencer });
-    else if (prioridadDe(t.ticket?.prioridad)?.alta) out.push({ tarea: t, motivo: 'Prioridad alta', color: '#DC2626' });
+    if (v === 'vencida') out.push({ tarea: t, motivo: 'Vencida', color: '#C0262D' });
+    else if (v === 'porVencer') out.push({ tarea: t, motivo: 'Por vencer', color: '#D97706' });
+    else if (prioridadDe(t.ticket?.prioridad)?.alta) out.push({ tarea: t, motivo: 'Prioridad alta', color: '#C0262D' });
   }
   const peso = { Vencida: 0, 'Por vencer': 1, 'Prioridad alta': 2 } as const;
   return out.sort((a, b) => peso[a.motivo] - peso[b.motivo]);
 }
 
-/** Las abiertas por fecha límite (las que no tienen, al final, de la más antigua a la más reciente). */
-export function proximas(abiertas: readonly Tarea[], cuantas = 5): Tarea[] {
+/** Por fecha de vencimiento, de la más próxima a la más lejana; las que no tienen, al final (en orden de creación). */
+export function porVencimiento(tareas: readonly Tarea[]): Tarea[] {
   const clave = (t: Tarea) => venceDe(t)?.getTime() ?? Number.POSITIVE_INFINITY;
-  return [...abiertas].sort((a, b) => clave(a) - clave(b) || a.orden - b.orden).slice(0, cuantas);
-}
-
-// ------------------------------------------------------------------------------------------------ acciones
-
-export function estaSinAsignar(t: Tarea): boolean {
-  return t.asignadaA === '' || t.asignadaA === '0';
-}
-
-/** Asigna la tarea a la usuaria (`idUsuaria`) o la libera (`''`). */
-export function asignar(idTarea: string, idUsuaria: string): Promise<void> {
-  return peticion<void>(`/bpm/humanTask/${encodeURIComponent(idTarea)}`, {
-    metodo: 'PUT',
-    cuerpo: { assigned_id: idUsuaria },
+  return [...tareas].sort((a, b) => {
+    const ca = clave(a);
+    const cb = clave(b);
+    return ca === cb ? a.orden - b.orden : ca < cb ? -1 : 1;
   });
 }
+
+/** Realizadas desde el lunes de esta semana (solo las completadas). */
+export function realizadasEstaSemana(realizadas: readonly Tarea[], ahora: Date): number {
+  const desde = inicioDeSemana(ahora).getTime();
+  return realizadas.filter(
+    (t) => (t.estadoMotor === '' || t.estadoMotor === 'completed') && (fechaDelMotor(t.fecha)?.getTime() ?? 0) >= desde,
+  ).length;
+}
+
+// ------------------------------------------------------------------------------------------------ resultado
+
+export interface Resultado {
+  texto: 'Viable' | 'Bloqueado' | 'No viable' | 'Propuesta lista';
+  color: string;
+  /** Qué pasó después en el proceso (`docs/07-bonita/bpmn.md`, mapa de estados del ticket). */
+  descripcion: string;
+}
+
+const RESULTADOS: Readonly<Record<'viable' | 'bloqueado' | 'no_viable' | 'propuesta', Resultado>> = {
+  viable: { texto: 'Viable', color: '#166534', descripcion: 'La solicitud pasa a Diseño de la propuesta.' },
+  bloqueado: {
+    texto: 'Bloqueado',
+    color: '#92400E',
+    descripcion: 'El ticket queda «En espera información del lead» hasta que llegue lo que falta.',
+  },
+  no_viable: { texto: 'No viable', color: '#B91C1C', descripcion: 'El ticket se cierra como «cerrado por viabilidad».' },
+  propuesta: { texto: 'Propuesta lista', color: '#166534', descripcion: 'El ticket pasa a «Entregado a ventas».' },
+};
+
+const ESTADOS_CON_PROPUESTA = ['propuestaDisenada', 'entregadaAVentas'];
+const ESTADOS_FINALES = ['entregadaAVentas', 'noViable'];
+
+/** ¿El caso ya terminó (según su `Preventa.estado`)? `false` si no se sabe. */
+export function casoTerminado(caso: DatosDelCaso | null): boolean {
+  return !!caso?.estado && ESTADOS_FINALES.includes(caso.estado);
+}
+
+/**
+ * El resultado de una tarea realizada, deducido de datos reales (nunca inventado; sin datos, `null` = «—»):
+ *
+ *  - «Diseñar la propuesta» solo tiene una salida en el proceso: si el caso está en `propuestaDisenada` o
+ *    `entregadaAVentas`, «Propuesta lista».
+ *  - «Validar la solicitud»: la única forma de que el mismo caso tenga OTRA validación después es «bloqueado»
+ *    (`gwXor_1` → `12_pasarAEnEspera` → `10_validarSolicitud`); si la hay (abierta o archivada más tarde), fue
+ *    «Bloqueado». Si es la última, vale `Preventa.resultadoValidacion` (que guarda la última validación).
+ *  - Una tarea que el motor no archivó como `completed` (anulada, omitida) no tiene resultado.
+ */
+export function resultadoDe(t: Tarea, todas: readonly Tarea[]): Resultado | null {
+  if (!t.realizada || (t.estadoMotor !== '' && t.estadoMotor !== 'completed')) return null;
+  if (t.nombre === TAREA_DISENAR) {
+    return t.caso?.estado && ESTADOS_CON_PROPUESTA.includes(t.caso.estado) ? RESULTADOS.propuesta : null;
+  }
+  if (t.nombre !== TAREA_VALIDAR) return null;
+  const cuando = fechaDelMotor(t.fecha)?.getTime() ?? 0;
+  const otraDespues = todas.some(
+    (o) =>
+      o.caseId === t.caseId &&
+      o.nombre === TAREA_VALIDAR &&
+      o.idOrigen !== t.idOrigen &&
+      (!o.realizada || (fechaDelMotor(o.fecha)?.getTime() ?? 0) > cuando),
+  );
+  if (otraDespues) return RESULTADOS.bloqueado;
+  const r = t.caso?.resultadoValidacion;
+  return r === 'viable' || r === 'bloqueado' || r === 'no_viable' ? RESULTADOS[r] : null;
+}
+
+// ------------------------------------------------------------------------------------------------ recorrido
+
+export interface Paso {
+  nombre: string;
+  estado: 'hecho' | 'actual' | 'pendiente';
+  /** «Completado · 27 nov 2026, 4:10 p. m.», «Etapa actual · Pendiente», «Pendiente»… */
+  detalle: string;
+}
+
+const PASOS = ['Solicitud recibida', TAREA_VALIDAR, TAREA_DISENAR, 'Entregado a ventas'] as const;
+const PASOS_NO_VIABLE = ['Solicitud recibida', TAREA_VALIDAR, 'Cerrado por viabilidad'] as const;
+
+/** En qué paso está el caso según `Preventa.estado` (el índice de `PASOS`; `PASOS.length` = terminado). */
+const PASO_DEL_ESTADO: Readonly<Record<string, number>> = {
+  recibida: 1,
+  asignada: 1,
+  bloqueada: 1,
+  validada: 2,
+  propuestaDisenada: 3,
+  entregadaAVentas: 4,
+};
+
+function completado(fecha: string | null | undefined, extra?: string): string {
+  const d = leerFecha(fecha);
+  return ['Completado', extra, d ? fechaDelDiseno(d) : null].filter(Boolean).join(' · ');
+}
+
+/**
+ * «Recorrido del caso»: los pasos reales de `GestionPreventa` (`docs/07-bonita/bpmn.md`) —la solicitud que abre el
+ * caso, las dos tareas humanas y el final, «Entregado a ventas» o, si la validación fue «no viable», «Cerrado por
+ * viabilidad»— marcados con el `Preventa.estado` del caso y las fechas que guarda. Sin el objeto del caso, se deduce de
+ * la tarea elegida (y lo que no se sabe se dice). Una tarea de otro proceso: `null`.
+ */
+export function recorrido(t: Tarea): Paso[] | null {
+  const caso = t.caso;
+  const validacion = caso?.resultadoValidacion;
+  const textoValidacion =
+    validacion === 'viable' || validacion === 'bloqueado' || validacion === 'no_viable' ? RESULTADOS[validacion].texto : undefined;
+
+  if (caso?.estado === 'noViable') {
+    const fechas = [caso.fechaRecepcion, caso.fechaValidacion, caso.fechaValidacion];
+    return PASOS_NO_VIABLE.map((nombre, i) => ({
+      nombre,
+      estado: 'hecho',
+      detalle: completado(fechas[i], i === 1 ? 'No viable' : undefined),
+    }));
+  }
+
+  const fechas = [caso?.fechaRecepcion, caso?.fechaValidacion, caso?.fechaPropuesta, caso?.fechaEntrega];
+  let actual = caso?.estado ? PASO_DEL_ESTADO[caso.estado] : undefined;
+  let desconocidoDesde = PASOS.length; // desde qué paso no se sabe nada (sin datos del caso)
+  if (actual === undefined) {
+    const i = PASOS.indexOf(t.nombre as (typeof PASOS)[number]);
+    if (i < 0) return null;
+    actual = t.realizada ? i + 1 : i;
+    if (t.realizada) desconocidoDesde = i + 1;
+  }
+  const enCurso = actual;
+  return PASOS.map((nombre, i) => {
+    if (i < enCurso) {
+      return { nombre, estado: 'hecho', detalle: completado(fechas[i], i === 1 ? textoValidacion : undefined) };
+    }
+    if (i >= desconocidoDesde) return { nombre, estado: 'pendiente', detalle: 'Sin datos del caso' };
+    if (i === enCurso) {
+      const extra = i === 1 && caso?.estado === 'bloqueada' ? 'volvió tras «Bloqueado»' : null;
+      const detalle = i === 3 ? 'Etapa actual · En curso' : ['Etapa actual · Pendiente', extra].filter(Boolean).join(' · ');
+      return { nombre, estado: 'actual', detalle };
+    }
+    return { nombre, estado: 'pendiente', detalle: 'Pendiente' };
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ comentarios
 
 export interface Comentario {
   id: string;
   contenido: string;
   autor: string;
+  iniciales: string;
   fecha: string;
 }
 
@@ -424,41 +660,100 @@ interface ComentarioDelMotor {
 export function comentarioDe(c: ComentarioDelMotor): Comentario {
   const u = c.userId;
   const autor =
-    typeof u === 'object' && u
+    (typeof u === 'object' && u
       ? [u.firstname, u.lastname].filter(Boolean).join(' ').trim() || u.userName || ''
-      : '';
-  return { id: String(c.id), contenido: c.content, autor: autor || 'Sistema', fecha: c.postDate };
+      : '') || 'Sistema';
+  return { id: String(c.id), contenido: c.content, autor, iniciales: iniciales(autor), fecha: c.postDate };
 }
 
-export async function cargarComentarios(caseId: string): Promise<Comentario[]> {
-  const { elementos } = await peticionPaginada<ComentarioDelMotor>(
-    consulta('/bpm/comment', { processInstanceId: caseId }, { porPagina: 100, despliega: ['userId'], orden: 'postDate DESC' }),
-  );
-  return elementos.map(comentarioDe);
+function comentariosDe(recurso: string, caseId: string): Promise<Comentario[]> {
+  return peticionPaginada<ComentarioDelMotor>(
+    consulta(recurso, { processInstanceId: caseId }, { porPagina: 100, despliega: ['userId'], orden: 'postDate ASC' }),
+  ).then(({ elementos }) => elementos.map(comentarioDe));
 }
 
-// ------------------------------------------------------------------------------------------------ idioma
-
-export interface Idioma {
-  locale: string;
-  nombre: string;
+/**
+ * Los comentarios del caso, del más antiguo al más reciente (el nuevo queda abajo, junto al campo). Con
+ * `tambienArchivados` (una tarea realizada: su caso puede haber terminado) se leen también los de `archivedComment`,
+ * que es donde el motor los guarda al cerrar el caso; basta con que responda una de las dos.
+ */
+export async function cargarComentarios(caseId: string, tambienArchivados = false): Promise<Comentario[]> {
+  if (!tambienArchivados) return comentariosDe('/bpm/comment', caseId);
+  const [vivos, archivados] = await Promise.allSettled([
+    comentariosDe('/bpm/comment', caseId),
+    comentariosDe('/bpm/archivedComment', caseId),
+  ]);
+  if (vivos.status === 'rejected' && archivados.status === 'rejected') throw vivos.reason;
+  const todos = [
+    ...(vivos.status === 'fulfilled' ? vivos.value : []),
+    ...(archivados.status === 'fulfilled' ? archivados.value : []),
+  ];
+  const vistos = new Set<string>();
+  return todos
+    .filter((c) => (vistos.has(c.id) ? false : (vistos.add(c.id), true)))
+    .sort((a, b) => (fechaDelMotor(a.fecha)?.getTime() ?? 0) - (fechaDelMotor(b.fecha)?.getTime() ?? 0));
 }
 
-export async function cargarIdiomas(): Promise<Idioma[]> {
-  const lista = await peticion<{ locale: string; name: string }[]>('/system/i18nlocale?p=0&c=100');
-  return (lista ?? []).map((l) => ({ locale: l.locale, nombre: l.name }));
+/** Publica un comentario en el caso: `POST bpm/comment` (lleva el token CSRF, como toda escritura de `peticion`). */
+export function publicarComentario(caseId: string, contenido: string): Promise<void> {
+  return peticion<void>('/bpm/comment', { metodo: 'POST', cuerpo: { processInstanceId: caseId, content: contenido } });
 }
 
-/** El idioma de Bonita en uso: la cookie `BOS_Locale` (la que escribe el layout); sin ella, `es`. */
-export function idiomaActual(cookies: string = typeof document === 'undefined' ? '' : document.cookie): string {
-  const m = /(?:^|;\s*)BOS_Locale=([^;]+)/.exec(cookies);
-  return m ? decodeURIComponent(m[1]) : 'es';
+// ------------------------------------------------------------------------------------------------ foto de perfil
+
+/** La foto vive solo en este navegador y por persona (en un equipo compartido, cada una ve la suya). */
+export function claveDeFoto(usuario: string): string {
+  return `ofelia-photo:${usuario}`;
 }
 
-/** Igual que el layout de Bonita: la cookie para todo el sitio, un año. */
-export function cookieDeIdioma(locale: string): string {
-  return `BOS_Locale=${encodeURIComponent(locale)};path=/;max-age=31536000`;
+/** Solo una imagen en `data:` (lo que produce `recortarFoto`): lo demás no se pinta (va dentro de un `url(…)` de CSS). */
+export function fotoValida(foto: string | null | undefined): string {
+  return foto && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(foto) ? foto : '';
 }
+
+/** La foto guardada, o `''`: sin almacenamiento (ventana privada, bloqueado) la página sigue igual. */
+export function leerFoto(usuario: string): string {
+  try {
+    return fotoValida(localStorage.getItem(claveDeFoto(usuario)));
+  } catch {
+    return '';
+  }
+}
+
+export function guardarFoto(usuario: string, foto: string): void {
+  try {
+    if (foto) localStorage.setItem(claveDeFoto(usuario), foto);
+    else localStorage.removeItem(claveDeFoto(usuario));
+  } catch {
+    // Sin almacenamiento la foto dura lo que la página abierta.
+  }
+}
+
+export const LADO_DE_FOTO = 240;
+
+/** Recorta la imagen elegida al cuadrado central y la reduce a 240 px (JPEG), como el diseño. */
+export function recortarFoto(archivo: File): Promise<string> {
+  return new Promise((resolver, rechazar) => {
+    const lector = new FileReader();
+    lector.onerror = () => rechazar(new Error('No se pudo leer la imagen'));
+    lector.onload = () => {
+      const img = new Image();
+      img.onerror = () => rechazar(new Error('No es una imagen'));
+      img.onload = () => {
+        const lienzo = document.createElement('canvas');
+        const m = Math.min(img.width, img.height);
+        lienzo.width = lienzo.height = LADO_DE_FOTO;
+        const ctx = lienzo.getContext('2d');
+        if (!ctx || !m) return rechazar(new Error('No se pudo procesar la imagen'));
+        ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, LADO_DE_FOTO, LADO_DE_FOTO);
+        resolver(lienzo.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = String(lector.result);
+    };
+    lector.readAsDataURL(archivo);
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ sesión
 
 export const URL_SALIR = '/bonita/logoutservice?redirect=true';
-export const URL_APLICACIONES = '/bonita/';

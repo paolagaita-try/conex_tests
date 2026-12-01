@@ -140,11 +140,11 @@
         "GET|extension/parametros/valores",
         "GET|extension/preventa/resumen",
         "GET|extension/consultas/caso",
-        "PUT|bpm/humanTask",
         "GET|bpm/archivedHumanTask",
         "GET|bpm/comment",
         "GET|bpm/process",
-        "GET|system/i18nlocale"
+        "GET|bpm/archivedComment",
+        "POST|bpm/comment"
       ]
     },
     {

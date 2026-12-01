@@ -255,8 +255,10 @@ DOM del layout-bonita 11.1.0 de 2026.2 (`resources/index.html`, `assets/css/layo
   su permiso de perfil es `preventa_en_validacion`, en la línea `profile|User` de `custom-permissions-mapping.properties`).
   Desde la 1.7 la página propia `portalTareas` (el portal de tareas, página de inicio de la aplicación) lleva además
   `GET|extension/preventa/resumen` (mismo permiso de perfil `preventa_contexto_lectura`), `GET|extension/consultas/caso`
-  y las APIs de Bonita que el generador no pone a una página propia: `PUT|bpm/humanTask` (Asignarme y Liberar),
-  `GET|bpm/archivedHumanTask`, `GET|bpm/comment`, `GET|bpm/process` y `GET|system/i18nlocale`.
+  y las APIs de Bonita que el generador no pone a una página propia: `GET|bpm/archivedHumanTask`, `GET|bpm/comment`,
+  `GET|bpm/archivedComment`, `POST|bpm/comment` (publicar un comentario desde el panel) y `GET|bpm/process`. Con el
+  rediseño «Panel de Ofelia» (2026-11-30) el portal dejó de tomar y liberar tareas y de cambiar el idioma: el script
+  quita `PUT|bpm/humanTask` y `GET|system/i18nlocale` del manifiesto.
 - **Por qué**: las tres pantallas precargan el contexto del caso con la REST API extension propia `preventaContexto`
   (`/API/extension/preventa/contexto`). El generador del arnés solo escribe los permisos de sus extensiones
   (`consultas`, `parametros`).
