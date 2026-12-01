@@ -138,7 +138,14 @@ html .ds-pagina.ds-pagina {
   color: inherit;
 }
 
-/* Suelta (desde el correo) la columna se centra; dentro del panel del portal ocupa todo el marco. */
+/* La columna se centra a 1040 px siempre (decisión de la usuaria, 2026-12-01: «que no quede en toda la pantalla»):
+   desde el correo se abre dentro del marco del layout de Bonita, que también marca `data-en-marco`; en el panel del
+   portal el marco es más estrecho y la ocupa entera. Fuera de la columna, el mismo fondo claro. */
+html:has(.ds-pagina),
+html:has(.ds-pagina) body {
+  background: var(--ds-fondo);
+}
+
 .ds-pagina {
   width: 100%;
   max-width: 1040px;
@@ -155,9 +162,6 @@ html .ds-pagina.ds-pagina {
   background: var(--ds-fondo);
 }
 
-[data-en-marco] .ds-pagina {
-  max-width: none;
-}
 
 .ds-pagina *,
 .ds-pagina *::before,

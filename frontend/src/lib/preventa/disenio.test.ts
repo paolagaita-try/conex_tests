@@ -69,9 +69,9 @@ describe('diseño definitivo dentro del marco de Bonita: gana a Bootstrap (tema)
     expect(comparar(especificidad('html .ds-pagina.ds-pagina'), especificidad('[data-en-marco] :is(main, .marco)'))).toBeGreaterThan(0);
   });
 
-  it('dentro del panel del portal la columna ocupa todo el marco: `[data-en-marco] .ds-pagina` gana a `.ds-pagina`', () => {
+  it('la columna queda centrada a 1040 px también dentro de un marco (el formulario abierto desde el correo)', () => {
     expect(regla('.ds-pagina')).toMatch(/max-width:\s*1040px/);
-    expect(regla('[data-en-marco] .ds-pagina')).toMatch(/max-width:\s*none/);
-    expect(comparar(especificidad('[data-en-marco] .ds-pagina'), especificidad('.ds-pagina'))).toBeGreaterThan(0);
+    expect(regla('.ds-pagina')).toMatch(/margin:\s*0 auto/);
+    expect(CSS).not.toMatch(/\[data-en-marco\]\s*\.ds-pagina\s*\{[^}]*max-width:\s*none/);
   });
 });
