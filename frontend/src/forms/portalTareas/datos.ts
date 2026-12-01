@@ -206,7 +206,7 @@ export function claveDe(t: Tarea): string {
   return `${t.realizada ? 'h' : 'a'}${t.id}`;
 }
 
-/** «#51223233059» (el ticket de HubSpot, como el diseño) o, si el caso no tiene ticket, «Caso #12». */
+/** «#48000000001» (el ticket de HubSpot, como el diseño) o, si el caso no tiene ticket, «Caso #12». */
 export function referenciaDe(t: Tarea): string {
   return t.ticketId ? `#${t.ticketId}` : `Caso #${t.caseId}`;
 }
