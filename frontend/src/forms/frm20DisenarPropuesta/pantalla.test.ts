@@ -70,9 +70,10 @@ describe('pantalla frm_20_disenarPropuesta', () => {
     expect(acuse).toHaveTextContent('Propuesta enviada al comercial');
     // Diseño 1.7: queda el aviso verde «Enviado · …», la pastilla «Enviado» y ESTADO en verde con el stage nuevo.
     expect(screen.getByRole('heading', { name: 'Enviado · Propuesta entregada' })).toBeInTheDocument();
-    expect(screen.getByTestId('fase')).toHaveTextContent('Enviado');
-    expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Entregado a ventas');
-    expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'hecho');
+    expect(screen.getByTestId('aviso-enviado')).toHaveTextContent('Entregado a ventas');
+    // Enviada: sin la cabecera del caso (fase y tarjetas), solo la vista «enviado» centrada.
+    expect(screen.queryByTestId('fase')).toBeNull();
+    expect(screen.queryByTestId('estado-ticket')).toBeNull();
     // La vista «enviado» sustituye a la información del caso y al formulario, y toma el foco.
     expect(container.querySelector('[data-panel="ticket"]')).toBeNull();
     await waitFor(() => expect(screen.getByTestId('aviso-enviado')).toHaveFocus());

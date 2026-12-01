@@ -198,15 +198,18 @@
   {:else}
     {#if enviado}<AcuseFlotante mensaje={AVISOS[resultado ?? ''] ?? 'Validación enviada'} />{/if}
 
-    <CabeceraCaso
-      pantalla={TEXTOS.titulo}
-      etapa="Validación"
-      {enviado}
-      hubspot={datos?.hubspot ?? null}
-      caso={datos?.caso ?? null}
-      estado={estadoRefrescado ?? estadoMostrado(datos?.hubspot, valor(datos?.caso.estado ?? 'Validación'))}
-      {tono}
-    />
+    <!-- Enviada: sin la cabecera del caso, solo la vista «enviado» centrada (decisión de la usuaria, 2026-12-01). -->
+    {#if !enviado}
+      <CabeceraCaso
+        pantalla={TEXTOS.titulo}
+        etapa="Validación"
+        {enviado}
+        hubspot={datos?.hubspot ?? null}
+        caso={datos?.caso ?? null}
+        estado={estadoRefrescado ?? estadoMostrado(datos?.hubspot, valor(datos?.caso.estado ?? 'Validación'))}
+        {tono}
+      />
+    {/if}
 
     {#if enviado}
       <!-- Enviada: la vista «enviado» sustituye a la información y al formulario (decisión de la usuaria, 2026-12-01). -->

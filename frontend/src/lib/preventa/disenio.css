@@ -146,6 +146,12 @@ html:has(.ds-pagina) body {
   background: var(--ds-fondo);
 }
 
+/* Enviada: la página solo tiene la vista «enviado» y se centra en la pantalla (decisión de la usuaria, 2026-12-01). */
+.ds-pagina:has(> [data-testid='aviso-enviado']) {
+  min-height: 100vh;
+  justify-content: center;
+}
+
 .ds-pagina {
   width: 100%;
   max-width: 1040px;

@@ -104,8 +104,9 @@ describe('pantalla frm_10_validarSolicitud', () => {
     // La vista «enviado» sustituye a la información y al formulario, con lo que pasa ahora y el foco.
     expect(screen.getByRole('heading', { name: 'Enviado · Viable' })).toBeInTheDocument();
     expect(screen.getByTestId('aviso-enviado')).toHaveTextContent('La solicitud pasa a Diseño de la propuesta.');
-    expect(screen.getByTestId('fase')).toHaveTextContent('Enviado');
-    expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'hecho');
+    // Enviada: sin la cabecera del caso (fase y tarjetas), solo la vista «enviado» centrada.
+    expect(screen.queryByTestId('fase')).toBeNull();
+    expect(screen.queryByTestId('estado-ticket')).toBeNull();
     await waitFor(() => expect(screen.getByTestId('aviso-enviado')).toHaveFocus());
     expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/hubspotBonita/portalTareas/');
     // No se puede volver a enviar: el formulario ya no está.
@@ -416,12 +417,13 @@ describe('Frm10ValidarSolicitud: ajustes de la prueba en vivo de la 1.6', () => 
   }
 
   it.each([
-    ['Viable', 'Asignado / En diseño'],
+    ['Viable', 'Diseño de la propuesta'],
     ['Bloqueado', 'En espera información del lead'],
-    ['No viable', 'Cerrado'],
-  ] as const)('tras enviar «%s», ESTADO deja «En validación» y muestra «%s»', async (resultado, esperado) => {
+    ['No viable', 'cerrado por viabilidad'],
+  ] as const)('tras enviar «%s», la vista «enviado» dice lo que pasa ahora («%s») y ya no hay cabecera', async (resultado, esperado) => {
     await enviarCon(resultado);
-    await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent(esperado));
+    await waitFor(() => expect(screen.getByTestId('aviso-enviado')).toHaveTextContent(esperado));
+    expect(screen.queryByTestId('estado-ticket')).toBeNull();
   });
 
   it('en Información del caso los valores codificados salen traducidos', async () => {
@@ -485,8 +487,9 @@ describe('Frm10ValidarSolicitud: diseño 1.7 tras enviar', () => {
     await waitFor(() => expect(enviar).toHaveBeenCalledOnce());
     expect(await screen.findByRole('heading', { name: 'Enviado · Bloqueado' })).toBeInTheDocument();
     expect(screen.getByTestId('aviso-enviado')).toHaveTextContent('En espera información del lead');
-    expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En espera información del lead');
-    expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'hecho');
+    // Enviada: sin la cabecera del caso (fase y tarjetas), solo la vista «enviado» centrada.
+    expect(screen.queryByTestId('fase')).toBeNull();
+    expect(screen.queryByTestId('estado-ticket')).toBeNull();
     // La vista «enviado» sustituye al formulario: lo enviado ya no se puede tocar.
     expect(screen.queryByRole('radio', { name: /^Bloqueado/ })).toBeNull();
     expect(screen.queryByRole('textbox', { name: /Nota de validación/ })).toBeNull();
