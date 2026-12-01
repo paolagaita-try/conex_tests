@@ -46,7 +46,7 @@ cargo run
 cargo test                 # tests de integración (wiremock) + unit (firma)
 ```
 
-Variables de entorno: ver [`.env.example`](.env.example). El caso se instancia en `GestionPreventa` versión `PROCESS_VERSION` (por defecto **1.6**, la del pool vigente; súbela con cada versión nueva del pool). Secretos (`HUBSPOT_PRIVATE_APP_TOKEN`, `HUBSPOT_APP_SECRET`, `BONITA_ADMIN_PASSWORD`, `PREVENTA_SMTP_CONTRASENA`) solo por entorno, nunca en el repo.
+Variables de entorno: ver [`.env.example`](.env.example). El caso se instancia en `GestionPreventa` versión `PROCESS_VERSION` (por defecto **1.7**, la del pool vigente; súbela con cada versión nueva del pool). Secretos (`HUBSPOT_PRIVATE_APP_TOKEN`, `HUBSPOT_APP_SECRET`, `BONITA_ADMIN_PASSWORD`, `PREVENTA_SMTP_CONTRASENA`) solo por entorno, nunca en el repo.
 
 ## Configurar en HubSpot (Free/Starter — sin costo)
 
