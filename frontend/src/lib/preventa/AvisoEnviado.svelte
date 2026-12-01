@@ -85,7 +85,7 @@
     height: 42px;
     padding: 0 22px;
     border-radius: 10px;
-    background: #9a1446;
+    background: #000c4c;
     color: #fff;
     font-family: var(--ds-titulo);
     font-size: 13.5px;
@@ -93,12 +93,12 @@
     text-decoration: none;
   }
   .ir:hover {
-    background: #7a0f37;
+    background: #00062e;
     color: #fff;
     text-decoration: none;
   }
   .ir:focus-visible {
-    outline: 2px solid #9a1446;
+    outline: 2px solid #000c4c;
     outline-offset: 2px;
   }
 </style>

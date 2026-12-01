@@ -470,7 +470,7 @@ export interface Prioridad extends Pastilla {
 
 const PRIORIDADES: Readonly<Record<string, [texto: string, fondo: string, color: string]>> = {
   URGENT: ['Urgente', '#FDE8E8', '#B91C1C'],
-  HIGH: ['Alta', '#F6E1E9', '#9A1446'],
+  HIGH: ['Alta', '#E3FAF8', '#000C4C'],
   MEDIUM: ['Media', '#FDF3E3', '#92400E'],
   LOW: ['Baja', '#E6F5EC', '#166534'],
 };

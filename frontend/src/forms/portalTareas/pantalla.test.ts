@@ -384,7 +384,7 @@ describe('página portalTareas', () => {
 
   it('el menú se pliega (símbolo, separadores y punto en Mis tareas) y se despliega', async () => {
     const { getByRole, getByTestId, container, queryByText } = await abrir();
-    expect(container.querySelector('.marca img')!.getAttribute('alt')).toBe('Ofelia');
+    expect(container.querySelector('.marca img')!.getAttribute('alt')).toBe('Trycore');
     expect(queryByText('Operación')).toBeTruthy();
     await fireEvent.click(getByRole('button', { name: 'Contraer menú' }));
     expect(container.querySelector('.lateral')).toHaveClass('plegado');

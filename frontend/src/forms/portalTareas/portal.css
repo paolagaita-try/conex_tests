@@ -41,11 +41,11 @@ body {
   color: var(--gris-suave);
 }
 .ofelia :is(button, a, input, select, [tabindex]:not([tabindex='-1'])):focus-visible {
-  outline: 2px solid #9a1446;
+  outline: 2px solid #000c4c;
   outline-offset: 2px;
 }
 .ofelia a {
-  color: #9a1446;
+  color: #000c4c;
 }
 .ofelia .oculto {
   position: absolute;
@@ -185,11 +185,11 @@ body {
   padding: 0;
 }
 .ofelia .item:hover {
-  background: #f6e1e9;
+  background: #e3faf8;
 }
 .ofelia .item.activo {
-  background: #f6e1e9;
-  color: #9a1446;
+  background: #e3faf8;
+  color: #000c4c;
 }
 .ofelia .item .rotulo {
   flex: 1;
@@ -199,7 +199,7 @@ body {
   height: 20px;
   padding: 0 7px;
   border-radius: 999px;
-  background: #9a1446;
+  background: #000c4c;
   color: #fff;
   font-family: 'Poppins', sans-serif;
   font-size: 11px;
@@ -214,7 +214,7 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #9a1446;
+  background: #000c4c;
   border: 2px solid #fff;
   box-sizing: content-box;
 }
@@ -291,8 +291,8 @@ body {
   height: 38px;
   padding: 0;
   border-radius: 50%;
-  border: 2px solid #f6e1e9;
-  background: #9a1446 center / cover no-repeat;
+  border: 2px solid #e3faf8;
+  background: #000c4c center / cover no-repeat;
   color: #fff;
   display: grid;
   place-items: center;
@@ -301,7 +301,7 @@ body {
   font-weight: 600;
 }
 .ofelia .avatar:hover {
-  border-color: #9a1446;
+  border-color: #000c4c;
 }
 
 .ofelia .error-carga {
@@ -381,8 +381,8 @@ body {
   font-size: 11px;
 }
 .ofelia .pastilla.rosa {
-  background: #f6e1e9;
-  color: #9a1446;
+  background: #e3faf8;
+  color: #000c4c;
 }
 .ofelia .pastilla.verde {
   background: #e6f5ec;
@@ -420,11 +420,11 @@ body {
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .ofelia .kpi:hover {
-  border-color: #e3bfcd;
+  border-color: #93e2dc;
   transform: translateY(-2px);
   box-shadow:
     0 2px 4px rgba(20, 22, 31, 0.05),
-    0 8px 16px -4px rgba(154, 20, 70, 0.16);
+    0 8px 16px -4px rgba(0, 12, 76, 0.16);
 }
 .ofelia .kpi-cab {
   display: flex;
@@ -489,7 +489,7 @@ body {
 .ofelia .barra span {
   display: block;
   height: 100%;
-  background: #9a1446;
+  background: #000c4c;
   border-radius: 999px;
   transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -526,14 +526,14 @@ body {
   gap: 12px;
   padding: 14px;
   border-radius: 14px;
-  border: 1px solid #ebc3d2;
+  border: 1px solid #b7ebe7;
   background: #fff;
   text-align: left;
   color: inherit;
   transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .ofelia .alerta:hover {
-  background: #faf3f6;
+  background: #f2fdfc;
 }
 .ofelia .alerta-punto {
   width: 8px;
@@ -575,13 +575,13 @@ body {
 }
 .ofelia .tabla th {
   padding: 12px 6px;
-  background: #f6e1e9;
+  background: #e3faf8;
   font-family: 'Poppins', sans-serif;
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 1.1px;
   text-transform: uppercase;
-  color: #9a1446;
+  color: #000c4c;
   text-align: left;
 }
 .ofelia .tabla td {
@@ -601,7 +601,7 @@ body {
   cursor: pointer;
 }
 .ofelia .tabla tbody tr.fila-tabla:hover td {
-  background: #faf3f6;
+  background: #f2fdfc;
 }
 .ofelia .tabla .nombre-tarea {
   display: block;
@@ -665,7 +665,7 @@ body {
   transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .ofelia .ticket:hover {
-  border-color: #e3bfcd;
+  border-color: #93e2dc;
 }
 .ofelia .ticket-cab {
   display: flex;
@@ -689,8 +689,8 @@ body {
   flex-shrink: 0;
 }
 .ofelia .ticket-icono.rosa {
-  background: #f6e1e9;
-  color: #9a1446;
+  background: #e3faf8;
+  color: #000c4c;
 }
 .ofelia .ticket-icono.verde {
   background: #e6f5ec;
@@ -730,8 +730,8 @@ body {
   flex-shrink: 0;
 }
 .ofelia .boton-pildora:hover {
-  border-color: #9a1446;
-  color: #9a1446;
+  border-color: #000c4c;
+  color: #000c4c;
 }
 .ofelia .ticket-datos {
   display: grid;
@@ -823,8 +823,8 @@ body {
   color: #6b6e7a;
 }
 .ofelia .buscador:focus-within {
-  border-color: #9a1446;
-  box-shadow: 0 0 0 3px rgba(154, 20, 70, 0.15);
+  border-color: #000c4c;
+  box-shadow: 0 0 0 3px rgba(0, 12, 76, 0.15);
 }
 .ofelia .buscador input {
   border: 0;
@@ -863,8 +863,8 @@ body {
   padding: 0;
 }
 .ofelia .boton-cuadrado:hover {
-  border-color: #9a1446;
-  color: #9a1446;
+  border-color: #000c4c;
+  color: #000c4c;
 }
 .ofelia .boton-cuadrado .giro {
   display: grid;
@@ -878,13 +878,13 @@ body {
 .ofelia .cabecera-rosa {
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f6e1e9;
+  background: #e3faf8;
   font-family: 'Poppins', sans-serif;
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: #9a1446;
+  color: #000c4c;
 }
 .ofelia .cabecera-rosa button {
   border: 0;
@@ -917,11 +917,11 @@ body {
   transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .ofelia .fila-tarea:hover {
-  border-color: #e3bfcd;
+  border-color: #93e2dc;
 }
 .ofelia .fila-tarea.elegida {
-  border-color: #e3bfcd;
-  background: #faf3f6;
+  border-color: #93e2dc;
+  background: #f2fdfc;
 }
 .ofelia .fila-tarea .celda-nombre {
   min-width: 0;
@@ -974,8 +974,8 @@ body {
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background: #f6e1e9;
-  color: #9a1446;
+  background: #e3faf8;
+  color: #000c4c;
   display: grid;
   place-items: center;
 }
@@ -1033,7 +1033,7 @@ body {
   white-space: nowrap;
 }
 .ofelia .pestana.activa {
-  border-bottom-color: #9a1446;
+  border-bottom-color: #000c4c;
   color: #14161f;
   font-weight: 600;
 }
@@ -1061,7 +1061,7 @@ body {
   margin-left: 4px;
 }
 .ofelia .historial .evento-comentario .paso-circulo {
-  background: #f6e1e9;
+  background: #e3faf8;
 }
 .ofelia .historial-campos {
   margin: 8px 0 0;
@@ -1085,7 +1085,7 @@ body {
 }
 .ofelia .historial-campo a,
 .ofelia .historial-adjuntos a {
-  color: #9a1446;
+  color: #000c4c;
   text-decoration: underline;
 }
 .ofelia .historial-adjuntos {
@@ -1178,7 +1178,7 @@ body {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #9a1446;
+  background: #000c4c;
   color: #fff;
   display: grid;
   place-items: center;
@@ -1244,7 +1244,7 @@ body {
   padding: 0 16px;
   border: 0;
   border-radius: 10px;
-  background: #9a1446;
+  background: #000c4c;
   color: #fff;
   font-family: 'Poppins', sans-serif;
   font-size: 13px;
@@ -1252,10 +1252,10 @@ body {
   white-space: nowrap;
 }
 .ofelia .boton-primario:hover {
-  background: #7a0f37;
+  background: #00062e;
 }
 .ofelia .boton-primario:disabled {
-  background: #c9b3bd;
+  background: #aeb4d0;
   cursor: not-allowed;
 }
 
@@ -1312,14 +1312,14 @@ body {
   color: #6b6e7a;
 }
 .ofelia .paso.hecho .paso-circulo {
-  border-color: #9a1446;
-  background: #9a1446;
+  border-color: #000c4c;
+  background: #000c4c;
 }
 .ofelia .paso.hecho .paso-linea {
-  background: #9a1446;
+  background: #000c4c;
 }
 .ofelia .paso.actual .paso-circulo {
-  border-color: #9a1446;
+  border-color: #000c4c;
 }
 .ofelia .paso:is(.hecho, .actual) .paso-nombre {
   color: #14161f;
@@ -1348,7 +1348,7 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #f9c9da;
+  background: #7fe3dc;
   flex-shrink: 0;
 }
 
@@ -1385,8 +1385,8 @@ body {
   height: 76px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 3px solid #f6e1e9;
-  background: #9a1446 center / cover no-repeat;
+  border: 3px solid #e3faf8;
+  background: #000c4c center / cover no-repeat;
   color: #fff;
   display: grid;
   place-items: center;
@@ -1439,7 +1439,7 @@ body {
   font-family: 'Poppins', sans-serif;
   font-size: 12.5px;
   font-weight: 600;
-  color: #9a1446;
+  color: #000c4c;
 }
 .ofelia .enlace-foto.gris {
   color: #6b6e7a;
@@ -1477,8 +1477,8 @@ body {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #f6e1e9;
-  color: #9a1446;
+  background: #e3faf8;
+  color: #000c4c;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -1530,7 +1530,7 @@ body {
   font-weight: 600;
 }
 .ofelia .boton-secundario:hover {
-  border-color: #9a1446;
+  border-color: #000c4c;
 }
 
 /* ── Móvil (desde 375 px, sin desplazamiento horizontal) ──────────────────── */

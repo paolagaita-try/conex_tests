@@ -58,10 +58,10 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--ds-rosa-claro, #f9c9da);
+    background: var(--ds-rosa-claro, #7fe3dc);
   }
   .acuse:focus-visible {
-    outline: 2px solid var(--ds-rosa-claro, #f9c9da);
+    outline: 2px solid var(--ds-rosa-claro, #7fe3dc);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {

@@ -102,14 +102,14 @@
     <div class="lp-forma lp-forma--4"></div>
     <div class="lp-forma lp-forma--5"></div>
     <div class="lp-forma lp-forma--6"></div>
-    <div class="lp-forma lp-forma--7"><svg width="120" height="120" viewBox="0 0 120 120" fill="none"><path d="M60 12 L108 104 L12 104 Z" stroke="#E6CAD5" stroke-width="2" stroke-linejoin="round"></path></svg></div>
+    <div class="lp-forma lp-forma--7"><svg width="120" height="120" viewBox="0 0 120 120" fill="none"><path d="M60 12 L108 104 L12 104 Z" stroke="#B7EBE7" stroke-width="2" stroke-linejoin="round"></path></svg></div>
     <div class="lp-forma lp-forma--8"></div>
     <div class="lp-forma lp-forma--9"></div>
     <div class="lp-forma lp-forma--10"></div>
   </div>
 
   <main class="lp-tarjeta" id="lp" data-mw="<%= StringEscapeUtils.escapeHtml4(middlewareUrl) %>">
-    <img class="lp-logo" src="login-preventa/logo-ofelia.png" alt="Ofelia">
+    <img class="lp-logo" src="login-preventa/logo-trycore.png" alt="Trycore">
 
     <%-- Vista login --%>
     <form id="LoginForm" class="lp-vista" data-vista="login" action="<%= StringEscapeUtils.escapeHtml4(actionUrl) %>" method="post" novalidate>

@@ -1,8 +1,8 @@
 /*
  * Diseño de las pantallas de tarea de Preventa (1.7, «Panel de Ofelia rediseñado» de la usuaria, cuerpo del panel con
  * una tarea elegida): fondo #FAFAFB, una sola columna con 20 px de relleno y 16 px de separación, tarjetas blancas de
- * borde #ECECF0 (16 px de radio; 14 px las tarjetitas del resumen, 12 px opciones y campos, 10 px botones), magenta
- * #9A1446 como color de acción, Poppins en títulos y rótulos y Karla en el texto. Lo importan solo frm10 y frm20,
+ * borde #ECECF0 (16 px de radio; 14 px las tarjetitas del resumen, 12 px opciones y campos, 10 px botones), azul marino
+ * #000C4C como color de acción, Poppins en títulos y rótulos y Karla en el texto. Lo importan solo frm10 y frm20,
  * después de `tema.css`; frmOverview y las pantallas del arnés no cambian.
  *
  * Contraste: el diseño pinta algunos rótulos pequeños en #8A8C96, que sobre #FAFAFB da 3,2:1 (WCAG AA pide 4,5:1 en
@@ -58,15 +58,15 @@
 
 :root {
   /* Acción y marca */
-  --ds-primario: #9a1446;
-  --ds-primario-hover: #7a0f37;
-  --ds-rosa: #f6e1e9; /* pastillas, cuadros de icono */
-  --ds-rosa-suave: #faf3f6; /* opción elegida, aviso de inicio, hover de las secciones */
-  --ds-rosa-borde: #ebc3d2;
-  --ds-rosa-hover: #e3bfcd; /* borde de una opción al pasar por encima */
-  --ds-rosa-claro: #f9c9da; /* valor de la banda del Negocio */
-  --ds-vino: #4a0b24; /* banda del Negocio */
-  --ds-deshabilitado: #c9b3bd; /* botón de envío sin poder enviar */
+  --ds-primario: #000c4c;
+  --ds-primario-hover: #00062e;
+  --ds-rosa: #e3faf8; /* pastillas, cuadros de icono */
+  --ds-rosa-suave: #f2fdfc; /* opción elegida, aviso de inicio, hover de las secciones */
+  --ds-rosa-borde: #b7ebe7;
+  --ds-rosa-hover: #93e2dc; /* borde de una opción al pasar por encima */
+  --ds-rosa-claro: #7fe3dc; /* valor de la banda del Negocio */
+  --ds-vino: #0d1835; /* banda del Negocio */
+  --ds-deshabilitado: #aeb4d0; /* botón de envío sin poder enviar */
 
   /* Texto y superficies */
   --ds-tinta: #14161f; /* títulos y valores */
@@ -93,7 +93,7 @@
   --ds-rojo-texto: #b91c1c;
   --ds-rojo-borde: #f0c4c4;
 
-  --ds-anillo: 0 0 0 3px rgba(154, 20, 70, 0.14);
+  --ds-anillo: 0 0 0 3px rgba(0, 12, 76, 0.14);
   --ds-titulo: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
   --ds-cuerpo: 'Karla', 'Helvetica Neue', Arial, sans-serif;
   --ds-ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -369,7 +369,7 @@ textarea.ds-control {
   cursor: not-allowed;
 }
 
-/* ── Botón de acción (magenta; sin poder enviar, #C9B3BD) ───────────────────────────────────────────────── */
+/* ── Botón de acción (azul marino; sin poder enviar, #AEB4D0) ───────────────────────────────────────────────── */
 
 .ds-boton {
   display: inline-flex;

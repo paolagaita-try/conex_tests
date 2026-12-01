@@ -5,8 +5,8 @@
    * tareas lleva un punto si tiene tareas abiertas.
    */
   import Iconos, { type NombreDeIcono } from './Iconos.svelte';
-  import logoOfelia from './imagenes/logo-ofelia.png';
-  import simboloOfelia from './imagenes/logo-ofelia-simbolo.png';
+  import logoTrycore from './imagenes/logo-trycore.png';
+  import simboloTrycore from './imagenes/logo-trycore-simbolo.png';
   import { TITULOS, type Seccion } from './vistas';
 
   interface Props {
@@ -29,7 +29,7 @@
 <aside class="lateral" class:plegado={!expandido} aria-label="Menú">
   {#if expandido}
     <div class="marca">
-      <img src={logoOfelia} alt="Ofelia" />
+      <img src={logoTrycore} alt="Trycore" />
       <button
         type="button"
         class="boton-plegar"
@@ -50,7 +50,7 @@
       aria-expanded="false"
       onclick={alPlegar}
     >
-      <img src={simboloOfelia} alt="" />
+      <img src={simboloTrycore} alt="" />
     </button>
   {/if}
 

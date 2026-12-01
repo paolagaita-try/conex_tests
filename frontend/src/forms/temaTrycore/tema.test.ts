@@ -46,9 +46,9 @@ function cabeceraDelLayout(nombre: string): HTMLElement {
 }
 
 describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
-  it('barra de 60 px en el rojo del portal «Panel de Ofelia», sin línea de color, alineada con la columna de 1040 px', () => {
-    expect(bloque('.layout-header')).toMatch(/background:\s*linear-gradient\(175deg, #9a1446 0%, #7a0f37 60%, #5e0b2c 100%\)/);
-    expect(bloque('.layout-header')).toMatch(/border-bottom:\s*0/);
+  it('barra de 60 px con el degradado navy de Trycore y la línea teal, alineada con la columna de 1040 px', () => {
+    expect(bloque('.layout-header')).toMatch(/background:\s*linear-gradient\(175deg, #1d2751 0%, #0d1835 100%\)/);
+    expect(bloque('.layout-header')).toMatch(/border-bottom:\s*2px solid #00a19a/);
     expect(bloque('.layout-header .row-centered')).toMatch(/max-width:\s*1040px/);
     expect(bloque('.layout-header .row-centered > .row')).toMatch(/min-height:\s*60px/);
     expect(bloque('.layout-header .row-centered > .row')).toMatch(/margin-top:\s*0/);
@@ -58,7 +58,7 @@ describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
     expect(CSS).toMatch(/@media \(min-width: 768px\)\s*\{\s*\.navbar-inverse\s*\{\s*display:\s*none;/);
   });
 
-  it('logo de Ofelia en una caja blanca redondeada, separador tenue y «Gestión de Preventa»', () => {
+  it('logo de Trycore en una caja blanca redondeada, separador tenue y «Gestión de Preventa»', () => {
     const logo = bloque('.layout-header .resized-image img');
     expect(logo).toMatch(/height:\s*26px/);
     expect(logo).toMatch(/background:\s*#ffffff/);
@@ -67,7 +67,7 @@ describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
     expect(bloque('.layout-header .app-title a::after')).toMatch(/content:\s*'Gestión de Preventa'/);
   });
 
-  it('nombre legible, rol en segunda línea e iniciales rojas en el círculo blanco de cada consultora', () => {
+  it('nombre legible, rol en segunda línea e iniciales azul marino en el círculo blanco de cada consultora', () => {
     expect(bloque(".layout-header .user-menu-name span[title='Viviana.velasquez Consultora']::before")).toMatch(
       /content:\s*'Viviana Velasquez'/,
     );
@@ -76,7 +76,7 @@ describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
     );
     expect(bloque(".layout-header .user-menu-name span[title$=' Consultora']::after")).toMatch(/content:\s*'Consultora'/);
     expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/background:\s*#ffffff/);
-    expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/color:\s*#9a1446/);
+    expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/color:\s*#000c4c/);
     expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/width:\s*34px/);
     expect(bloque(".layout-header .image-circle i[title='Viviana.velasquez Consultora']::before")).toMatch(/content:\s*'VV'/);
     expect(bloque(".layout-header .image-circle i[title='Linda.lozano Consultora']::before")).toMatch(/content:\s*'LL'/);

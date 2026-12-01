@@ -259,7 +259,7 @@ export function ticketCerrado(hubspot: ContextoPreventa | null | undefined): boo
 }
 
 /**
- * Punto de la tarjeta ESTADO (diseño 1.7): `pendiente` (#9A1446) mientras la tarea no se ha iniciado, `curso` (#D97706)
+ * Punto de la tarjeta ESTADO (diseño 1.7): `pendiente` (#000C4C) mientras la tarea no se ha iniciado, `curso` (#D97706)
  * mientras se trabaja y `hecho` (#16A34A) cuando ya se envió. Lo decide la pantalla, que sabe en qué punto está.
  */
 export type TonoEstado = 'pendiente' | 'curso' | 'hecho';
