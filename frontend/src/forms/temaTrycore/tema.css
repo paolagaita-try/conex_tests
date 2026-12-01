@@ -443,6 +443,26 @@ body > .container-fluid,
   background-color: #14161f;
 }
 
+/* Centrada en la pantalla (decisión de la usuaria, 2026-12-01). `.modal` ocupa toda la ventana (fixed). */
+.modal.in .modal-dialog {
+  display: flex;
+  align-items: center;
+  min-height: calc(100% - 60px);
+  margin-top: 30px;
+  margin-bottom: 30px;
+}
+
+.modal.in .modal-dialog > .modal-content {
+  width: 100%;
+}
+
+/* La misma información que el perfil del portal: sin el bloque «Idioma» (título, selector y «Aplicar»; la
+   aplicación va en español). Es el único bloque de la ventana con el selector y sin el título ni los datos de la
+   persona (comprobado en el layout 11.1.0). */
+.bonita-modal div:has(> .row pb-select):not(:has(h3)):not(:has(.form-control-static)) {
+  display: none;
+}
+
 .modal-content {
   border: 0;
   border-radius: 18px;

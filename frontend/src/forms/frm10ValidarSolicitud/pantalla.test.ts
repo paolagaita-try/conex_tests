@@ -101,18 +101,17 @@ describe('pantalla frm_10_validarSolicitud', () => {
     const acuse = await screen.findByTestId('acuse-flotante');
     expect(acuse).toHaveAttribute('role', 'status');
     expect(acuse).toHaveTextContent('Solicitud validada · pasa a Diseño de la propuesta');
-    // Y queda el aviso verde «Enviado · Viable» del diseño 1.7, con lo que pasa ahora.
+    // La vista «enviado» sustituye a la información y al formulario, con lo que pasa ahora y el foco.
     expect(screen.getByRole('heading', { name: 'Enviado · Viable' })).toBeInTheDocument();
     expect(screen.getByTestId('aviso-enviado')).toHaveTextContent('La solicitud pasa a Diseño de la propuesta.');
     expect(screen.getByTestId('fase')).toHaveTextContent('Enviado');
     expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'hecho');
-    await waitFor(() => expect(acuse).toHaveFocus());
+    await waitFor(() => expect(screen.getByTestId('aviso-enviado')).toHaveFocus());
     expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/hubspotBonita/portalTareas/');
-    // No se puede volver a enviar: el botón y los campos quedan sin uso.
-    expect(screen.getByRole('button', BOTON)).toBeDisabled();
-    for (const r of screen.getAllByRole('radio')) expect(r).toBeDisabled();
-    expect(screen.getByRole('textbox', { name: /Nota de validación/ })).toBeDisabled();
-    await fireEvent.submit(screen.getByRole('button', BOTON).closest('form')!);
+    // No se puede volver a enviar: el formulario ya no está.
+    expect(screen.queryByRole('button', BOTON)).toBeNull();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.queryByRole('textbox', { name: /Nota de validación/ })).toBeNull();
     expect(enviar).toHaveBeenCalledOnce();
   });
 
@@ -488,9 +487,9 @@ describe('Frm10ValidarSolicitud: diseño 1.7 tras enviar', () => {
     expect(screen.getByTestId('aviso-enviado')).toHaveTextContent('En espera información del lead');
     expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En espera información del lead');
     expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'hecho');
-    // Lo enviado sigue a la vista (atenuado): el resultado elegido y la nota.
-    expect(screen.getByRole('radio', { name: /^Bloqueado/ })).toBeChecked();
-    expect(screen.getByRole('textbox', { name: /Nota de validación/ })).toHaveValue('Falta el volumen');
+    // La vista «enviado» sustituye al formulario: lo enviado ya no se puede tocar.
+    expect(screen.queryByRole('radio', { name: /^Bloqueado/ })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /Nota de validación/ })).toBeNull();
     expect(await infraccionesAxe(container)).toEqual([]);
   }, 15_000);
 });

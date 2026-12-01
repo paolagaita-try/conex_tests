@@ -208,6 +208,13 @@
       {tono}
     />
 
+    {#if enviado}
+      <!-- Enviada: la vista «enviado» sustituye a la información y al formulario (decisión de la usuaria, 2026-12-01). -->
+      <AvisoEnviado
+        titulo={`Enviado · ${elegida?.titulo ?? ''}`}
+        detalle={`${elegida?.explica ?? ''} Lo que registraste quedó en el caso y en HubSpot.`}
+      />
+    {:else}
     <InformacionDelCaso hubspot={datos?.hubspot ?? null} fallo={falloLectura} estadoTicket={estadoRefrescado} />
 
     <section class="ds-tarjeta" aria-labelledby="titulo-validacion">
@@ -227,12 +234,7 @@
             <p class="ds-aviso ds-aviso--aviso">{TEXTOS.sinDatosNoSeEnvia}</p>
           {/if}
 
-          {#if enviado}
-            <AvisoEnviado
-              titulo={`Enviado · ${elegida?.titulo ?? ''}`}
-              detalle={`${elegida?.explica ?? ''} Lo que registraste quedó en el caso y en HubSpot.`}
-            />
-          {:else if porIniciar}
+          {#if porIniciar}
             <div class="inicio" data-testid="iniciar-validacion">
               <span class="inicio__icono" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 16v-4M12 8h.01" /></svg>
@@ -369,6 +371,7 @@
         </div>
       </form>
     </section>
+    {/if}
   {/if}
 </main>
 

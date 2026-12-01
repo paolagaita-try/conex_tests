@@ -73,15 +73,14 @@ describe('pantalla frm_20_disenarPropuesta', () => {
     expect(screen.getByTestId('fase')).toHaveTextContent('Enviado');
     expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Entregado a ventas');
     expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'hecho');
-    expect(container.querySelector('[data-panel="ticket"]')).toHaveTextContent(/Etapa del ticket\s*Entregado a ventas/);
-    await waitFor(() => expect(acuse).toHaveFocus());
+    // La vista «enviado» sustituye a la información del caso y al formulario, y toma el foco.
+    expect(container.querySelector('[data-panel="ticket"]')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('aviso-enviado')).toHaveFocus());
     expect(screen.getByRole('link', { name: 'Ir a mi lista de tareas' })).toHaveAttribute('href', '/bonita/apps/hubspotBonita/portalTareas/');
-    // No se puede volver a enviar ni añadir archivos: el botón y los campos quedan sin uso.
-    expect(screen.getByRole('button', BOTON)).toBeDisabled();
-    expect(screen.getByLabelText(/Valoración de operaciones/)).toBeDisabled();
-    await fireEvent.drop(container.querySelector('.zona')!, { dataTransfer: { files: [b] } });
-    expect(container.querySelectorAll('.adjuntos li')).toHaveLength(1);
-    await fireEvent.submit(screen.getByRole('button', BOTON).closest('form')!);
+    // No se puede volver a enviar ni añadir archivos: el formulario ya no está.
+    expect(screen.queryByRole('button', BOTON)).toBeNull();
+    expect(screen.queryByLabelText(/Valoración de operaciones/)).toBeNull();
+    expect(container.querySelector('.zona')).toBeNull();
     expect(enviar).toHaveBeenCalledOnce();
   });
 

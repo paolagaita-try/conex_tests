@@ -139,6 +139,16 @@ describe('tema Trycore: bloque de usuario al borde derecho a cualquier ancho (re
   });
 });
 
+describe('tema Trycore: ventana «Detalles del usuario» como el perfil del portal (2026-12-01)', () => {
+  it('centrada en la pantalla y sin el bloque «Idioma»', () => {
+    expect(bloque('.modal.in .modal-dialog')).toMatch(/align-items:\s*center/);
+    expect(bloque('.modal.in .modal-dialog')).toMatch(/min-height:\s*calc\(100% - 60px\)/);
+    expect(bloque('.bonita-modal div:has(> .row pb-select):not(:has(h3)):not(:has(.form-control-static))')).toMatch(
+      /display:\s*none/,
+    );
+  });
+});
+
 describe('tema Trycore: el portal de tareas va sin la barra de Bonita (1.7)', () => {
   const PORTAL = "body:has(.living-application-iframe iframe[src*='/portalTareas/content'])";
 

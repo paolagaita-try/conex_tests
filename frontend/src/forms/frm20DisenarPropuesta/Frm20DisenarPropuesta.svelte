@@ -151,6 +151,13 @@
       tono={enviado ? 'hecho' : 'curso'}
     />
 
+    {#if enviado}
+      <!-- Enviada: la vista «enviado» sustituye a la información y al formulario (decisión de la usuaria, 2026-12-01). -->
+      <AvisoEnviado
+        titulo="Enviado · Propuesta entregada"
+        detalle="Los artefactos quedaron en el caso y en el Negocio de HubSpot, y el ticket pasó a «Entregado a ventas»."
+      />
+    {:else}
     {#if datos?.caso}
       <section class="ds-tarjeta validacion" aria-labelledby="titulo-validacion-previa">
         <div class="ds-tarjeta__cabeza">
@@ -194,12 +201,6 @@
           {/if}
           {#if falloLectura}
             <p class="ds-aviso ds-aviso--aviso">{TEXTOS.sinDatosNoSeEnvia}</p>
-          {/if}
-          {#if enviado}
-            <AvisoEnviado
-              titulo="Enviado · Propuesta entregada"
-              detalle="Los artefactos quedaron en el caso y en el Negocio de HubSpot, y el ticket pasó a «Entregado a ventas»."
-            />
           {/if}
 
           <!-- Ya enviada, los campos se ven atenuados y no se pueden usar. -->
@@ -296,6 +297,7 @@
         </div>
       </form>
     </section>
+    {/if}
   {/if}
 </main>
 
