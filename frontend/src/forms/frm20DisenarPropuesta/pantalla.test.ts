@@ -71,6 +71,8 @@ describe('pantalla frm_20_disenarPropuesta', () => {
     // Diseño 1.7: queda el aviso verde «Enviado · …», la pastilla «Enviado» y ESTADO en verde con el stage nuevo.
     expect(screen.getByRole('heading', { name: 'Enviado · Propuesta entregada' })).toBeInTheDocument();
     expect(screen.getByTestId('aviso-enviado')).toHaveTextContent('Entregado a ventas');
+    // Versión 1.7: el aviso dice que ahora llega la tarea de cierre.
+    expect(screen.getByTestId('aviso-enviado')).toHaveTextContent('Ahora te llega la tarea «Registrar el cierre»');
     // Enviada: sin la cabecera del caso (fase y tarjetas), solo la vista «enviado» centrada.
     expect(screen.queryByTestId('fase')).toBeNull();
     expect(screen.queryByTestId('estado-ticket')).toBeNull();

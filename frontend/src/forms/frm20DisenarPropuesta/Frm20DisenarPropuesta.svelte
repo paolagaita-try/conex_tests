@@ -158,7 +158,7 @@
       <!-- Enviada: la vista «enviado» sustituye a la información y al formulario (decisión de la usuaria, 2026-12-01). -->
       <AvisoEnviado
         titulo="Enviado · Propuesta entregada"
-        detalle="Los artefactos quedaron en el caso y en el Negocio de HubSpot, y el ticket pasó a «Entregado a ventas»."
+        detalle="Los artefactos quedaron en el caso y en el Negocio de HubSpot, y el ticket pasó a «Entregado a ventas». Ahora te llega la tarea «Registrar el cierre», para registrar el link del video y el de la documentación."
       />
     {:else}
     {#if datos?.caso}

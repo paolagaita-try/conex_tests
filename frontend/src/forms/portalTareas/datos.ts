@@ -22,11 +22,32 @@ import { leerCaso } from '$lib/bonita/caso';
 
 // ------------------------------------------------------------------------------------------------ proceso
 
-/** Las dos tareas humanas de `GestionPreventa` (nombre de la tarea en el `.proc`, ver `docs/07-bonita/bpmn.md`). */
+/** Las tareas humanas de `GestionPreventa` (nombre de la tarea en el `.proc`, ver `docs/07-bonita/bpmn.md`). */
 export const TAREA_VALIDAR = 'Validar la solicitud';
 export const TAREA_DISENAR = 'Diseñar la propuesta';
+/** Tercera tarea humana, desde la versión 1.7 del pool (`30_registrarCierre`). */
+export const TAREA_CERRAR = 'Registrar el cierre';
 /** «Mis tareas por etapa»: las etapas humanas del proceso, en su orden, aunque estén a 0. */
-export const ETAPAS_DEL_PROCESO: readonly string[] = [TAREA_VALIDAR, TAREA_DISENAR];
+export const ETAPAS_DEL_PROCESO: readonly string[] = [TAREA_VALIDAR, TAREA_DISENAR, TAREA_CERRAR];
+
+/** Primera versión del pool con la tarea de cierre: los casos de versiones anteriores terminaban en «Entregado a ventas». */
+export const VERSION_CON_CIERRE = '1.7';
+
+/**
+ * ¿La versión del proceso es anterior a la que trae «Registrar el cierre»? Compara por números («1.6» < «1.7» <
+ * «1.10»). Sin versión (no se pudo leer) se toma la vigente, con cierre.
+ */
+export function versionSinCierre(version: string | null | undefined): boolean {
+  if (!version || !/^\d+(\.\d+)*$/.test(version.trim())) return false;
+  const a = version.trim().split('.').map(Number);
+  const b = VERSION_CON_CIERRE.split('.').map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] ?? 0;
+    const y = b[i] ?? 0;
+    if (x !== y) return x < y;
+  }
+  return false;
+}
 
 // ------------------------------------------------------------------------------------------------ usuaria
 
@@ -125,7 +146,10 @@ export interface ResumenTicket {
 
 /** Lo que el portal usa del objeto `Preventa` del caso (atributos del BDM, `docs/07-bonita/bdm.md`). */
 export interface DatosDelCaso {
-  /** `recibida`, `asignada`, `validada`, `bloqueada`, `noViable`, `propuestaDisenada` o `entregadaAVentas`. */
+  /**
+   * `recibida`, `asignada`, `validada`, `bloqueada`, `noViable`, `propuestaDisenada`, `entregadaAVentas` o, desde la
+   * versión 1.7, `cerrada` (tras «Registrar el cierre»).
+   */
   estado: string | null;
   /** `viable`, `bloqueado` o `no_viable` (la última validación). */
   resultadoValidacion: string | null;
@@ -135,6 +159,8 @@ export interface DatosDelCaso {
   fechaValidacion: string | null;
   fechaPropuesta: string | null;
   fechaEntrega: string | null;
+  /** Cierre del caso (versión 1.7, `31_cerrarTicket`); vacía en los casos de la 1.6. */
+  fechaCierre: string | null;
 }
 
 export interface Tarea {
@@ -146,6 +172,8 @@ export interface Tarea {
   nombre: string;
   caseId: string;
   proceso: string;
+  /** Versión del proceso de la tarea (`processId.version`, «1.7»); vacía si el motor no la dio. */
+  versionProceso: string;
   /** `true` si viene de `archivedHumanTask`. */
   realizada: boolean;
   /** `state` del motor (`ready`, `completed`…). */
@@ -173,12 +201,16 @@ interface TareaDelMotor {
   state?: string;
   reached_state_date?: string;
   archivedDate?: string;
-  processId?: { displayName?: string; name?: string } | string;
+  processId?: { displayName?: string; name?: string; version?: string } | string;
 }
 
 function procesoDe(p: TareaDelMotor['processId']): string {
   if (typeof p === 'object' && p) return p.displayName || p.name || '';
   return '';
+}
+
+function versionDe(p: TareaDelMotor['processId']): string {
+  return typeof p === 'object' && p && typeof p.version === 'string' ? p.version.trim() : '';
 }
 
 /** Una tarea del motor a la forma del portal (pura). */
@@ -190,6 +222,7 @@ export function tareaDe(t: TareaDelMotor, realizada = false): Tarea {
     nombre: t.displayName || t.name,
     caseId: String(t.rootCaseId || t.caseId),
     proceso: procesoDe(t.processId),
+    versionProceso: versionDe(t.processId),
     realizada,
     estadoMotor: t.state ?? '',
     fecha: (realizada ? t.archivedDate : t.reached_state_date) ?? '',
@@ -286,6 +319,7 @@ export function datosDelCaso(o: Record<string, unknown>): DatosDelCaso {
     fechaValidacion: textoDe(o.fechaValidacion),
     fechaPropuesta: textoDe(o.fechaPropuesta),
     fechaEntrega: textoDe(o.fechaEntrega),
+    fechaCierre: textoDe(o.fechaCierre),
   };
 }
 
@@ -457,7 +491,7 @@ export interface Etapa {
 }
 
 /**
- * «Mis tareas por etapa»: cuántas tareas abiertas hay de cada tarea humana del proceso (las dos, también con 0) y,
+ * «Mis tareas por etapa»: cuántas tareas abiertas hay de cada tarea humana del proceso (las tres, también con 0) y,
  * después, de cualquier otra tarea que tenga abierta (otro proceso), en el orden en que el motor las creó.
  */
 export function etapas(abiertas: readonly Tarea[]): Etapa[] {
@@ -514,13 +548,13 @@ export function realizadasEstaSemana(realizadas: readonly Tarea[], ahora: Date):
 // ------------------------------------------------------------------------------------------------ resultado
 
 export interface Resultado {
-  texto: 'Viable' | 'Bloqueado' | 'No viable' | 'Propuesta lista';
+  texto: 'Viable' | 'Bloqueado' | 'No viable' | 'Propuesta lista' | 'Cerrado';
   color: string;
   /** Qué pasó después en el proceso (`docs/07-bonita/bpmn.md`, mapa de estados del ticket). */
   descripcion: string;
 }
 
-const RESULTADOS: Readonly<Record<'viable' | 'bloqueado' | 'no_viable' | 'propuesta', Resultado>> = {
+const RESULTADOS: Readonly<Record<'viable' | 'bloqueado' | 'no_viable' | 'propuesta' | 'cierre', Resultado>> = {
   viable: { texto: 'Viable', color: '#166534', descripcion: 'La solicitud pasa a Diseño de la propuesta.' },
   bloqueado: {
     texto: 'Bloqueado',
@@ -529,21 +563,35 @@ const RESULTADOS: Readonly<Record<'viable' | 'bloqueado' | 'no_viable' | 'propue
   },
   no_viable: { texto: 'No viable', color: '#B91C1C', descripcion: 'El ticket se cierra como «cerrado por viabilidad».' },
   propuesta: { texto: 'Propuesta lista', color: '#166534', descripcion: 'El ticket pasa a «Entregado a ventas».' },
+  cierre: {
+    texto: 'Cerrado',
+    color: '#166534',
+    descripcion: 'Los enlaces quedaron en el Negocio y el ticket pasó a «Cerrado». El caso terminó.',
+  },
 };
 
-const ESTADOS_CON_PROPUESTA = ['propuestaDisenada', 'entregadaAVentas'];
-const ESTADOS_FINALES = ['entregadaAVentas', 'noViable'];
+const ESTADOS_CON_PROPUESTA = ['propuestaDisenada', 'entregadaAVentas', 'cerrada'];
+/** Estados en los que el caso ya terminó, en cualquier versión: cerrado al registrar el cierre o por viabilidad. */
+const ESTADOS_FINALES = ['cerrada', 'noViable'];
 
-/** ¿El caso ya terminó (según su `Preventa.estado`)? `false` si no se sabe. */
-export function casoTerminado(caso: DatosDelCaso | null): boolean {
-  return !!caso?.estado && ESTADOS_FINALES.includes(caso.estado);
+/**
+ * ¿El caso ya terminó (según su `Preventa.estado`)? `false` si no se sabe. «Entregado a ventas» era el final hasta la
+ * versión 1.6; desde la 1.7 al caso le queda «Registrar el cierre», así que solo cuenta como terminado si la tarea es de
+ * un proceso anterior (`versionProceso`, de `processId.version`).
+ */
+export function casoTerminado(caso: DatosDelCaso | null, versionProceso = ''): boolean {
+  const estado = caso?.estado;
+  if (!estado) return false;
+  if (ESTADOS_FINALES.includes(estado)) return true;
+  return estado === 'entregadaAVentas' && versionSinCierre(versionProceso);
 }
 
 /**
  * El resultado de una tarea realizada, deducido de datos reales (nunca inventado; sin datos, `null` = «—»):
  *
- *  - «Diseñar la propuesta» solo tiene una salida en el proceso: si el caso está en `propuestaDisenada` o
- *    `entregadaAVentas`, «Propuesta lista».
+ *  - «Diseñar la propuesta» solo tiene una salida en el proceso: si el caso está en `propuestaDisenada`,
+ *    `entregadaAVentas` o `cerrada`, «Propuesta lista».
+ *  - «Registrar el cierre» (versión 1.7): con el caso en `cerrada`, «Cerrado».
  *  - «Validar la solicitud»: la única forma de que el mismo caso tenga OTRA validación después es «bloqueado»
  *    (`gwXor_1` → `12_pasarAEnEspera` → `10_validarSolicitud`); si la hay (abierta o archivada más tarde), fue
  *    «Bloqueado». Si es la última, vale `Preventa.resultadoValidacion` (que guarda la última validación).
@@ -554,6 +602,7 @@ export function resultadoDe(t: Tarea, todas: readonly Tarea[]): Resultado | null
   if (t.nombre === TAREA_DISENAR) {
     return t.caso?.estado && ESTADOS_CON_PROPUESTA.includes(t.caso.estado) ? RESULTADOS.propuesta : null;
   }
+  if (t.nombre === TAREA_CERRAR) return t.caso?.estado === 'cerrada' ? RESULTADOS.cierre : null;
   if (t.nombre !== TAREA_VALIDAR) return null;
   const cuando = fechaDelMotor(t.fecha)?.getTime() ?? 0;
   const otraDespues = todas.some(
@@ -577,18 +626,34 @@ export interface Paso {
   detalle: string;
 }
 
-const PASOS = ['Solicitud recibida', TAREA_VALIDAR, TAREA_DISENAR, 'Entregado a ventas'] as const;
-const PASOS_NO_VIABLE = ['Solicitud recibida', TAREA_VALIDAR, 'Cerrado por viabilidad'] as const;
+/**
+ * Los pasos de un recorrido: sus nombres, el paso automático del final (el que se ve «En curso», no «Pendiente»), en qué
+ * paso está el caso según `Preventa.estado` (su índice; `pasos.length` = terminado) y la fecha de cada paso.
+ */
+interface Recorrido {
+  pasos: readonly string[];
+  automatico: number;
+  pasoDelEstado: Readonly<Record<string, number>>;
+  fechas: (c: DatosDelCaso | null) => (string | null | undefined)[];
+}
 
-/** En qué paso está el caso según `Preventa.estado` (el índice de `PASOS`; `PASOS.length` = terminado). */
-const PASO_DEL_ESTADO: Readonly<Record<string, number>> = {
-  recibida: 1,
-  asignada: 1,
-  bloqueada: 1,
-  validada: 2,
-  propuestaDisenada: 3,
-  entregadaAVentas: 4,
+/** Versión 1.7 en adelante: tras diseñar, «Registrar el cierre» y el ticket «Cerrado». */
+const CON_CIERRE: Recorrido = {
+  pasos: ['Solicitud recibida', TAREA_VALIDAR, TAREA_DISENAR, TAREA_CERRAR, 'Cerrado'],
+  automatico: 4,
+  pasoDelEstado: { recibida: 1, asignada: 1, bloqueada: 1, validada: 2, propuestaDisenada: 3, entregadaAVentas: 3, cerrada: 5 },
+  fechas: (c) => [c?.fechaRecepcion, c?.fechaValidacion, c?.fechaPropuesta, c?.fechaCierre, c?.fechaCierre],
 };
+
+/** Hasta la versión 1.6: el caso terminaba con el ticket «Entregado a ventas» (se cerraba a mano en HubSpot). */
+const SIN_CIERRE: Recorrido = {
+  pasos: ['Solicitud recibida', TAREA_VALIDAR, TAREA_DISENAR, 'Entregado a ventas'],
+  automatico: 3,
+  pasoDelEstado: { recibida: 1, asignada: 1, bloqueada: 1, validada: 2, propuestaDisenada: 3, entregadaAVentas: 4 },
+  fechas: (c) => [c?.fechaRecepcion, c?.fechaValidacion, c?.fechaPropuesta, c?.fechaEntrega],
+};
+
+const PASOS_NO_VIABLE = ['Solicitud recibida', TAREA_VALIDAR, 'Cerrado por viabilidad'] as const;
 
 function completado(fecha: string | null | undefined, extra?: string): string {
   const d = leerFecha(fecha);
@@ -597,9 +662,11 @@ function completado(fecha: string | null | undefined, extra?: string): string {
 
 /**
  * «Recorrido del caso»: los pasos reales de `GestionPreventa` (`docs/07-bonita/bpmn.md`) —la solicitud que abre el
- * caso, las dos tareas humanas y el final, «Entregado a ventas» o, si la validación fue «no viable», «Cerrado por
- * viabilidad»— marcados con el `Preventa.estado` del caso y las fechas que guarda. Sin el objeto del caso, se deduce de
- * la tarea elegida (y lo que no se sabe se dice). Una tarea de otro proceso: `null`.
+ * caso, las tareas humanas y el final— marcados con el `Preventa.estado` del caso y las fechas que guarda. Desde la
+ * versión 1.7 son «Validar la solicitud», «Diseñar la propuesta», «Registrar el cierre» y «Cerrado»; un caso de un
+ * proceso anterior (`versionProceso` < 1.7) termina en «Entregado a ventas»; con la validación «no viable», en «Cerrado
+ * por viabilidad». Sin el objeto del caso, se deduce de la tarea elegida (y lo que no se sabe se dice). Una tarea de
+ * otro proceso: `null`.
  */
 export function recorrido(t: Tarea): Paso[] | null {
   const caso = t.caso;
@@ -616,24 +683,26 @@ export function recorrido(t: Tarea): Paso[] | null {
     }));
   }
 
-  const fechas = [caso?.fechaRecepcion, caso?.fechaValidacion, caso?.fechaPropuesta, caso?.fechaEntrega];
-  let actual = caso?.estado ? PASO_DEL_ESTADO[caso.estado] : undefined;
-  let desconocidoDesde = PASOS.length; // desde qué paso no se sabe nada (sin datos del caso)
+  const r = caso?.estado !== 'cerrada' && versionSinCierre(t.versionProceso) ? SIN_CIERRE : CON_CIERRE;
+  const fechas = r.fechas(caso);
+  let actual = caso?.estado ? r.pasoDelEstado[caso.estado] : undefined;
+  let desconocidoDesde = r.pasos.length; // desde qué paso no se sabe nada (sin datos del caso)
   if (actual === undefined) {
-    const i = PASOS.indexOf(t.nombre as (typeof PASOS)[number]);
+    const i = r.pasos.indexOf(t.nombre);
     if (i < 0) return null;
     actual = t.realizada ? i + 1 : i;
     if (t.realizada) desconocidoDesde = i + 1;
   }
   const enCurso = actual;
-  return PASOS.map((nombre, i) => {
+  return r.pasos.map((nombre, i) => {
     if (i < enCurso) {
       return { nombre, estado: 'hecho', detalle: completado(fechas[i], i === 1 ? textoValidacion : undefined) };
     }
     if (i >= desconocidoDesde) return { nombre, estado: 'pendiente', detalle: 'Sin datos del caso' };
     if (i === enCurso) {
       const extra = i === 1 && caso?.estado === 'bloqueada' ? 'volvió tras «Bloqueado»' : null;
-      const detalle = i === 3 ? 'Etapa actual · En curso' : ['Etapa actual · Pendiente', extra].filter(Boolean).join(' · ');
+      const detalle =
+        i === r.automatico ? 'Etapa actual · En curso' : ['Etapa actual · Pendiente', extra].filter(Boolean).join(' · ');
       return { nombre, estado: 'actual', detalle };
     }
     return { nombre, estado: 'pendiente', detalle: 'Pendiente' };

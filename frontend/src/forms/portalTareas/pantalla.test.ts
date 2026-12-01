@@ -13,7 +13,7 @@ const FOTO = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
 
 function tarea(p: Partial<Tarea>): Tarea {
   return {
-    id: '1', idOrigen: p.id ?? '1', nombre: 'Validar la solicitud', caseId: '10', proceso: 'GestionPreventa', realizada: false,
+    id: '1', idOrigen: p.id ?? '1', nombre: 'Validar la solicitud', caseId: '10', proceso: 'GestionPreventa', versionProceso: '1.7', realizada: false,
     estadoMotor: 'ready', fecha: '2026-11-30 08:00:00.000', orden: 1, ticketId: null, ticket: null, caso: null, sinDatosHubspot: false, ...p,
   };
 }
@@ -21,7 +21,7 @@ function ticket(p: Partial<ResumenTicket>): ResumenTicket {
   return { id: 'T', asunto: 'Asunto', prioridad: null, fechaVencimiento: null, cliente: 'Cliente Uno', clienteOrigen: 'empresa', ...p };
 }
 function caso(p: Partial<DatosDelCaso>): DatosDelCaso {
-  return { estado: null, resultadoValidacion: null, consultor: null, fechaRecepcion: null, fechaValidacion: null, fechaPropuesta: null, fechaEntrega: null, ...p };
+  return { estado: null, resultadoValidacion: null, consultor: null, fechaRecepcion: null, fechaValidacion: null, fechaPropuesta: null, fechaEntrega: null, fechaCierre: null, ...p };
 }
 
 const ABIERTAS = [
@@ -87,7 +87,7 @@ describe('página portalTareas', () => {
 
   it('etapas del proceso, alertas y próximas tareas por vencimiento con los datos de HubSpot', async () => {
     const { getAllByTestId, getByTestId } = await abrir();
-    expect(getAllByTestId('etapa').map(texto)).toEqual(['Validar la solicitud 1', 'Diseñar la propuesta 1']);
+    expect(getAllByTestId('etapa').map(texto)).toEqual(['Validar la solicitud 1', 'Diseñar la propuesta 1', 'Registrar el cierre 0']);
     expect(getAllByTestId('alerta').map(texto)).toEqual(['Por vencer · Diseñar la propuesta #T21 · Empresa Uno · Usuaria']);
     expect(texto(getByTestId('cuenta-alertas'))).toBe('1 alerta');
     const celdas = (fila: Element) => [...fila.querySelectorAll('td')].map(texto);
@@ -151,6 +151,56 @@ describe('página portalTareas', () => {
     expect(container.querySelector('iframe')!.getAttribute('src')).toBe('/bonita/portal/form/processInstance/90');
     // la realizada se ve en la lista junto a las abiertas
     expect(getAllByTestId('fila-tarea')).toHaveLength(3);
+  });
+
+  it('cierre (1.7): «Registrar el cierre» realizada dice «Enviado · Cerrado» y el caso cerrado ya no admite comentarios', async () => {
+    const cerrada = tarea({
+      id: '31', idOrigen: '31', nombre: 'Registrar el cierre', caseId: '95', orden: 31, realizada: true, estadoMotor: 'completed',
+      fecha: '2026-11-30 11:00:00.000', ticketId: 'T95', ticket: ticket({ prioridad: 'MEDIUM', cliente: 'Cliente Cierre' }),
+      caso: caso({ estado: 'cerrada', resultadoValidacion: 'viable', fechaCierre: '2026-11-30T16:00:00Z' }),
+    });
+    const { getByTestId, getAllByTestId, getByRole, findByText } = await abrir({
+      realizadas: vi.fn(async () => ({ tareas: [{ ...cerrada, caso: null, ticket: null }], total: 1 })),
+      completar: vi.fn(async (ts: Tarea[]) => ts.map((x) => (x.realizada ? cerrada : [...ABIERTAS].find((a) => a.id === x.id) ?? x))),
+    });
+    await fireEvent.click(getByTestId('menu-realizadas'));
+    const [a] = getAllByTestId('ticket');
+    expect(texto(a)).toContain('Resultado Cerrado');
+    await fireEvent.click(within(a).getByRole('button', { name: /Ver/ }));
+    expect(texto(getByTestId('banda-enviado'))).toBe(
+      'Enviado · Cerrado Los enlaces quedaron en el Negocio y el ticket pasó a «Cerrado». El caso terminó.',
+    );
+    await fireEvent.click(getByRole('tab', { name: 'Comentarios' }));
+    expect(await findByText('El caso ya terminó: no admite comentarios nuevos.')).toBeTruthy();
+    await fireEvent.click(getByRole('tab', { name: 'Vista global' }));
+    const pasos = [...getByTestId('recorrido').querySelectorAll('li')];
+    expect(pasos.map((p) => p.className.replace('paso ', '').trim())).toEqual(['hecho', 'hecho', 'hecho', 'hecho', 'hecho']);
+  });
+
+  it('«Entregado a ventas»: terminado en un caso de la 1.6, pero en la 1.7 todavía admite comentarios (falta el cierre)', async () => {
+    const disenada = (version: string) =>
+      tarea({
+        id: '41', idOrigen: '41', nombre: 'Diseñar la propuesta', caseId: '96', orden: 41, realizada: true, estadoMotor: 'completed',
+        versionProceso: version, fecha: '2026-11-30 10:30:00.000', ticketId: 'T96', ticket: ticket({ cliente: 'Cliente Entrega' }),
+        caso: caso({ estado: 'entregadaAVentas', resultadoValidacion: 'viable' }),
+      });
+    for (const [version, terminado] of [['1.6', true], ['1.7', false]] as const) {
+      const hecha = disenada(version);
+      const r = await abrir({
+        realizadas: vi.fn(async () => ({ tareas: [{ ...hecha, caso: null, ticket: null }], total: 1 })),
+        completar: vi.fn(async (ts: Tarea[]) => ts.map((x) => (x.realizada ? hecha : [...ABIERTAS].find((a) => a.id === x.id) ?? x))),
+      });
+      await fireEvent.click(r.getByTestId('menu-realizadas'));
+      await fireEvent.click(within(r.getAllByTestId('ticket')[0]).getByRole('button', { name: /Ver/ }));
+      await fireEvent.click(r.getByRole('tab', { name: 'Comentarios' }));
+      await r.findByText('Revisar alcance');
+      expect(r.queryByText('El caso ya terminó: no admite comentarios nuevos.') !== null, version).toBe(terminado);
+      expect(r.queryByRole('button', { name: 'Comentar' }) === null, version).toBe(terminado);
+      await fireEvent.click(r.getByRole('tab', { name: 'Vista global' }));
+      const ultimo = [...r.getByTestId('recorrido').querySelectorAll('.paso-nombre')].at(-1)!.firstChild!.textContent;
+      expect(ultimo, version).toBe(terminado ? 'Entregado a ventas' : 'Cerrado');
+      r.unmount();
+    }
   });
 
   it('mis tareas: abre la primera, cambia de tarea, ordena por nombre, filtra y se cierra', async () => {
@@ -238,9 +288,10 @@ describe('página portalTareas', () => {
       'Solicitud recibida',
       'Validar la solicitud',
       'Diseñar la propuesta',
-      'Entregado a ventas',
+      'Registrar el cierre',
+      'Cerrado',
     ]);
-    expect(pasos.map((p) => p.className.replace('paso ', '').trim())).toEqual(['hecho', 'hecho', 'actual', 'pendiente']);
+    expect(pasos.map((p) => p.className.replace('paso ', '').trim())).toEqual(['hecho', 'hecho', 'actual', 'pendiente', 'pendiente']);
     expect(texto(pasos[1])).toContain('Completado · Viable');
     expect(pasos[2]).toHaveAttribute('aria-current', 'step');
     expect(queryByText(/Aprobar propuesta/)).toBeNull();

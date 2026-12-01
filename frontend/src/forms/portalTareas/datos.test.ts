@@ -4,6 +4,7 @@ import { olvidarToken } from '$lib/bonita/cliente';
 import {
   alertas,
   cargarAbiertas,
+  casoTerminado,
   cargarComentarios,
   cargarRealizadas,
   clienteDe,
@@ -30,6 +31,7 @@ import {
   tiempoRestante,
   usuariaDe,
   vencimientoDe,
+  versionSinCierre,
   type DatosDelCaso,
   type ResumenTicket,
   type Tarea,
@@ -42,6 +44,7 @@ function tarea(p: Partial<Tarea> = {}): Tarea {
     nombre: 'Validar la solicitud',
     caseId: '10',
     proceso: 'GestionPreventa',
+    versionProceso: '1.7',
     realizada: false,
     estadoMotor: 'ready',
     fecha: '2026-11-30 10:00:00.000',
@@ -67,6 +70,7 @@ function caso(p: Partial<DatosDelCaso> = {}): DatosDelCaso {
     fechaValidacion: null,
     fechaPropuesta: null,
     fechaEntrega: null,
+    fechaCierre: null,
     ...p,
   };
 }
@@ -165,19 +169,22 @@ describe('prioridad', () => {
 });
 
 describe('inicio', () => {
-  it('etapas: las dos tareas humanas del proceso siempre (también a 0) y después cualquier otra abierta', () => {
+  it('etapas: las tres tareas humanas del proceso siempre (también a 0) y después cualquier otra abierta', () => {
     expect(etapas([])).toEqual([
       { nombre: 'Validar la solicitud', cuenta: 0 },
       { nombre: 'Diseñar la propuesta', cuenta: 0 },
+      { nombre: 'Registrar el cierre', cuenta: 0 },
     ]);
     const abiertas = [
       tarea({ id: 'a', nombre: 'Diseñar la propuesta', orden: 9 }),
       tarea({ id: 'b', nombre: 'Diseñar la propuesta', orden: 12 }),
       tarea({ id: 'c', nombre: 'Revisar contrato', orden: 3 }),
+      tarea({ id: 'd', nombre: 'Registrar el cierre', orden: 14 }),
     ];
     expect(etapas(abiertas)).toEqual([
       { nombre: 'Validar la solicitud', cuenta: 0 },
       { nombre: 'Diseñar la propuesta', cuenta: 2 },
+      { nombre: 'Registrar el cierre', cuenta: 1 },
       { nombre: 'Revisar contrato', cuenta: 1 },
     ]);
   });
@@ -255,7 +262,17 @@ describe('resultado de una tarea realizada (deducido, nunca inventado)', () => {
     const d = (estado: string | null) => hecha({ nombre: 'Diseñar la propuesta', caso: caso({ estado }) });
     expect(resultadoDe(d('entregadaAVentas'), [])).toMatchObject({ texto: 'Propuesta lista', color: '#166534' });
     expect(resultadoDe(d('propuestaDisenada'), [])?.texto).toBe('Propuesta lista');
+    expect(resultadoDe(d('cerrada'), [])?.texto).toBe('Propuesta lista');
     expect(resultadoDe(d('validada'), [])).toBeNull();
+  });
+
+  it('registrar el cierre (1.7): «Cerrado» solo con el caso cerrado', () => {
+    const c = (estado: string | null) => hecha({ nombre: 'Registrar el cierre', caso: caso({ estado }) });
+    expect(resultadoDe(c('cerrada'), [])).toMatchObject({ texto: 'Cerrado', color: '#166534' });
+    expect(resultadoDe(c('cerrada'), [])?.descripcion).toContain('«Cerrado»');
+    // Enviada, pero el cierre del ticket todavía no terminó (o falló): sin resultado inventado.
+    expect(resultadoDe(c('entregadaAVentas'), [])).toBeNull();
+    expect(resultadoDe(c(null), [])).toBeNull();
   });
 
   it('sin datos del caso, abierta, anulada o de otra tarea: sin resultado («—»)', () => {
@@ -269,12 +286,13 @@ describe('resultado de una tarea realizada (deducido, nunca inventado)', () => {
 describe('recorrido del caso (pasos reales de GestionPreventa)', () => {
   const resumir = (t: Tarea) => recorrido(t)?.map((p) => `${p.nombre}: ${p.estado} · ${p.detalle}`);
 
-  it('caso asignado, validación pendiente', () => {
+  it('caso asignado, validación pendiente (1.7: hasta «Registrar el cierre» y «Cerrado»)', () => {
     expect(resumir(tarea({ caso: caso({ estado: 'asignada', fechaRecepcion: '2026-11-18T15:40:00Z' }) }))).toEqual([
       `Solicitud recibida: hecho · Completado · ${fechaDelDiseno(new Date('2026-11-18T15:40:00Z'))}`,
       'Validar la solicitud: actual · Etapa actual · Pendiente',
       'Diseñar la propuesta: pendiente · Pendiente',
-      'Entregado a ventas: pendiente · Pendiente',
+      'Registrar el cierre: pendiente · Pendiente',
+      'Cerrado: pendiente · Pendiente',
     ]);
   });
 
@@ -288,13 +306,32 @@ describe('recorrido del caso (pasos reales de GestionPreventa)', () => {
 
   it('validada: la validación completada con su resultado, el diseño en curso', () => {
     const p = recorrido(tarea({ nombre: 'Diseñar la propuesta', caso: caso({ estado: 'validada', resultadoValidacion: 'viable' }) }))!;
-    expect(p.map((x) => x.estado)).toEqual(['hecho', 'hecho', 'actual', 'pendiente']);
+    expect(p.map((x) => x.estado)).toEqual(['hecho', 'hecho', 'actual', 'pendiente', 'pendiente']);
     expect(p[1].detalle).toBe('Completado · Viable');
   });
 
-  it('entregado a ventas: todo completado', () => {
+  it('entregado a ventas (1.7): el diseño completado y «Registrar el cierre» como etapa actual', () => {
     const p = recorrido(tarea({ realizada: true, nombre: 'Diseñar la propuesta', caso: caso({ estado: 'entregadaAVentas', resultadoValidacion: 'viable' }) }))!;
+    expect(p.map((x) => x.nombre)).toEqual(['Solicitud recibida', 'Validar la solicitud', 'Diseñar la propuesta', 'Registrar el cierre', 'Cerrado']);
+    expect(p.map((x) => x.estado)).toEqual(['hecho', 'hecho', 'hecho', 'actual', 'pendiente']);
+    expect(p[3].detalle).toBe('Etapa actual · Pendiente');
+  });
+
+  it('cerrada (1.7): todo completado, con la fecha del cierre', () => {
+    const cierre = '2026-12-01T16:00:00Z';
+    const p = recorrido(tarea({ realizada: true, nombre: 'Registrar el cierre', caso: caso({ estado: 'cerrada', resultadoValidacion: 'viable', fechaCierre: cierre }) }))!;
+    expect(p.map((x) => x.estado)).toEqual(['hecho', 'hecho', 'hecho', 'hecho', 'hecho']);
+    expect(p[3].detalle).toBe(`Completado · ${fechaDelDiseno(new Date(cierre))}`);
+    expect(p[4].nombre).toBe('Cerrado');
+  });
+
+  it('caso de la 1.6 entregado a ventas: termina ahí, sin tarea de cierre (todo completado)', () => {
+    const p = recorrido(tarea({ realizada: true, versionProceso: '1.6', nombre: 'Diseñar la propuesta', caso: caso({ estado: 'entregadaAVentas', resultadoValidacion: 'viable' }) }))!;
+    expect(p.map((x) => x.nombre)).toEqual(['Solicitud recibida', 'Validar la solicitud', 'Diseñar la propuesta', 'Entregado a ventas']);
     expect(p.map((x) => x.estado)).toEqual(['hecho', 'hecho', 'hecho', 'hecho']);
+    // Uno de la 1.6 en diseño: el último paso sigue siendo «Entregado a ventas».
+    const enDiseno = recorrido(tarea({ versionProceso: '1.6', nombre: 'Diseñar la propuesta', caso: caso({ estado: 'validada' }) }))!;
+    expect(enDiseno.map((x) => x.nombre).at(-1)).toBe('Entregado a ventas');
   });
 
   it('no viable: termina en «Cerrado por viabilidad» (sin diseño ni entrega)', () => {
@@ -305,11 +342,43 @@ describe('recorrido del caso (pasos reales de GestionPreventa)', () => {
   });
 
   it('sin el objeto del caso: se deduce de la tarea y lo que no se sabe se dice', () => {
-    expect(recorrido(tarea({ nombre: 'Diseñar la propuesta' }))?.map((x) => x.estado)).toEqual(['hecho', 'hecho', 'actual', 'pendiente']);
+    expect(recorrido(tarea({ nombre: 'Diseñar la propuesta' }))?.map((x) => x.estado)).toEqual(['hecho', 'hecho', 'actual', 'pendiente', 'pendiente']);
+    expect(recorrido(tarea({ nombre: 'Registrar el cierre' }))?.map((x) => x.estado)).toEqual(['hecho', 'hecho', 'hecho', 'actual', 'pendiente']);
     const hecha = recorrido(tarea({ realizada: true }))!;
-    expect(hecha.map((x) => x.estado)).toEqual(['hecho', 'hecho', 'pendiente', 'pendiente']);
+    expect(hecha.map((x) => x.estado)).toEqual(['hecho', 'hecho', 'pendiente', 'pendiente', 'pendiente']);
     expect(hecha[2].detalle).toBe('Sin datos del caso');
     expect(recorrido(tarea({ nombre: 'Otra tarea' }))).toBeNull();
+  });
+});
+
+describe('caso terminado (comentarios cerrados) y versión del proceso', () => {
+  it('versionSinCierre: solo las versiones anteriores a la 1.7', () => {
+    expect(versionSinCierre('1.6')).toBe(true);
+    expect(versionSinCierre('1.5')).toBe(true);
+    expect(versionSinCierre('1.7')).toBe(false);
+    expect(versionSinCierre('1.10')).toBe(false);
+    expect(versionSinCierre('2.0')).toBe(false);
+    expect(versionSinCierre('')).toBe(false);
+    expect(versionSinCierre(null)).toBe(false);
+    expect(versionSinCierre('beta')).toBe(false);
+  });
+
+  it('cerrada y no viable terminan siempre; «Entregado a ventas» solo en un caso de la 1.6', () => {
+    expect(casoTerminado(caso({ estado: 'cerrada' }), '1.7')).toBe(true);
+    expect(casoTerminado(caso({ estado: 'noViable' }), '1.7')).toBe(true);
+    expect(casoTerminado(caso({ estado: 'noViable' }), '1.6')).toBe(true);
+    // 1.7: con la propuesta entregada falta «Registrar el cierre»: el caso sigue y admite comentarios.
+    expect(casoTerminado(caso({ estado: 'entregadaAVentas' }), '1.7')).toBe(false);
+    expect(casoTerminado(caso({ estado: 'entregadaAVentas' }))).toBe(false);
+    // 1.6: «Entregado a ventas» era el final.
+    expect(casoTerminado(caso({ estado: 'entregadaAVentas' }), '1.6')).toBe(true);
+    expect(casoTerminado(caso({ estado: 'validada' }), '1.6')).toBe(false);
+    expect(casoTerminado(null, '1.6')).toBe(false);
+  });
+
+  it('tareaDe lee la versión del proceso de `processId` desplegado', () => {
+    expect(tareaDe({ id: '1', name: 'n', caseId: '5', processId: { name: 'GestionPreventa', version: '1.6' } }).versionProceso).toBe('1.6');
+    expect(tareaDe({ id: '1', name: 'n', caseId: '5', processId: '77' }).versionProceso).toBe('');
   });
 });
 
