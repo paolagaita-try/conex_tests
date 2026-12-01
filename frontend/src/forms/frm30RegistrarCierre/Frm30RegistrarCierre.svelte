@@ -160,34 +160,7 @@
         detalle={`Los enlaces quedaron en el caso y en el Negocio de HubSpot, y el ticket pasó a «${ESTADO_TRAS_ENVIAR}». El caso terminó.`}
       />
     {:else}
-    {#if datos?.caso}
-      <section class="ds-tarjeta propuesta" aria-labelledby="titulo-propuesta-entregada">
-        <div class="ds-tarjeta__cabeza">
-          <h2 id="titulo-propuesta-entregada">Propuesta entregada</h2>
-          <span class="sello"
-            ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>{fechaPropuesta ? `Entregada · ${fecha(fechaPropuesta)}` : 'Entregada'}</span
-          >
-        </div>
-        <dl class="previa">
-          {#each ARTEFACTOS as a (a.atributo)}
-            {@const v = String(datos.caso[a.atributo] ?? '').trim()}
-            <div>
-              <dt>{a.rotulo}</dt>
-              {#if esUrl(v)}
-                <dd><a href={v} target="_blank" rel="noopener noreferrer">{enlaceCorto(v)}</a></dd>
-              {:else if v}
-                <dd>{v}</dd>
-              {:else}
-                <dd class="vacio">Sin dato en el caso</dd>
-              {/if}
-            </div>
-          {/each}
-        </dl>
-      </section>
-    {/if}
-
-    <InformacionDelCaso hubspot={datos?.hubspot ?? null} fallo={falloLectura} />
-
+    <!-- Primero lo que hay que hacer: el registro del cierre; debajo, lo entregado y la información del caso (la usuaria lo confundía con el formulario de diseño, 2026-12-01). -->
     <section class="ds-tarjeta" aria-labelledby="titulo-cierre">
       <form onsubmit={alEnviar} novalidate>
         <div class="ds-tarjeta__cabeza ds-tarjeta__cabeza--formulario">
@@ -245,6 +218,34 @@
         </div>
       </form>
     </section>
+
+    {#if datos?.caso}
+      <section class="ds-tarjeta propuesta" aria-labelledby="titulo-propuesta-entregada">
+        <div class="ds-tarjeta__cabeza">
+          <h2 id="titulo-propuesta-entregada">Propuesta entregada</h2>
+          <span class="sello"
+            ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>{fechaPropuesta ? `Entregada · ${fecha(fechaPropuesta)}` : 'Entregada'}</span
+          >
+        </div>
+        <dl class="previa">
+          {#each ARTEFACTOS as a (a.atributo)}
+            {@const v = String(datos.caso[a.atributo] ?? '').trim()}
+            <div>
+              <dt>{a.rotulo}</dt>
+              {#if esUrl(v)}
+                <dd><a href={v} target="_blank" rel="noopener noreferrer">{enlaceCorto(v)}</a></dd>
+              {:else if v}
+                <dd>{v}</dd>
+              {:else}
+                <dd class="vacio">Sin dato en el caso</dd>
+              {/if}
+            </div>
+          {/each}
+        </dl>
+      </section>
+    {/if}
+
+    <InformacionDelCaso hubspot={datos?.hubspot ?? null} fallo={falloLectura} />
     {/if}
   {/if}
 </main>
