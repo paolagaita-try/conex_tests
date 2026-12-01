@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { infraccionesAxe } from '$pruebas/axe';
 import PortalTareas from './PortalTareas.svelte';
 import type { Servicios } from './servicios';
+import { construirHistorial } from './historial';
 import type { Comentario, DatosDelCaso, ResumenTicket, Tarea, Usuaria } from './datos';
 
 const AHORA = new Date(2026, 10, 30, 12, 0, 0); // lunes
@@ -51,6 +52,7 @@ function servicios(p: Partial<Servicios> = {}): Partial<Servicios> {
     completar: vi.fn(async (t: Tarea[]) => t.map((x) => [...ABIERTAS, ...REALIZADAS].find((a) => a.id === x.id && a.realizada === x.realizada) ?? x)),
     comentarios: vi.fn(async (c: string) => (c === '101' ? [] : [COMENTARIO])),
     comentar: vi.fn(async () => undefined),
+    historial: vi.fn(async () => ({ eventos: [], enCurso: false, avisos: [] })),
     leerFoto: vi.fn(() => ''),
     guardarFoto: vi.fn(),
     recortarFoto: vi.fn(async () => FOTO),
@@ -151,6 +153,57 @@ describe('página portalTareas', () => {
     expect(container.querySelector('iframe')!.getAttribute('src')).toBe('/bonita/portal/form/processInstance/90');
     // la realizada se ve en la lista junto a las abiertas
     expect(getAllByTestId('fila-tarea')).toHaveLength(3);
+  });
+
+  it('historial del caso: al ver una tarea realizada se muestra la línea de tiempo con datos del caso, enlaces en pestaña nueva y sin infracciones de axe', async () => {
+    const h = construirHistorial({
+      caso: {
+        estado: 'cerrada', consultor: 'usuaria.uno', fechaRecepcion: '2026-11-20T08:00:00', resultadoValidacion: 'viable',
+        conceptoViabilidad: 'Viable', fechaValidacion: '2026-11-21T09:00:00', urlPptaPreventa: 'https://propuesta.example/p',
+        fechaPropuesta: '2026-11-22T10:00:00', linkVideo: 'https://video.example/v', fechaCierre: '2026-11-23T11:00:00',
+      },
+      version: '1.7',
+      tareas: [
+        { nombre: 'Validar la solicitud', fecha: '2026-11-20 12:00:00.000', quien: 'Usuaria Uno', completada: true },
+        { nombre: 'Validar la solicitud', fecha: '2026-11-21 09:00:00.000', quien: 'Usuaria Uno', completada: true },
+        { nombre: 'Diseñar la propuesta', fecha: '2026-11-22 10:00:00.000', quien: 'Usuaria Uno', completada: true },
+        { nombre: 'Registrar el cierre', fecha: '2026-11-23 10:59:00.000', quien: 'Usuaria Uno', completada: true },
+      ],
+      comentarios: [COMENTARIO],
+      adjuntos: [{ nombre: 'propuesta.pdf', url: '/bonita/portal/documentDownload?fileName=propuesta.pdf&contentStorageId=1' }],
+    });
+    const historial = vi.fn(async () => h);
+    const { getByTestId, getAllByTestId, findByTestId } = await abrir({ historial });
+    await fireEvent.click(getByTestId('menu-realizadas'));
+    await fireEvent.click(within(getAllByTestId('ticket')[0]).getByRole('button', { name: /Ver/ }));
+    const lista = await findByTestId('historial');
+    expect(historial).toHaveBeenCalledWith('90', '1.7', false);
+    const eventos = within(lista).getAllByTestId('evento');
+    expect(eventos.map((e) => e.querySelector('.paso-nombre')!.firstChild!.textContent)).toEqual([
+      'Solicitud recibida', 'Validación 1 de 2', 'Validación 2 de 2', 'Diseño de la propuesta', 'Registro del cierre', 'Cerrado', 'Comentario de Usuaria Uno',
+    ]);
+    expect(texto(eventos[1])).toContain('Bloqueado');
+    expect(texto(eventos[3])).toContain('Valoración de operaciones —');
+    expect(texto(eventos[3])).toContain('Nota: —');
+    const enlaces = [...lista.querySelectorAll('a')];
+    expect(enlaces.map((a) => a.textContent)).toEqual(['https://propuesta.example/p', 'propuesta.pdf', 'https://video.example/v']);
+    for (const a of enlaces) {
+      expect(a.getAttribute('target')).toBe('_blank');
+      expect(a.getAttribute('rel')).toBe('noopener noreferrer');
+    }
+    // axe sobre el historial: el marco del overview de Bonita no se puede analizar en jsdom
+    expect(await infraccionesAxe(getByTestId('historial-caso'))).toEqual([]);
+  });
+
+  it('historial del caso: si no se puede leer, lo dice y ofrece reintentar', async () => {
+    const historial = vi.fn().mockRejectedValueOnce(new Error('500')).mockResolvedValue({ eventos: [], enCurso: true, avisos: [] });
+    const { getByTestId, getAllByTestId, findByRole, findByTestId } = await abrir({ historial });
+    await fireEvent.click(getByTestId('menu-realizadas'));
+    await fireEvent.click(within(getAllByTestId('ticket')[0]).getByRole('button', { name: /Ver/ }));
+    const alerta = await findByRole('alert');
+    expect(texto(alerta)).toBe('No se pudo leer el historial del caso. Reintentar');
+    await fireEvent.click(within(alerta).getByRole('button', { name: 'Reintentar' }));
+    expect(texto(await findByTestId('historial-en-curso'))).toBe('El caso sigue en curso.');
   });
 
   it('cierre (1.7): «Registrar el cierre» realizada dice «Enviado · Cerrado» y el caso cerrado ya no admite comentarios', async () => {

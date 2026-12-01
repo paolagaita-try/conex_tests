@@ -163,7 +163,9 @@
         "GET|bpm/comment",
         "GET|bpm/archivedComment",
         "POST|bpm/comment",
-        "GET|bpm/process"
+        "GET|bpm/process",
+        "GET|bpm/caseDocument",
+        "GET|bpm/archivedCaseDocument"
       ]
     },
     {

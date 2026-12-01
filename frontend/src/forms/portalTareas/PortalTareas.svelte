@@ -244,6 +244,7 @@
           {cerrado}
           {pestana}
           comentarios={s.comentarios}
+          historial={s.historial}
           comentar={s.comentar}
           alElegir={elegir}
           alCerrar={cerrarPanel}

@@ -5,11 +5,13 @@
    *  - Formulario: el formulario real de la tarea en un marco (`bonitaframe…`, para que avise al enviar y la lista se
    *    vuelva a consultar), sin borde y a todo el alto de su contenido. La cabecera del caso (cliente, fase, ticket,
    *    prioridad…) la dibuja el propio formulario: aquí no se repite. Una tarea ya realizada no tiene formulario que
-   *    enviar: se ve «Enviado · <resultado>» y la vista del caso de Bonita.
+   *    enviar: se ve «Enviado · <resultado>», el historial del caso (`HistorialDelCaso`: solicitud, validaciones, diseño,
+   *    cierre, desenlace y comentarios, en orden cronológico) y la vista del caso de Bonita.
    *  - Comentarios: los del caso, y el campo para publicar uno (`POST bpm/comment`).
    *  - Vista global: el recorrido real del caso por `GestionPreventa`.
    */
   import { urlDelFormularioDeTarea, urlDelResumenDeCaso } from '$lib/bonita/marco';
+  import HistorialDelCaso from './HistorialDelCaso.svelte';
   import Iconos from './Iconos.svelte';
   import { altoDelContenido } from './altura';
   import {
@@ -32,11 +34,12 @@
     pestana: Pestana;
     comentarios: Servicios['comentarios'];
     comentar: Servicios['comentar'];
+    historial: Servicios['historial'];
     avisar: (mensaje: string) => void;
     alCerrar: () => void;
     alCambiarPestana: (p: Pestana) => void;
   }
-  const { tarea, todas, pestana, comentarios, comentar, avisar, alCerrar, alCambiarPestana }: Props = $props();
+  const { tarea, todas, pestana, comentarios, comentar, historial, avisar, alCerrar, alCambiarPestana }: Props = $props();
 
   /** El largo máximo de un comentario en el motor (`process_comment.content`, VARCHAR(512)). */
   const LARGO_MAXIMO = 512;
@@ -134,6 +137,7 @@
             <p class="texto">{resultado?.descripcion ?? `Cerrada el ${fechaDelDiseno(fechaDelMotor(tarea.fecha))}.`}</p>
           </div>
         </div>
+        <HistorialDelCaso {tarea} cargar={historial} />
         <iframe
           id="bonitaframePortalCaso"
           class="marco-tarea"

@@ -14,6 +14,7 @@ import {
   recortarFoto,
   type Tarea,
 } from './datos';
+import { cargarHistorial } from './historial';
 
 export interface Servicios {
   usuaria: typeof cargarUsuaria;
@@ -23,6 +24,8 @@ export interface Servicios {
   completar: (t: Tarea[]) => Promise<Tarea[]>;
   comentarios: typeof cargarComentarios;
   comentar: typeof publicarComentario;
+  /** El historial del caso de una tarea realizada (`historial.ts`). */
+  historial: (caseId: string, version: string, terminado: boolean) => ReturnType<typeof cargarHistorial>;
   /** La foto de perfil de este navegador (`''` si no hay). */
   leerFoto: typeof leerFoto;
   guardarFoto: typeof guardarFoto;
@@ -47,6 +50,7 @@ export const SERVICIOS_REALES: Servicios = {
   completar: (t) => completarConHubspot(t),
   comentarios: cargarComentarios,
   comentar: publicarComentario,
+  historial: (caseId, version, terminado) => cargarHistorial(caseId, version, terminado),
   leerFoto,
   guardarFoto,
   recortarFoto,

@@ -1051,6 +1051,69 @@ body {
 .ofelia .panel-cuerpo.con-marco .banda-enviado {
   margin: 20px 20px 0;
 }
+/* Historial del caso (tarea realizada): la línea de tiempo del recorrido, con campos, enlaces y notas */
+.ofelia .panel-cuerpo.con-marco .historial-caso {
+  margin: 16px 20px 0;
+  border-radius: 18px;
+}
+.ofelia .historial-resultado {
+  font-weight: 600;
+  margin-left: 4px;
+}
+.ofelia .historial .evento-comentario .paso-circulo {
+  background: #f6e1e9;
+}
+.ofelia .historial-campos {
+  margin: 8px 0 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.ofelia .historial-campo {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) 1fr;
+  gap: 8px;
+}
+.ofelia .historial-campo dt {
+  color: #6b6e7a;
+}
+.ofelia .historial-campo dd {
+  margin: 0;
+  color: #14161f;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ofelia .historial-campo a,
+.ofelia .historial-adjuntos a {
+  color: #9a1446;
+  text-decoration: underline;
+}
+.ofelia .historial-adjuntos {
+  margin: 0;
+  padding-left: 16px;
+}
+.ofelia .historial-nota {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #14161f;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ofelia .historial-etiqueta {
+  color: #6b6e7a;
+}
+.ofelia .historial-aviso {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: #6b6e7a;
+  font-style: italic;
+}
+@media (max-width: 560px) {
+  .ofelia .historial-campo {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
 .ofelia .marco-tarea {
   display: block;
   width: 100%;
