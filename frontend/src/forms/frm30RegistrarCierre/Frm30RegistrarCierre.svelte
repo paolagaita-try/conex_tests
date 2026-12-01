@@ -138,7 +138,7 @@
   {#if entrada}
     <EstadoDeEntrada motivo={entrada} />
   {:else}
-    {#if enviado}<AcuseFlotante mensaje="Cierre registrado" />{/if}
+    {#if enviado}<AcuseFlotante mensaje="Cierre registrado · el ticket pasó a «Cerrado»" />{/if}
 
     <!-- Enviado: sin la cabecera del caso, solo la vista «enviado» centrada (decisión de la usuaria, 2026-12-01). -->
     {#if !enviado}
