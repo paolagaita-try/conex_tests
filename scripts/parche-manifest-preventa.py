@@ -9,7 +9,8 @@ después de cada `generar` hay que correr:
     PYTHONUTF8=1 python scripts/parche-manifest-preventa.py
 
 Permisos que añade:
-- `GET|extension/preventa/contexto` a los tres formularios (precarga del CRM).
+- `GET|extension/preventa/contexto` a los cuatro formularios (precarga del CRM): validar, diseñar, registrar el
+  cierre (`frm30RegistrarCierre`, versión 1.7 del pool) y la vista del caso.
 - `POST|extension/preventa/enValidacion` solo a `frm10ValidarSolicitud` (versión 1.6: al abrir la tarea,
   el ticket pasa de «Solicitud recibida» a «En validación»).
 - A la página propia `portalTareas` (versión 1.7, el portal de tareas): `GET|extension/preventa/resumen` (asunto,
@@ -31,7 +32,7 @@ import sys
 from pathlib import Path
 
 ANTIGUO = "GET|extension/preventa"
-FORMULARIOS = ("frm10ValidarSolicitud", "frm20DisenarPropuesta", "frmOverview")
+FORMULARIOS = ("frm10ValidarSolicitud", "frm20DisenarPropuesta", "frm30RegistrarCierre", "frmOverview")
 PORTAL = "portalTareas"
 PERMISOS = {
     "GET|extension/preventa/contexto": FORMULARIOS,

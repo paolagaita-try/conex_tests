@@ -24,15 +24,20 @@ class PlantillaCorreoTarea {
             'el formulario ya trae cargada la información del ticket, el Negocio y el cliente.'
     static final String INTRO_DISENAR = 'La solicitud fue validada como viable. Ahora te toca diseñar la propuesta: ' +
             'registra la valoración, la propuesta, el repositorio y los adjuntos.'
+    /** Tercer aviso (versión 1.7 del pool): la propuesta ya está entregada y falta registrar el cierre. */
+    static final String INTRO_CERRAR = 'La propuesta quedó entregada a ventas. Ahora te toca registrar el cierre: ' +
+            'el link del video y el de la documentación (al menos uno). Al enviarlo, el ticket pasa a «Cerrado» en HubSpot.'
 
     /**
      * Lo que cambia de un aviso a otro, por tarea (su nombre visible en el proceso): el párrafo de introducción y el
      * estado del ticket en HubSpot cuando la tarea llega (1.6: al asignarse sigue «Solicitud recibida»; pasa a «En
-     * validación» cuando la consultora abre la tarea). Así el segundo aviso dice que la solicitud avanzó.
+     * validación» cuando la consultora abre la tarea). Así el segundo aviso dice que la solicitud avanzó, y el tercero
+     * (1.7, «Registrar el cierre») que la propuesta ya está en «Entregado a ventas».
      */
     static final Map<String, Map<String, String>> POR_TAREA = [
             'validar la solicitud' : [introduccion: INTRO_VALIDAR, estado: 'Solicitud recibida'],
-            'diseñar la propuesta': [introduccion: INTRO_DISENAR, estado: 'Asignado / En diseño']
+            'diseñar la propuesta': [introduccion: INTRO_DISENAR, estado: 'Asignado / En diseño'],
+            'registrar el cierre' : [introduccion: INTRO_CERRAR, estado: 'Entregado a ventas']
     ]
 
     static Map<String, String> segunTarea(Object tarea) {

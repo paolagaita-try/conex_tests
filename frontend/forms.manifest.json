@@ -106,6 +106,25 @@
       ]
     },
     {
+      "id": "frm30RegistrarCierre",
+      "tipo": "negocio",
+      "custompage": "custompage_frm30RegistrarCierre",
+      "displayName": "Registrar el cierre",
+      "descripcion": "Pantalla de la tarea 30_registrarCierre (contrato ctr_30_registrarCierre): formulario frm_30_registrarCierre de la matriz de formularios.",
+      "familia": "interno",
+      "userTask": "30_registrarCierre",
+      "contrato": "ctr_30_registrarCierre",
+      "permisos": [
+        "GET|bpm/userTask",
+        "POST|bpm/userTask",
+        "GET|bpm/humanTask",
+        "GET|bpm/case",
+        "GET|system/session",
+        "GET|extension/consultas",
+        "GET|extension/preventa/contexto"
+      ]
+    },
+    {
       "id": "frmOverview",
       "tipo": "negocio",
       "custompage": "custompage_frmOverview",
@@ -142,9 +161,9 @@
         "GET|extension/consultas/caso",
         "GET|bpm/archivedHumanTask",
         "GET|bpm/comment",
-        "GET|bpm/process",
         "GET|bpm/archivedComment",
-        "POST|bpm/comment"
+        "POST|bpm/comment",
+        "GET|bpm/process"
       ]
     },
     {

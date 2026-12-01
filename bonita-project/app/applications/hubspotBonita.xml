@@ -6,6 +6,7 @@
     <applicationPages>
       <applicationPage customPage="custompage_frm10ValidarSolicitud" token="frm10ValidarSolicitud" />
       <applicationPage customPage="custompage_frm20DisenarPropuesta" token="frm20DisenarPropuesta" />
+      <applicationPage customPage="custompage_frm30RegistrarCierre" token="frm30RegistrarCierre" />
       <applicationPage customPage="custompage_frmOverview" token="frmOverview" />
       <applicationPage customPage="custompage_portalTareas" token="portalTareas" />
     </applicationPages>

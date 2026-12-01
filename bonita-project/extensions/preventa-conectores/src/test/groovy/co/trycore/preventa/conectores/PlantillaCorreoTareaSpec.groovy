@@ -82,6 +82,34 @@ class PlantillaCorreoTareaSpec extends Specification {
         PlantillaCorreoTarea.segunTarea(' DISEÑAR LA PROPUESTA ').estado == 'Asignado / En diseño'
     }
 
+    def "el aviso de «Registrar el cierre» (1.7) dice que la propuesta está entregada y que falta el cierre"() {
+        when:
+        def cerrar = [nombre: 'Viviana', tarea: 'Registrar el cierre', ticketAsunto: 'Preventa ACME', ticketId: '9',
+                      enlace: 'http://x/apps/hubspotBonita/frm30RegistrarCierre/?id=3']
+        def html = PlantillaCorreoTarea.html(cerrar)
+        def texto = PlantillaCorreoTarea.texto(cerrar)
+
+        then: 'asunto de la tarea nueva, con el asunto del ticket'
+        PlantillaCorreoTarea.asunto(cerrar) == 'Nueva tarea de Preventa: Registrar el cierre · Preventa ACME'
+
+        and: 'el HTML lleva su párrafo propio, el estado «Entregado a ventas» y el enlace a su formulario'
+        html.contains(PlantillaCorreoTarea.INTRO_CERRAR)
+        html.contains('Ahora te toca registrar el cierre')
+        html.contains('>Entregado a ventas<')
+        html.contains('href="http://x/apps/hubspotBonita/frm30RegistrarCierre/?id=3"')
+        !html.contains(PlantillaCorreoTarea.INTRO_VALIDAR)
+        !html.contains(PlantillaCorreoTarea.INTRO_DISENAR)
+        !(html =~ /\{\{\w+\}\}/).find()
+
+        and: 'la versión de texto plano dice lo mismo'
+        texto.contains(PlantillaCorreoTarea.INTRO_CERRAR)
+        texto.contains('Estado:    Entregado a ventas')
+        texto.contains('Tarea:     Registrar el cierre')
+
+        and: 'la clave no depende de mayúsculas ni espacios'
+        PlantillaCorreoTarea.segunTarea(' REGISTRAR EL CIERRE ').estado == 'Entregado a ventas'
+    }
+
     def "SMTP: duplica el punto inicial de línea"() {
         expect:
         ClienteSmtp.conPuntos('a\r\n.b\r\n..c') == 'a\r\n..b\r\n...c\r\n'

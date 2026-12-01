@@ -12,6 +12,7 @@ activado en el sistema (`prefers-reduced-motion: reduce`) se quedan quietas.
 | Fuente | Destino en el servidor |
 |---|---|
 | `bonita-project/app/login/login.jsp` | `server/webapps/bonita/login.jsp` |
+| `bonita-project/app/login/index.html` | `server/webapps/bonita/index.html` (raíz `/bonita/`: lleva al portal `apps/hubspotBonita/` en vez del catálogo de aplicaciones `apps/appDirectoryBonita`; decisión de la usuaria del 2026-12-01) |
 | `bonita-project/app/login/login-preventa/` (`login.css`, `login.js`, `logo-ofelia.png`) | `server/webapps/bonita/login-preventa/` |
 | `frontend/src/lib/preventa/fuentes/` (`*.woff2`, `OFL-*.txt`) | `server/webapps/bonita/login-preventa/fuentes/` |
 
@@ -70,8 +71,8 @@ bundle desempaquetado, antes del assembly. El enforcer `carpeta-del-bundle` fall
 
 En un Tomcat de Bonita ya instalado:
 
-1. Copia de seguridad de `<tomcat>/server/webapps/bonita/login.jsp`.
-2. Copiar `login.jsp` y la carpeta `login-preventa/` (con `fuentes/`) a `<tomcat>/server/webapps/bonita/`. Lo más
+1. Copia de seguridad de `<tomcat>/server/webapps/bonita/login.jsp` y de `index.html`.
+2. Copiar `login.jsp`, `index.html` y la carpeta `login-preventa/` (con `fuentes/`) a `<tomcat>/server/webapps/bonita/`. Lo más
    sencillo es tomarlos de un bundle construido con `-Pbundle` (`server/webapps/bonita/`), que ya los reúne.
 3. Definir `PREVENTA_MIDDLEWARE_URL` con la URL pública del middleware, p. ej. en `<tomcat>/server/bin/setenv.sh`
    (`export PREVENTA_MIDDLEWARE_URL=https://middleware.ejemplo.com`) o `setenv.bat`

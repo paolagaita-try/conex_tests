@@ -1,28 +1,28 @@
 ---
-actualizado: 2026-11-27
+actualizado: 2026-12-01
 capa: 1
 motor: Bonita
 deriva_de: docs/07-bonita/insumo-preventa/reunion-socializacion.md, docs/07-bonita/insumo-preventa/Proceso_Preventa_Bonita.bpmn, docs/07-bonita/bdm.md, docs/08-construccion/plan-v2-bonita-first.md
 pool: GestionPreventa
-version: 1.6
+version: 1.7
 ---
 
 # Capa 1 — Proceso BPMN para Bonita — Gestión de Preventa
 
-> Fuente: la reunión de socialización (`insumo-preventa/reunion-socializacion.md`) y la decisión del 2026-11-24 «Bonita-first» (`docs/08-construccion/plan-v2-bonita-first.md`), que reemplaza el alcance «solo carril del orquestador» del 12-nov. El equipo de Preventa **no vuelve a entrar a HubSpot**: la consultora asignada encuentra su tarea en Bonita, valida la solicitud y diseña la propuesta en formularios, y Bonita escribe todo en el CRM (stage, notas, propiedades del Negocio, adjuntos). El borrador del proceso completo (40 tareas) sigue archivado en `insumo-preventa/borrador-proceso-completo/`.
+> Fuente: la reunión de socialización (`insumo-preventa/reunion-socializacion.md`) y la decisión del 2026-11-24 «Bonita-first» (`docs/08-construccion/plan-v2-bonita-first.md`), que reemplaza el alcance «solo carril del orquestador» del 12-nov. El equipo de Preventa **no vuelve a entrar a HubSpot**: la consultora asignada encuentra su tarea en Bonita, valida la solicitud, diseña la propuesta y registra el cierre en formularios, y Bonita escribe todo en el CRM (stage, notas, propiedades del Negocio, adjuntos). Desde la versión 1.7 (decisión de la usuaria del 2026-12-01) el caso no termina en «Entregado a ventas»: la misma consultora registra el cierre (enlaces de video y de documentación) y Bonita cierra el ticket. El borrador del proceso completo (40 tareas) sigue archivado en `insumo-preventa/borrador-proceso-completo/`.
 
 ## Convenciones
 
-- **IDs**: tareas `<N>_<accion>`, donde `N` es el número de la actividad del insumo (`A03` → `3_consultarTicket`); las tareas nuevas de la v2 usan `10_` (validar), `11_`/`12_` (cambios de stage tras validar) y `20_` (diseñar); compuertas `gwXor_<n>`; eventos `inicio` y `fin_*`.
+- **IDs**: tareas `<N>_<accion>`, donde `N` es el número de la actividad del insumo (`A03` → `3_consultarTicket`); las tareas nuevas de la v2 usan `10_` (validar), `11_`/`12_` (cambios de stage tras validar) y `20_` (diseñar); las de la versión 1.7, `30_` (registrar el cierre) y `31_` (cerrar el ticket tras el registro); compuertas `gwXor_<n>`; eventos `inicio` y `fin_*`.
 - **Antes del caso**: `A01` (registrar el negocio con su MEDDPICC) y `A02` (crear el ticket) ocurren en HubSpot. El caso se instancia cuando se crea el ticket: el webhook de app `ticket.creation` llega al middleware externo, que instancia el proceso.
 - **Tipo de tarea** (nombres de Bonita): `human`, `service`, `script`, `call activity`.
 - **Compuertas**: `exclusive (XOR)`. Toda exclusiva declara una **salida por defecto**.
 - **Salidas de compuerta**: «condición → destino» (destino entre backticks) separadas por «; », en orden de evaluación; la salida por defecto va al final con la condición «(por defecto)». La condición es el mismo texto que la columna «Condición» de la transición; su Groovy está en `docs/08-construccion/expresiones.md`.
-- **Ticket y Negocio son objetos distintos de HubSpot**: Bonita mueve de stage solo el **ticket** (pipeline «Mesa de preventa»). Del **Negocio** escribe propiedades (`concepto_viabilidad`, `valoracion_operaciones`, `url_ppta_preventa`, `link_repo_preventa`), notas y adjuntos, pero no su etapa.
+- **Ticket y Negocio son objetos distintos de HubSpot**: Bonita mueve de stage solo el **ticket** (pipeline «Mesa de preventa»). Del **Negocio** escribe propiedades (`concepto_viabilidad`, `valoracion_operaciones`, `url_ppta_preventa`, `link_repo_preventa` y, al registrar el cierre, `documentacion_adicional` y `documentacion_tecnica`), notas y adjuntos, pero no su etapa.
 
 ## Pool y lanes
 
-### `GestionPreventa` 1.6
+### `GestionPreventa` 1.7
 
 | Lane | Actor (actores-proceso.md) | Grupo/rol (bdm.md → Organización) | Actor Bonita | Actor filter |
 |---|---|---|---|---|
@@ -31,11 +31,11 @@ version: 1.6
 
 **Iniciador**: `Orquestador`.
 
-El carril Orquestador es el usuario técnico del middleware y las tareas automáticas. El carril Consultoras tiene las dos tareas humanas; el actor filter `filtroConsultoraDelCaso` hace que cada una llegue **solo** a la consultora que eligió el reparto (owner de HubSpot `ownerElegido` → usuario de Bonita, por `param_consultores`).
+El carril Orquestador es el usuario técnico del middleware y las tareas automáticas. El carril Consultoras tiene las tres tareas humanas (validar, diseñar y registrar el cierre); el actor filter `filtroConsultoraDelCaso` hace que cada una llegue **solo** a la consultora que eligió el reparto (owner de HubSpot `ownerElegido` → usuario de Bonita, por `param_consultores`).
 
 ## Diagrama
 
-### `GestionPreventa` 1.6
+### `GestionPreventa` 1.7
 
 ```mermaid
 flowchart LR
@@ -53,20 +53,22 @@ flowchart LR
   g2{"gwXor_2"}
   n21["21_subirAdjuntos\n(service)"]
   n40["40_entregarAVentas\n(service)"]
-  f1(((fin_entregada)))
+  n30["30_registrarCierre\n(human, consultora)"]
+  n31["31_cerrarTicket\n(service)"]
+  f1(((fin_cerrada)))
   f2(((fin_noViable)))
   inicio --> n3 --> n4 --> n5 --> n6 --> n10 --> g1
   g1 -- "resultadoValidacion = viable" --> n11 --> n20 --> g2
   g2 -- "cantidadAdjuntos > 0" --> n21 --> n40
   g2 -- "default" --> n40
-  n40 --> f1
+  n40 --> n30 --> n31 --> f1
   g1 -- "resultadoValidacion = bloqueado" --> n12 --> n10
   g1 -- "default (no_viable)" --> n13 --> f2
 ```
 
 ## Inventario de tareas
 
-### `GestionPreventa` 1.6
+### `GestionPreventa` 1.7
 
 | ID | Nombre | Tipo Bonita | Lane / actor | Fuente en §12 | Contrato (capa 2) | Conector / comunicación | Operaciones previstas | Notas |
 |---|---|---|---|---|---|---|---|---|
@@ -80,11 +82,13 @@ flowchart LR
 | `13_registrarNoViable` | Cerrar por viabilidad | service | Orquestador | plan v2 paso 3; insumo `EE4`; decisión de la usuaria, 2026-11-24 | — | `conn_hubspotNegocio`, `conn_hubspotActualizar` (síncronos) | según plantilla | Escribe `concepto_viabilidad` = «No Viable (Rechazado)» en el Negocio y pasa el ticket a «Closed» (`4`), «cerrado por viabilidad» |
 | `20_disenarPropuesta` | Diseñar la propuesta | human | Consultoras | plan v2 paso 4; insumo `A15`–`A18` | `ctr_20_disenarPropuesta` | `conn_correoTarea` (síncrono, a la entrada, `IGNORE`), `conn_hubspotNegocio`, `conn_hubspotNota` (síncronos, a la salida) | según plantilla | Al crearse la tarea, la consultora recibe un correo con el enlace (versión 1.5). La consultora carga los cuatro artefactos del Negocio, los adjuntos y la nota de propuesta |
 | `21_subirAdjuntos` | Subir los adjuntos de la propuesta al Negocio | service | Orquestador | plan v2 paso 4 | — | `conn_hubspotArchivos` (síncrono) | según plantilla | Solo si la consultora adjuntó documentos (`gwXor_2`): el conector exige una lista no vacía |
-| `40_entregarAVentas` | Cambiar estado del ticket a «Entregado a ventas» | service | Orquestador | insumo `A40`; reunión 28:22 | — | `conn_hubspotActualizar` (síncrono) | según plantilla | No cambia el propietario |
+| `40_entregarAVentas` | Cambiar estado del ticket a «Entregado a ventas» | service | Orquestador | insumo `A40`; reunión 28:22 | — | `conn_hubspotActualizar` (síncrono) | según plantilla | No cambia el propietario. Desde la versión 1.7 el caso no termina aquí: sigue en `30_registrarCierre` |
+| `30_registrarCierre` | Registrar el cierre | human | Consultoras | versión 1.7, decisión de la usuaria del 2026-12-01 | `ctr_30_registrarCierre` | `conn_correoTarea` (síncrono, a la entrada, `IGNORE`), `conn_hubspotNegocio` (síncrono, a la salida) | según plantilla | La misma consultora del caso recibe el correo y registra el link de video y el de documentación (al menos uno); a la salida, Bonita los escribe en el Negocio. Mientras no lo envía, el ticket sigue en «Entregado a ventas» |
+| `31_cerrarTicket` | Cerrar el ticket en HubSpot | service | Orquestador | versión 1.7, decisión de la usuaria del 2026-12-01 | — | `conn_hubspotActualizar` (síncrono) | según plantilla | Pasa el ticket a «Closed» (`param_stageCerrado`, `4`) sin cambiar el propietario y, después, deja el caso en `cerrada` con su fecha de cierre. Sin nota en HubSpot (decisión de la usuaria) |
 
 ## Compuertas
 
-### `GestionPreventa` 1.6
+### `GestionPreventa` 1.7
 
 | ID | Tipo | Después de | Variable o atributo que decide | Salidas (condición → destino) | Salida por defecto |
 |---|---|---|---|---|---|
@@ -93,15 +97,21 @@ flowchart LR
 
 ## Eventos
 
-### `GestionPreventa` 1.6
+### `GestionPreventa` 1.7
 
 | ID | Tipo | Posición (inicio / intermedio / borde de `<tarea>` / fin) | Disparador o duración | Fuente en §12 | Destino |
 |---|---|---|---|---|---|
 | `inicio` | none | inicio | instanciación por el actor `Orquestador` al crearse el ticket en HubSpot (`ctr_instanciacion`) | insumo `SE1`, `A01`, `A02`; reunión 08:12 | `3_consultarTicket` |
-| `fin_entregada` | none | fin | — | insumo `A40` (ticket en «Entregado a ventas») | — |
+| `fin_cerrada` | none | fin | — | versión 1.7, decisión de la usuaria del 2026-12-01 (enlaces del cierre en el Negocio y ticket «Closed»); sustituye a `fin_entregada` | — |
 | `fin_noViable` | none | fin | — | insumo `EE4` (requerimiento no viable) | — |
 
 **Camino «no viable»** (decisión de la usuaria, 2026-11-24): **cerrado por viabilidad**. La nota de validación, que empieza por «Cerrado por viabilidad:», la deja `conn_hubspotNota` a la salida de `10_validarSolicitud` en el ticket y el Negocio; `13_registrarNoViable` escribe `concepto_viabilidad` (siempre «No Viable (Rechazado)», lo fija el proceso) en el Negocio y pasa el ticket a «Closed» (`param_stageCerrado` = `4`); el caso termina en `fin_noViable`.
+
+**Registrar el cierre** (versión 1.7, decisión de la usuaria del 2026-12-01): con la propuesta entregada (`40_entregarAVentas`, ticket en «Entregado a ventas»), Bonita crea la tercera tarea humana, `30_registrarCierre`, para **la misma consultora** del caso (actor filter `filtroConsultoraDelCaso`), con su correo de tarea asignada como las de validar y diseñar. Tiene dos campos, «Link de video» y «Link de documentación»: no se puede enviar con los dos vacíos (constraint `alMenosUnEnlace`) y cada uno, si se escribe, debe ser un enlace `http(s)://` (constraints `linkVideo_valido` y `linkDocumentacion_valido`). Mientras no se envía, el ticket sigue en «Entregado a ventas». Al enviar, `conn_hubspotNegocio` escribe en el Negocio solo los enlaces no vacíos y `31_cerrarTicket` pasa el ticket a «Closed» (`param_stageCerrado`); el caso termina en `fin_cerrada`. **Sin nota adicional** en HubSpot (decisión de la usuaria: «lo único que pasa es que el ticket cambia de estado a cierre», además de los enlaces). Si el ticket ya está «Closed» en HubSpot cuando la consultora abre la tarea, el formulario lo avisa («El ticket ya está cerrado en HubSpot; puedes registrar los enlaces igual») y deja enviar: volver a escribir el stage `4` no cambia nada.
+
+**Mapeo provisional de los enlaces del cierre a propiedades del Negocio** (decisión de la usuaria del 2026-12-01, hasta que creen propiedades propias): «Link de video» → `documentacion_adicional`; «Link de documentación» → `documentacion_tecnica`. Las dos existen en el Negocio como `string`/`text` con formato URL (HubSpot responde 400 `INVALID_URL` si el valor no es una URL). El mapeo vive en dos constantes, una por lado, y se cambia en esos dos sitios: el Groovy de `conn_hubspotNegocio.30_registrarCierre.propiedadesJson` (`docs/08-construccion/expresiones.md`, el mapa `propiedades` del principio) y `PROPIEDADES_DEL_NEGOCIO` de `frontend/src/forms/frm30RegistrarCierre/textos.ts` (de dónde precarga el formulario los valores iniciales); cambiarlo es un cambio de proceso (subir la versión del pool, regla 6).
+
+**Casos de versiones anteriores**: los casos que ya corren en la 1.6 no reciben la tarea de cierre (terminan en `fin_entregada` con el ticket en «Entregado a ventas» y se cierran a mano en HubSpot); no hay cierre retroactivo.
 
 **Concepto de viabilidad** (versión 1.4, reglas aprobadas por la usuaria el 2026-11-25): `concepto_viabilidad` es en HubSpot una enumeración (select) cuyo valor interno es igual a la etiqueta, con cuatro opciones: «Aprobado (Viable)», «Aprobado con Condiciones», «No Viable (Rechazado)» y «Requiere más información». Quien decide el camino es `resultado` (viable / bloqueado / no viable), y cada resultado fija qué concepto vale (`ctr_10_validarSolicitud`):
 
@@ -117,7 +127,7 @@ Las tareas humanas no llevan temporizador de borde: HubSpot ya vigila los ANS de
 
 ## Transiciones
 
-### `GestionPreventa` 1.6
+### `GestionPreventa` 1.7
 
 | Desde | Hacia | Condición (si aplica) | Variable que la evalúa | Δestado (catalogo-estados.md) |
 |---|---|---|---|---|
@@ -137,11 +147,13 @@ Las tareas humanas no llevan temporizador de borde: HubSpot ya vigila los ANS de
 | `gwXor_2` | `21_subirAdjuntos` | cantidadAdjuntos > 0 | `Preventa.cantidadAdjuntos` | — |
 | `gwXor_2` | `40_entregarAVentas` | (por defecto) | `Preventa.cantidadAdjuntos` | — |
 | `21_subirAdjuntos` | `40_entregarAVentas` | — | — | — |
-| `40_entregarAVentas` | `fin_entregada` | — | — | `propuestaDisenada` → `entregadaAVentas` |
+| `40_entregarAVentas` | `30_registrarCierre` | — | — | `propuestaDisenada` → `entregadaAVentas` |
+| `30_registrarCierre` | `31_cerrarTicket` | — | — | — |
+| `31_cerrarTicket` | `fin_cerrada` | — | — | `entregadaAVentas` → `cerrada` |
 
 ## Conectores por tarea
 
-### `GestionPreventa` 1.6
+### `GestionPreventa` 1.7
 
 | Tarea | Conector (catalogo-conectores.md) | Modo | Momento (entrada / salida de la tarea) | Entrada (process variable o atributo) | Salida (destino) | Manejo de fallo |
 |---|---|---|---|---|---|---|
@@ -161,12 +173,15 @@ Las tareas humanas no llevan temporizador de borde: HubSpot ya vigila los ANS de
 | `20_disenarPropuesta` | `conn_hubspotNota` (propio `hubspot-nota-crear`) | síncrono | salida | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotNota.20_disenarPropuesta.urlBase`); `cuerpo` ← `la nota de la propuesta con los enlaces de los artefactos` (`conn_hubspotNota.20_disenarPropuesta.cuerpo`); `ticketId` ← `el identificador del ticket del caso` (`conn_hubspotNota.20_disenarPropuesta.ticketId`); `dealId` ← `el Negocio asociado al ticket del caso` (`conn_hubspotNota.20_disenarPropuesta.dealId`) | — | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
 | `21_subirAdjuntos` | `conn_hubspotArchivos` (propio `hubspot-archivo-subir`) | síncrono | entrada | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotArchivos.21_subirAdjuntos.urlBase`); `documentos` ← `los adjuntos de la propuesta del caso` (`conn_hubspotArchivos.21_subirAdjuntos.documentos`); `dealId` ← `el Negocio asociado al ticket del caso` (`conn_hubspotArchivos.21_subirAdjuntos.dealId`); `ticketId` ← `el identificador del ticket del caso` (`conn_hubspotArchivos.21_subirAdjuntos.ticketId`) | — | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
 | `40_entregarAVentas` | `conn_hubspotActualizar` (propio `hubspot-ticket-actualizar`) | síncrono | entrada | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotActualizar.40_entregarAVentas.urlBase`); `rutaTickets` ← `la ruta de tickets de la API de HubSpot del entorno` (`conn_hubspotActualizar.40_entregarAVentas.rutaTickets`); `ticketId` ← `el identificador del ticket del caso` (`conn_hubspotActualizar.40_entregarAVentas.ticketId`); `stageId` ← `el stage Entregado a ventas del entorno` (`conn_hubspotActualizar.40_entregarAVentas.stageId`); `ownerId` ← `vacío, no cambia el propietario` (`conn_hubspotActualizar.40_entregarAVentas.ownerId`) | — | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
+| `30_registrarCierre` | `conn_correoTarea` (propio `correo-tarea-asignada`) | síncrono | entrada | `host` ← `el servidor SMTP del entorno` (`conn_correoTarea.30_registrarCierre.host`); `puerto` ← `el puerto SMTP del entorno` (`conn_correoTarea.30_registrarCierre.puerto`); `starttls` ← `si el entorno cifra la conexión SMTP con STARTTLS` (`conn_correoTarea.30_registrarCierre.starttls`); `usuario` ← `la cuenta remitente del entorno, que también autentica` (`conn_correoTarea.30_registrarCierre.usuario`); `contrasena` ← `la contraseña de aplicación de la cuenta remitente (marcador sin-configurar en el repositorio: el conector usa entonces la variable de entorno PREVENTA_SMTP_CONTRASENA del servidor)` (`conn_correoTarea.30_registrarCierre.contrasena`); `remitenteNombre` ← `el nombre visible del remitente` (`conn_correoTarea.30_registrarCierre.remitenteNombre`); `para` ← `el correo profesional en Bonita de la consultora a la que se asignó la tarea (o, si todavía no está asignada, de la que param_consultores da al consultor del caso)` (`conn_correoTarea.30_registrarCierre.para`); `nombre` ← `el nombre del consultor del caso` (`conn_correoTarea.30_registrarCierre.nombre`); `tarea` ← `el nombre de la tarea` (`conn_correoTarea.30_registrarCierre.tarea`); `enlace` ← `la dirección de la tarea en la aplicación de Bonita del entorno` (`conn_correoTarea.30_registrarCierre.enlace`); `ticketId` ← `el identificador del ticket del caso` (`conn_correoTarea.30_registrarCierre.ticketId`); `ticketAsunto` ← `el asunto del ticket del caso` (`conn_correoTarea.30_registrarCierre.ticketAsunto`); `dealId` ← `el Negocio asociado al ticket del caso` (`conn_correoTarea.30_registrarCierre.dealId`); `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_correoTarea.30_registrarCierre.urlBase`); `rutaTickets` ← `la ruta de tickets de la API de HubSpot del entorno` (`conn_correoTarea.30_registrarCierre.rutaTickets`) | — | `IGNORE`: si el correo no sale, la tarea se asigna igual, el caso sigue y el fallo queda en el log del servidor |
+| `30_registrarCierre` | `conn_hubspotNegocio` (propio `hubspot-negocio-actualizar`) | síncrono | salida | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotNegocio.30_registrarCierre.urlBase`); `dealId` ← `el Negocio asociado al ticket del caso` (`conn_hubspotNegocio.30_registrarCierre.dealId`); `propiedadesJson` ← `los enlaces del cierre que no estén vacíos (el link de video y el de documentación), cada uno en la propiedad del Negocio que le da el mapeo provisional, en JSON` (`conn_hubspotNegocio.30_registrarCierre.propiedadesJson`) | — | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
+| `31_cerrarTicket` | `conn_hubspotActualizar` (propio `hubspot-ticket-actualizar`) | síncrono | entrada | `urlBase` ← `la dirección base de la API de HubSpot del entorno` (`conn_hubspotActualizar.31_cerrarTicket.urlBase`); `rutaTickets` ← `la ruta de tickets de la API de HubSpot del entorno` (`conn_hubspotActualizar.31_cerrarTicket.rutaTickets`); `ticketId` ← `el identificador del ticket del caso` (`conn_hubspotActualizar.31_cerrarTicket.ticketId`); `stageId` ← `el stage Closed del entorno` (`conn_hubspotActualizar.31_cerrarTicket.stageId`); `ownerId` ← `vacío, no cambia el propietario` (`conn_hubspotActualizar.31_cerrarTicket.ownerId`) | — | la tarea queda en fallo (comportamiento por defecto de Bonita) y se reintenta desde la administración |
 
-**Aviso por correo de cada tarea nueva** (versión 1.5, aprobado por la usuaria el 2026-11-26): `conn_correoTarea` corre **a la entrada** de `10_validarSolicitud` y `20_disenarPropuesta`, después del actor filter (que ya asignó la tarea), así que avisa también cuando la validación vuelve tras «bloqueado» (`12_pasarAEnEspera` → `10_validarSolicitud` crea una tarea nueva). Envía un correo HTML (plantilla aprobada, con el logo de Trycore incrustado por CID) más su versión de texto plano al correo profesional de la consultora asignada (columna «Correo» de los usuarios, `bdm.md`), por SMTP con STARTTLS (Gmail / Google Workspace: `smtp.gmail.com`, puerto 587, contraseña de aplicación). Asunto: «Nueva tarea de Preventa: <tarea> · <asunto del ticket>». La ficha del correo lleva la tarea, la prioridad del ticket (`hs_ticket_priority`) y el nombre del Negocio (`dealname`), que el conector lee de HubSpot en ese momento (si la lectura falla, el correo sale igual con «—» y «Prioridad sin definir»), el asunto y el id del ticket y la fecha de asignación (hora de Bogotá). El botón abre la tarea en la aplicación `hubspotBonita` (`param_bonitaUrlBase`). Con `IGNORE`, si el correo no sale (SMTP caído, credenciales mal), la tarea queda asignada igual, el caso sigue y el conector deja el motivo en el log del servidor (WARN «correo-tarea-asignada: NO se envió…»). El diseño vive en un solo fichero del módulo, `preventa-conectores/src/main/resources/correo/correo-tarea-asignada.html`.
+**Aviso por correo de cada tarea nueva** (versión 1.5, aprobado por la usuaria el 2026-11-26): `conn_correoTarea` corre **a la entrada** de `10_validarSolicitud`, `20_disenarPropuesta` y, desde la versión 1.7, `30_registrarCierre` (con el ticket en «Entregado a ventas»), después del actor filter (que ya asignó la tarea), así que avisa también cuando la validación vuelve tras «bloqueado» (`12_pasarAEnEspera` → `10_validarSolicitud` crea una tarea nueva). Envía un correo HTML (plantilla aprobada, con el logo de Trycore incrustado por CID) más su versión de texto plano al correo profesional de la consultora asignada (columna «Correo» de los usuarios, `bdm.md`), por SMTP con STARTTLS (Gmail / Google Workspace: `smtp.gmail.com`, puerto 587, contraseña de aplicación). Asunto: «Nueva tarea de Preventa: <tarea> · <asunto del ticket>». La ficha del correo lleva la tarea, la prioridad del ticket (`hs_ticket_priority`) y el nombre del Negocio (`dealname`), que el conector lee de HubSpot en ese momento (si la lectura falla, el correo sale igual con «—» y «Prioridad sin definir»), el asunto y el id del ticket y la fecha de asignación (hora de Bogotá). El botón abre la tarea en la aplicación `hubspotBonita` (`param_bonitaUrlBase`). Con `IGNORE`, si el correo no sale (SMTP caído, credenciales mal), la tarea queda asignada igual, el caso sigue y el conector deja el motivo en el log del servidor (WARN «correo-tarea-asignada: NO se envió…»). El diseño vive en un solo fichero del módulo, `preventa-conectores/src/main/resources/correo/correo-tarea-asignada.html`.
 
 Los seis conectores son **propios** del proyecto (`bonita-project/extensions/preventa-conectores`): REST nativo de Bonita hacia HubSpot; no se usa el conector oficial Bonita–HubSpot (Beta, sin tickets). `hubspot-negocio-actualizar`, `hubspot-nota-crear` y `hubspot-archivo-subir` (y la salida `dealId` de `hubspot-ticket-leer`) los implementa otra unidad de trabajo (ver `docs/08-construccion/conectores-escritura-hubspot.md`). El token de la Private App **no es una entrada**: la implementación lo lee de la variable de entorno `HUBSPOT_PRIVATE_APP_TOKEN`. En «Salida (destino)», la parte derecha de cada `←` es la salida del conector.
 
-**Conectores condicionales**: `hubspot-negocio-actualizar` exige propiedades no vacías y `hubspot-archivo-subir` una lista de documentos no vacía, y un conector de Bonita no se salta por condición; por eso el concepto de viabilidad se escribe en las ramas `11_pasarADiseno` / `12_pasarAEnEspera` / `13_registrarNoViable` (siempre lleva valor: lo elige la consultora con «viable» y lo fija el proceso con «bloqueado» y «no viable») y los adjuntos en `21_subirAdjuntos` solo si los hay (`gwXor_2`).
+**Conectores condicionales**: `hubspot-negocio-actualizar` exige propiedades no vacías y `hubspot-archivo-subir` una lista de documentos no vacía, y un conector de Bonita no se salta por condición; por eso el concepto de viabilidad se escribe en las ramas `11_pasarADiseno` / `12_pasarAEnEspera` / `13_registrarNoViable` (siempre lleva valor: lo elige la consultora con «viable» y lo fija el proceso con «bloqueado» y «no viable») y los adjuntos en `21_subirAdjuntos` solo si los hay (`gwXor_2`). En `30_registrarCierre`, `conn_hubspotNegocio` va a la salida de la tarea humana sin compuerta: el contrato garantiza al menos un enlace (`alMenosUnEnlace`), así que sus propiedades nunca llegan vacías.
 
 **Conectores a la salida de una tarea humana**: corren al terminar la tarea, con los inputs del contrato y las operaciones ya aplicadas `[no verificado]` (orden contrato → operaciones → conectores de salida); por eso sus entradas leen los atributos de `preventa` que la tarea acaba de escribir. Si un conector falla, la tarea queda en fallo y lo ya enviado a HubSpot por los anteriores **no se deshace** (p. ej. adjuntos subidos sin nota): reintentar desde la administración puede duplicar notas o adjuntos.
 
@@ -203,14 +218,14 @@ Los seis conectores son **propios** del proyecto (`bonita-project/extensions/pre
 | En validación | `2` | **Bonita**, REST API extension `preventaContexto` (`POST preventa/enValidacion`) | al pulsar la consultora «Iniciar validación» en la tarea `10_validarSolicitud`, solo desde «Solicitud recibida» (versión 1.6, ajustada el 2026-11-30; configuración propia de la extensión, `stage.recibido` y `stage.enValidacion`, con los mismos valores que `param_stageRecibido` y `param_stageEnValidacion`) |
 | Asignado/En diseño | `3` | **Bonita**, `11_pasarADiseno` | al validar «viable» (`param_stageEnDiseno`) |
 | En espera información del lead | `1425810257` | **Bonita**, `12_pasarAEnEspera` | al validar «bloqueado» (`param_stageEnEspera`); el Negocio queda con `concepto_viabilidad` = «Requiere más información» |
-| Entregado a ventas | `1425810258` | **Bonita**, `40_entregarAVentas` | al terminar `20_disenarPropuesta` (`param_stageEntregado`) |
-| Closed | `4` | el comercial; **Bonita**, `13_registrarNoViable` | manual (reunión 39:22); automático al validar «no viable» (`param_stageCerrado`, decisión de la usuaria, 2026-11-24) |
+| Entregado a ventas | `1425810258` | **Bonita**, `40_entregarAVentas` | al terminar `20_disenarPropuesta` (`param_stageEntregado`); sigue aquí mientras la consultora no envía «Registrar el cierre» (`30_registrarCierre`, versión 1.7) |
+| Closed | `4` | **Bonita**, `13_registrarNoViable` y `31_cerrarTicket` | automático al validar «no viable» (`param_stageCerrado`, decisión de la usuaria, 2026-11-24) y al registrar el cierre (versión 1.7, decisión de la usuaria del 2026-12-01). Antes de la 1.7 lo cerraba a mano el comercial (reunión 39:22); los casos que ya corrían en la 1.6 se siguen cerrando así |
 
-«No viable» cierra el ticket (decisión de la usuaria, 2026-11-24). Los stages 1, 2 y 3 son además la medida de carga de `4_verificarDisponibilidad` («En espera información del lead» no cuenta, está bloqueado por el lead). «Solicitud recibida» entra en la carga desde la versión 1.6 (decisión aprobada por la usuaria el 2026-11-29; cuentan los stages 1, 2 y 3, excluidos el ticket que se asigna y el bot `88449388`): como el ticket ya no pasa a «En validación» al asignarse, un ticket asignado y todavía sin abrir sigue en el stage 1 a nombre de la consultora, y sin contarlo una consultora con diez tickets sin abrir pesaría cero. Solo cuentan los tickets cuyo propietario es una consultora del reparto (los recién creados sin asignar no tienen ese propietario).
+«No viable» cierra el ticket (decisión de la usuaria, 2026-11-24), y desde la versión 1.7 también el registro del cierre: lo que muestra Bonita (el caso en `cerrada`) y lo que muestra HubSpot (el ticket en «Closed», los enlaces en el Negocio) quedan iguales. «Entregado a ventas» no cuenta en la carga del reparto: la tarea «Registrar el cierre» no pesa al asignar tickets nuevos (decisión de la usuaria del 2026-12-01). Los stages 1, 2 y 3 son además la medida de carga de `4_verificarDisponibilidad` («En espera información del lead» no cuenta, está bloqueado por el lead). «Solicitud recibida» entra en la carga desde la versión 1.6 (decisión aprobada por la usuaria el 2026-11-29; cuentan los stages 1, 2 y 3, excluidos el ticket que se asigna y el bot `88449388`): como el ticket ya no pasa a «En validación» al asignarse, un ticket asignado y todavía sin abrir sigue en el stage 1 a nombre de la consultora, y sin contarlo una consultora con diez tickets sin abrir pesaría cero. Solo cuentan los tickets cuyo propietario es una consultora del reparto (los recién creados sin asignar no tienen ese propietario).
 
 ## Process variables (insumo de construcción)
 
-### `GestionPreventa` 1.6
+### `GestionPreventa` 1.7
 
 | Variable | Tipo | Valor por defecto | Transitoria | Justificación (compuerta, conector o transición que la necesita) |
 |---|---|---|---|---|
@@ -218,7 +233,7 @@ Los seis conectores son **propios** del proyecto (`bonita-project/extensions/pre
 
 ## Documentos del proceso
 
-### `GestionPreventa` 1.6
+### `GestionPreventa` 1.7
 
 | Documento | Múltiple | Tarea que lo aporta | Tareas que lo leen | Fuente en §12 |
 |---|---|---|---|---|
@@ -226,8 +241,8 @@ Los seis conectores son **propios** del proyecto (`bonita-project/extensions/pre
 
 ## Verificaciones de diseño (las revisa el gate)
 
-- [x] Toda actividad del carril del orquestador del insumo tiene fila en el inventario (`A03`, `A04`, `A05`, `A06`, `A40`), más las tareas de la v2 (`10`, `11`, `12`, `13`, `20`, `21`).
-- [x] Ninguna lane con dos tareas humanas consecutivas (`10` y `20` están separadas por `gwXor_1` y `11_pasarADiseno`).
+- [x] Toda actividad del carril del orquestador del insumo tiene fila en el inventario (`A03`, `A04`, `A05`, `A06`, `A40`), más las tareas de la v2 (`10`, `11`, `12`, `13`, `20`, `21`) y las de la versión 1.7 (`30`, `31`).
+- [x] Ninguna lane con dos tareas humanas consecutivas (`10` y `20` están separadas por `gwXor_1` y `11_pasarADiseno`; `20` y `30`, por `gwXor_2` y `40_entregarAVentas`).
 - [x] Toda compuerta con todas sus salidas y una por defecto.
 - [x] Toda transición condicional nombra la variable que la evalúa.
 - [x] Toda tarea humana tiene su `ctr_*` reservado.
@@ -240,7 +255,7 @@ Los seis conectores son **propios** del proyecto (`bonita-project/extensions/pre
 - **Ticket con varios Negocios**: `hubspot-ticket-leer` toma el primero asociado; si no hay ninguno, `dealId` queda vacío y los conectores del Negocio dejan la tarea en fallo `[no verificado]`.
 - **Ticket sin Negocio asociado**: `dealId` vacío. Los conectores de Negocio, nota y archivos deben decidir qué hacer (omitir el Negocio y escribir solo en el ticket); lo define su implementación `[no verificado]`.
 - **Reintentos de conectores de salida**: reintentar una tarea humana en fallo puede duplicar notas o adjuntos en HubSpot (ver la nota bajo la tabla de conectores).
-- **Ticket cerrado en HubSpot con el caso abierto**: si el comercial cierra el ticket mientras la tarea está en Bonita, nada lo detecta (antes lo avisaba el middleware a la tarea de espera, retirada en la v2). Lo detectaría la reconciliación, que todavía no existe.
+- **Ticket cerrado en HubSpot con el caso abierto**: si el comercial cierra el ticket mientras la tarea está en Bonita, nada lo detecta (antes lo avisaba el middleware a la tarea de espera, retirada en la v2). Lo detectaría la reconciliación, que todavía no existe. Desde la versión 1.7 hay un caso cubierto: si al abrir «Registrar el cierre» el ticket ya está «Closed», el formulario lo avisa y deja registrar los enlaces.
 - **Versión de la API de HubSpot**: `/crm/v3/objects/tickets` y `/crm/objects/2026-09/tickets` respondieron 200 el 2026-11-12. Se usa la primera; la ruta es parámetro.
 - **URL pública de Bonita para el enlace del correo** (versión 1.5): `param_bonitaUrlBase` vale `http://localhost:8080/bonita` en los tres entornos hasta que exista la dirección pública del servidor; el botón del correo solo abre la tarea desde la máquina del servidor. Cuando exista, se cambia el parámetro y se vuelve a poner en la plantilla el bloque «Si el botón no abre, copia este enlace: …», retirado por ahora (decisión de la usuaria, 2026-11-26).
 - **Job de reconciliación diaria** Bonita vs HubSpot (arquitectura acordada el 2026-11-11): sigue sin decidirse dónde vive.

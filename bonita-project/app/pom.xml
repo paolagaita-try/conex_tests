@@ -258,6 +258,7 @@
                       <directory>${project.basedir}/login</directory>
                       <includes>
                         <include>login.jsp</include>
+                        <include>index.html</include>
                         <include>login-preventa/**</include>
                       </includes>
                       <filtering>false</filtering>

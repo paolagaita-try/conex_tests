@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Gestión de Preventa</title>
+<!-- Página raíz de /bonita/: sustituye al index.html de Bonita 2026.2, que mandaba al catálogo de aplicaciones
+     (apps/appDirectoryBonita). Lleva siempre al portal de tareas de la aplicación hubspotBonita (decisión de la
+     usuaria, 2026-12-01). Las administradoras siguen entrando al catálogo por /bonita/apps/appDirectoryBonita/.
+     Fuente: bonita-project/app/login/ (la copia al bundle la hace el perfil -Pbundle de bonita-project/app/pom.xml,
+     ejecución login-del-bundle). -->
+<script>window.location.replace('apps/hubspotBonita/' + window.location.search + window.location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0; url=apps/hubspotBonita/"></noscript>
+</head>
+<body></body>
+</html>

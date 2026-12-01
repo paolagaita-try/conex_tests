@@ -50,7 +50,7 @@
   const referencia = $derived(referenciaDe(tarea));
   const resultado = $derived(resultadoDe(tarea, todas));
   const pasos = $derived(recorrido(tarea));
-  const terminado = $derived(casoTerminado(tarea.caso));
+  const terminado = $derived(casoTerminado(tarea.caso, tarea.versionProceso));
 
   let turno = 0;
   async function leerComentarios(): Promise<void> {

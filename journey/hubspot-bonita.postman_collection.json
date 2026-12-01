@@ -426,7 +426,7 @@
           ]
         },
         {
-          "name": "[entregada] 1. proceso GestionPreventa 1.6",
+          "name": "[entregada] 1. proceso GestionPreventa 1.7",
           "request": {
             "method": "GET",
             "header": [
@@ -436,7 +436,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/API/bpm/process?f=name=GestionPreventa&f=version=1.6&f=user_id={{userId_ofelia.bot}}&p=0&c=10",
+              "raw": "{{baseUrl}}/API/bpm/process?f=name=GestionPreventa&f=version=1.7&f=user_id={{userId_ofelia.bot}}&p=0&c=10",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -452,7 +452,7 @@
                 },
                 {
                   "key": "f",
-                  "value": "version=1.6"
+                  "value": "version=1.7"
                 },
                 {
                   "key": "f",
@@ -475,8 +475,8 @@
               "script": {
                 "exec": [
                   "const p = pm.response.json();",
-                  "pm.test(\"no hay un proceso GestionPreventa 1.6 que ofelia.bot pueda iniciar (el archive no se instaló o el usuario no es candidato del iniciador)\", () => pm.expect(p.length).to.eql(1));",
-                  "pm.test(\"versión esperada\", () => pm.expect(p[0].version).to.eql(\"1.6\"));",
+                  "pm.test(\"no hay un proceso GestionPreventa 1.7 que ofelia.bot pueda iniciar (el archive no se instaló o el usuario no es candidato del iniciador)\", () => pm.expect(p.length).to.eql(1));",
+                  "pm.test(\"versión esperada\", () => pm.expect(p[0].version).to.eql(\"1.7\"));",
                   "pm.test(\"habilitado\", () => pm.expect(p[0].activationState).to.eql(\"ENABLED\"));",
                   "pm.collectionVariables.set(\"processId\", p[0].id);"
                 ]
@@ -1393,7 +1393,497 @@
           ]
         },
         {
-          "name": "[entregada] 5. login ofelia.bot (comprobación)",
+          "name": "[entregada] 5. login viviana.velasquez",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loginservice",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loginservice"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "viviana.velasquez"
+                },
+                {
+                  "key": "password",
+                  "value": "bpm"
+                },
+                {
+                  "key": "redirect",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"login 204 de viviana.velasquez\", () => pm.response.to.have.status(204));",
+                  "pm.collectionVariables.set(\"token\", pm.cookies.get(\"X-Bonita-API-Token\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[entregada] 5. tarea 30_registrarCierre",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/API/bpm/humanTask?f=rootCaseId={{caseId}}&p=0&c=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "API",
+                "bpm",
+                "humanTask"
+              ],
+              "query": [
+                {
+                  "key": "f",
+                  "value": "rootCaseId={{caseId}}"
+                },
+                {
+                  "key": "p",
+                  "value": "0"
+                },
+                {
+                  "key": "c",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.code === 200 ? pm.response.json() : [];",
+                  "const caso = String(pm.variables.get(\"caseId\"));",
+                  "const t = r.filter(x => x.name === \"Registrar el cierre\" && String(x.rootCaseId) === caso && x.state === \"ready\");",
+                  "const inicio = Number(pm.variables.get(\"sondeoInicio\")) || Date.now();",
+                  "pm.collectionVariables.set(\"sondeoInicio\", String(inicio));",
+                  "const listo = t.length > 0;",
+                  "if (!listo && Date.now() - inicio < 60000) { setTimeout(() => {}, 2000); postman.setNextRequest(\"[entregada] 5. tarea 30_registrarCierre\"); return; }",
+                  "pm.collectionVariables.set(\"sondeoInicio\", \"\");",
+                  "const esperaMs = Date.now() - inicio;",
+                  "pm.test(\"humanTask 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"tarea «Registrar el cierre» (30_registrarCierre) lista en el caso raíz\", () => pm.expect(t.length, \"tareas del caso: \" + r.map(x => x.name + \"/\" + x.state).join(\", \")).to.eql(1));",
+                  "if (t.length) pm.collectionVariables.set(\"taskId\", t[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[entregada] 5. 30_registrarCierre no pendiente para viviana.velasquez",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/API/bpm/humanTask?f=rootCaseId={{caseId}}&f=user_id={{userId_viviana.velasquez}}&p=0&c=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "API",
+                "bpm",
+                "humanTask"
+              ],
+              "query": [
+                {
+                  "key": "f",
+                  "value": "rootCaseId={{caseId}}"
+                },
+                {
+                  "key": "f",
+                  "value": "user_id={{userId_viviana.velasquez}}"
+                },
+                {
+                  "key": "p",
+                  "value": "0"
+                },
+                {
+                  "key": "c",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"humanTask 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.code === 200 ? pm.response.json() : [];",
+                  "const caso = String(pm.variables.get(\"caseId\"));",
+                  "const id = String(pm.variables.get(\"taskId\"));",
+                  "pm.test(\"«Registrar el cierre» no es una tarea pendiente de viviana.velasquez\", () => pm.expect(r.some(x => String(x.id) === id && String(x.rootCaseId) === caso), \"pendientes: \" + r.map(x => x.name).join(\", \")).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[entregada] 5. logout viviana.velasquez",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/logoutservice?redirect=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logoutservice"
+              ],
+              "query": [
+                {
+                  "key": "redirect",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"logout\", () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[entregada] 6. login linda.lozano",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loginservice",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loginservice"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "linda.lozano"
+                },
+                {
+                  "key": "password",
+                  "value": "bpm"
+                },
+                {
+                  "key": "redirect",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"login 204 de linda.lozano\", () => pm.response.to.have.status(204));",
+                  "pm.collectionVariables.set(\"token\", pm.cookies.get(\"X-Bonita-API-Token\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[entregada] 6. tarea 30_registrarCierre",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/API/bpm/humanTask?f=rootCaseId={{caseId}}&f=user_id={{userId_linda.lozano}}&p=0&c=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "API",
+                "bpm",
+                "humanTask"
+              ],
+              "query": [
+                {
+                  "key": "f",
+                  "value": "rootCaseId={{caseId}}"
+                },
+                {
+                  "key": "f",
+                  "value": "user_id={{userId_linda.lozano}}"
+                },
+                {
+                  "key": "p",
+                  "value": "0"
+                },
+                {
+                  "key": "c",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.code === 200 ? pm.response.json() : [];",
+                  "const caso = String(pm.variables.get(\"caseId\"));",
+                  "const t = r.filter(x => x.name === \"Registrar el cierre\" && String(x.rootCaseId) === caso && x.state === \"ready\");",
+                  "const inicio = Number(pm.variables.get(\"sondeoInicio\")) || Date.now();",
+                  "pm.collectionVariables.set(\"sondeoInicio\", String(inicio));",
+                  "const listo = t.length > 0;",
+                  "if (!listo && Date.now() - inicio < 60000) { setTimeout(() => {}, 2000); postman.setNextRequest(\"[entregada] 6. tarea 30_registrarCierre\"); return; }",
+                  "pm.collectionVariables.set(\"sondeoInicio\", \"\");",
+                  "const esperaMs = Date.now() - inicio;",
+                  "pm.test(\"humanTask 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"tarea «Registrar el cierre» (30_registrarCierre) lista en el caso raíz\", () => pm.expect(t.length, \"tareas del caso: \" + r.map(x => x.name + \"/\" + x.state).join(\", \")).to.eql(1));",
+                  "if (t.length) pm.collectionVariables.set(\"taskId\", t[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[entregada] 6. 30_registrarCierre pendiente para linda.lozano",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/API/bpm/humanTask?f=rootCaseId={{caseId}}&f=user_id={{userId_linda.lozano}}&p=0&c=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "API",
+                "bpm",
+                "humanTask"
+              ],
+              "query": [
+                {
+                  "key": "f",
+                  "value": "rootCaseId={{caseId}}"
+                },
+                {
+                  "key": "f",
+                  "value": "user_id={{userId_linda.lozano}}"
+                },
+                {
+                  "key": "p",
+                  "value": "0"
+                },
+                {
+                  "key": "c",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.code === 200 ? pm.response.json() : [];",
+                  "const caso = String(pm.variables.get(\"caseId\"));",
+                  "const id = String(pm.variables.get(\"taskId\"));",
+                  "pm.test(\"«Registrar el cierre» es una tarea pendiente de linda.lozano (actor mapping)\", () => pm.expect(r.some(x => String(x.id) === id && String(x.rootCaseId) === caso)).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[entregada] 6. asignar 30_registrarCierre a linda.lozano",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/API/bpm/humanTask/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "API",
+                "bpm",
+                "humanTask",
+                "{{taskId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"assigned_id\": \"{{userId_linda.lozano}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"asignada\", () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[entregada] 6. ejecutar 30_registrarCierre",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/API/bpm/userTask/{{taskId}}/execution",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "API",
+                "bpm",
+                "userTask",
+                "{{taskId}}",
+                "execution"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"linkVideo\": \"https://example.com/video-cierre\", \"linkDocumentacion\": null}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"ejecutada 30_registrarCierre (204)\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[entregada] 6. logout linda.lozano",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/logoutservice?redirect=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logoutservice"
+              ],
+              "query": [
+                {
+                  "key": "redirect",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"logout\", () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[entregada] 7. login ofelia.bot (comprobación)",
           "request": {
             "method": "POST",
             "header": [
@@ -1443,7 +1933,7 @@
           ]
         },
         {
-          "name": "[entregada] 5. caso archivado",
+          "name": "[entregada] 7. caso archivado",
           "request": {
             "method": "GET",
             "header": [
@@ -1487,7 +1977,7 @@
                   "const inicio = Number(pm.variables.get(\"sondeoInicio\")) || Date.now();",
                   "pm.collectionVariables.set(\"sondeoInicio\", String(inicio));",
                   "const listo = r.length > 0;",
-                  "if (!listo && Date.now() - inicio < 60000) { setTimeout(() => {}, 2000); postman.setNextRequest(\"[entregada] 5. caso archivado\"); return; }",
+                  "if (!listo && Date.now() - inicio < 60000) { setTimeout(() => {}, 2000); postman.setNextRequest(\"[entregada] 7. caso archivado\"); return; }",
                   "pm.collectionVariables.set(\"sondeoInicio\", \"\");",
                   "const esperaMs = Date.now() - inicio;",
                   "pm.test(\"caso terminado (archivado)\", () => pm.expect(r.length).to.eql(1));",
@@ -1498,7 +1988,7 @@
           ]
         },
         {
-          "name": "[entregada] 5. fin fin_entregada",
+          "name": "[entregada] 7. fin fin_cerrada",
           "request": {
             "method": "GET",
             "header": [
@@ -1546,17 +2036,17 @@
                   "const hay = (n, e) => delCaso.some(x => x.name === n && (!e || x.state === e));",
                   "const alcanzado = (alts) => alts.some(a => hay(a.nodo, a.estado) && a.sin.every(n => !hay(n)));",
                   "// Los eventos no se archivan: cada fin se deduce de lo que lo precede (evidencia_de_fin).",
-                  "const FINES = {\"fin_entregada\": [{\"nodo\": \"Cambiar estado del ticket a «Entregado a ventas»\", \"estado\": \"completed\", \"sin\": []}], \"fin_noViable\": [{\"nodo\": \"Cerrar por viabilidad\", \"estado\": \"completed\", \"sin\": []}]};",
+                  "const FINES = {\"fin_cerrada\": [{\"nodo\": \"Cerrar el ticket en HubSpot\", \"estado\": \"completed\", \"sin\": []}], \"fin_noViable\": [{\"nodo\": \"Cerrar por viabilidad\", \"estado\": \"completed\", \"sin\": []}]};",
                   "const vistos = delCaso.map(x => x.name + \"/\" + x.state).join(\", \");",
-                  "pm.test(\"el caso termina en fin_entregada\", () => pm.expect(alcanzado(FINES[\"fin_entregada\"]), \"flow nodes archivados: \" + vistos).to.be.true);",
-                  "pm.test(\"ningún otro fin del pool\", () => pm.expect(Object.keys(FINES).filter(f => f !== \"fin_entregada\" && alcanzado(FINES[f]))).to.eql([]));"
+                  "pm.test(\"el caso termina en fin_cerrada\", () => pm.expect(alcanzado(FINES[\"fin_cerrada\"]), \"flow nodes archivados: \" + vistos).to.be.true);",
+                  "pm.test(\"ningún otro fin del pool\", () => pm.expect(Object.keys(FINES).filter(f => f !== \"fin_cerrada\" && alcanzado(FINES[f]))).to.eql([]));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "[entregada] 5. contexto del caso archivado",
+          "name": "[entregada] 7. contexto del caso archivado",
           "request": {
             "method": "GET",
             "header": [
@@ -1594,7 +2084,7 @@
           ]
         },
         {
-          "name": "[entregada] 5. preventa de este caso en el BDM",
+          "name": "[entregada] 7. preventa de este caso en el BDM",
           "request": {
             "method": "GET",
             "header": [
@@ -1625,7 +2115,8 @@
                 "exec": [
                   "pm.test(\"Preventa 200\", () => pm.response.to.have.status(200));",
                   "const o = pm.response.json();",
-                  "pm.test(\"preventa.estado = entregadaAVentas\", () => pm.expect(String(o[\"estado\"])).to.eql(String(\"entregadaAVentas\")));",
+                  "pm.test(\"preventa.estado = cerrada\", () => pm.expect(String(o[\"estado\"])).to.eql(String(\"cerrada\")));",
+                  "pm.test(\"preventa.linkVideo = https://example.com/video-cierre\", () => pm.expect(String(o[\"linkVideo\"])).to.eql(String(\"https://example.com/video-cierre\")));",
                   "pm.test(\"preventa.consultorOwnerId = 89450376\", () => pm.expect(String(o[\"consultorOwnerId\"])).to.eql(String(\"89450376\")));",
                   "pm.test(\"preventa.consultor = Linda\", () => pm.expect(String(o[\"consultor\"])).to.eql(String(\"Linda\")));",
                   "pm.test(\"preventa.asunto = Preventa cliente ACME\", () => pm.expect(String(o[\"asunto\"])).to.eql(String(\"Preventa cliente ACME\")));",
@@ -1640,7 +2131,7 @@
           ]
         },
         {
-          "name": "[entregada] 5. logout ofelia.bot (comprobación)",
+          "name": "[entregada] 7. logout ofelia.bot (comprobación)",
           "request": {
             "method": "GET",
             "header": [
@@ -1677,7 +2168,7 @@
           ]
         },
         {
-          "name": "[entregada] 5. correos recibidos",
+          "name": "[entregada] 7. correos recibidos",
           "request": {
             "method": "GET",
             "header": [],
@@ -1700,20 +2191,21 @@
                   "const r = pm.response.code === 200 ? pm.response.json() : [];",
                   "const inicio = Number(pm.variables.get(\"sondeoInicio\")) || Date.now();",
                   "pm.collectionVariables.set(\"sondeoInicio\", String(inicio));",
-                  "const listo = r.length >= 2;",
-                  "if (!listo && Date.now() - inicio < 60000) { setTimeout(() => {}, 2000); postman.setNextRequest(\"[entregada] 5. correos recibidos\"); return; }",
+                  "const listo = r.length >= 3;",
+                  "if (!listo && Date.now() - inicio < 60000) { setTimeout(() => {}, 2000); postman.setNextRequest(\"[entregada] 7. correos recibidos\"); return; }",
                   "pm.collectionVariables.set(\"sondeoInicio\", \"\");",
                   "const esperaMs = Date.now() - inicio;",
                   "pm.test(\"SMTP de prueba 200\", () => pm.response.to.have.status(200));",
-                  "const ESPERADOS = [{\"asunto\": \"Nueva tarea de Preventa: Validar la solicitud\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}, {\"asunto\": \"Nueva tarea de Preventa: Diseñar la propuesta\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}];",
+                  "const ESPERADOS = [{\"asunto\": \"Nueva tarea de Preventa: Validar la solicitud\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}, {\"asunto\": \"Nueva tarea de Preventa: Diseñar la propuesta\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}, {\"asunto\": \"Nueva tarea de Preventa: Registrar el cierre\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}];",
                   "const norm = (xs) => (xs || []).map(x => String(x).toLowerCase()).sort();",
                   "const igual = (a, b) => JSON.stringify(norm(a)) === JSON.stringify(norm(b));",
                   "const casa = (e, m) => String(m.asunto).includes(e.asunto) && igual(e.para, m.para) && igual(e.cc, m.cc);",
                   "const asignar = (k, libres) => k === ESPERADOS.length || libres.some((m, j) => casa(ESPERADOS[k], m) && asignar(k + 1, libres.filter((_, x) => x !== j)));",
                   "const recibidos = r.map(m => \"«\" + m.asunto + \"» → \" + norm(m.para).join(\", \") + (m.cc && m.cc.length ? \" cc \" + norm(m.cc).join(\", \") : \"\")).join(\"; \") || \"ninguno\";",
-                  "pm.test(\"2 correos recibidos\", () => pm.expect(r.length, \"recibidos: \" + recibidos).to.eql(2));",
+                  "pm.test(\"3 correos recibidos\", () => pm.expect(r.length, \"recibidos: \" + recibidos).to.eql(3));",
                   "pm.test(\"correo «Nueva tarea de Preventa: Validar la solicitud» para linda.lozano@trycore.com\", () => pm.expect(r.some(m => casa(ESPERADOS[0], m)), \"recibidos: \" + recibidos).to.be.true);",
                   "pm.test(\"correo «Nueva tarea de Preventa: Diseñar la propuesta» para linda.lozano@trycore.com\", () => pm.expect(r.some(m => casa(ESPERADOS[1], m)), \"recibidos: \" + recibidos).to.be.true);",
+                  "pm.test(\"correo «Nueva tarea de Preventa: Registrar el cierre» para linda.lozano@trycore.com\", () => pm.expect(r.some(m => casa(ESPERADOS[2], m)), \"recibidos: \" + recibidos).to.be.true);",
                   "pm.test(\"cada correo esperado casa con uno distinto\", () => pm.expect(asignar(0, r), \"recibidos: \" + recibidos).to.be.true);"
                 ]
               }
@@ -1803,7 +2295,7 @@
           ]
         },
         {
-          "name": "[bloqueada] 1. proceso GestionPreventa 1.6",
+          "name": "[bloqueada] 1. proceso GestionPreventa 1.7",
           "request": {
             "method": "GET",
             "header": [
@@ -1813,7 +2305,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/API/bpm/process?f=name=GestionPreventa&f=version=1.6&f=user_id={{userId_ofelia.bot}}&p=0&c=10",
+              "raw": "{{baseUrl}}/API/bpm/process?f=name=GestionPreventa&f=version=1.7&f=user_id={{userId_ofelia.bot}}&p=0&c=10",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1829,7 +2321,7 @@
                 },
                 {
                   "key": "f",
-                  "value": "version=1.6"
+                  "value": "version=1.7"
                 },
                 {
                   "key": "f",
@@ -1852,8 +2344,8 @@
               "script": {
                 "exec": [
                   "const p = pm.response.json();",
-                  "pm.test(\"no hay un proceso GestionPreventa 1.6 que ofelia.bot pueda iniciar (el archive no se instaló o el usuario no es candidato del iniciador)\", () => pm.expect(p.length).to.eql(1));",
-                  "pm.test(\"versión esperada\", () => pm.expect(p[0].version).to.eql(\"1.6\"));",
+                  "pm.test(\"no hay un proceso GestionPreventa 1.7 que ofelia.bot pueda iniciar (el archive no se instaló o el usuario no es candidato del iniciador)\", () => pm.expect(p.length).to.eql(1));",
+                  "pm.test(\"versión esperada\", () => pm.expect(p[0].version).to.eql(\"1.7\"));",
                   "pm.test(\"habilitado\", () => pm.expect(p[0].activationState).to.eql(\"ENABLED\"));",
                   "pm.collectionVariables.set(\"processId\", p[0].id);"
                 ]
@@ -2814,7 +3306,297 @@
           ]
         },
         {
-          "name": "[bloqueada] 5. login ofelia.bot (comprobación)",
+          "name": "[bloqueada] 5. login linda.lozano",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loginservice",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loginservice"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "linda.lozano"
+                },
+                {
+                  "key": "password",
+                  "value": "bpm"
+                },
+                {
+                  "key": "redirect",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"login 204 de linda.lozano\", () => pm.response.to.have.status(204));",
+                  "pm.collectionVariables.set(\"token\", pm.cookies.get(\"X-Bonita-API-Token\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[bloqueada] 5. tarea 30_registrarCierre",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/API/bpm/humanTask?f=rootCaseId={{caseId}}&f=user_id={{userId_linda.lozano}}&p=0&c=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "API",
+                "bpm",
+                "humanTask"
+              ],
+              "query": [
+                {
+                  "key": "f",
+                  "value": "rootCaseId={{caseId}}"
+                },
+                {
+                  "key": "f",
+                  "value": "user_id={{userId_linda.lozano}}"
+                },
+                {
+                  "key": "p",
+                  "value": "0"
+                },
+                {
+                  "key": "c",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.code === 200 ? pm.response.json() : [];",
+                  "const caso = String(pm.variables.get(\"caseId\"));",
+                  "const t = r.filter(x => x.name === \"Registrar el cierre\" && String(x.rootCaseId) === caso && x.state === \"ready\");",
+                  "const inicio = Number(pm.variables.get(\"sondeoInicio\")) || Date.now();",
+                  "pm.collectionVariables.set(\"sondeoInicio\", String(inicio));",
+                  "const listo = t.length > 0;",
+                  "if (!listo && Date.now() - inicio < 60000) { setTimeout(() => {}, 2000); postman.setNextRequest(\"[bloqueada] 5. tarea 30_registrarCierre\"); return; }",
+                  "pm.collectionVariables.set(\"sondeoInicio\", \"\");",
+                  "const esperaMs = Date.now() - inicio;",
+                  "pm.test(\"humanTask 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"tarea «Registrar el cierre» (30_registrarCierre) lista en el caso raíz\", () => pm.expect(t.length, \"tareas del caso: \" + r.map(x => x.name + \"/\" + x.state).join(\", \")).to.eql(1));",
+                  "if (t.length) pm.collectionVariables.set(\"taskId\", t[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[bloqueada] 5. 30_registrarCierre pendiente para linda.lozano",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/API/bpm/humanTask?f=rootCaseId={{caseId}}&f=user_id={{userId_linda.lozano}}&p=0&c=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "API",
+                "bpm",
+                "humanTask"
+              ],
+              "query": [
+                {
+                  "key": "f",
+                  "value": "rootCaseId={{caseId}}"
+                },
+                {
+                  "key": "f",
+                  "value": "user_id={{userId_linda.lozano}}"
+                },
+                {
+                  "key": "p",
+                  "value": "0"
+                },
+                {
+                  "key": "c",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.code === 200 ? pm.response.json() : [];",
+                  "const caso = String(pm.variables.get(\"caseId\"));",
+                  "const id = String(pm.variables.get(\"taskId\"));",
+                  "pm.test(\"«Registrar el cierre» es una tarea pendiente de linda.lozano (actor mapping)\", () => pm.expect(r.some(x => String(x.id) === id && String(x.rootCaseId) === caso)).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[bloqueada] 5. asignar 30_registrarCierre a linda.lozano",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/API/bpm/humanTask/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "API",
+                "bpm",
+                "humanTask",
+                "{{taskId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"assigned_id\": \"{{userId_linda.lozano}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"asignada\", () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[bloqueada] 5. ejecutar 30_registrarCierre",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/API/bpm/userTask/{{taskId}}/execution",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "API",
+                "bpm",
+                "userTask",
+                "{{taskId}}",
+                "execution"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"linkVideo\": \"\", \"linkDocumentacion\": \"https://example.com/documentacion-cierre\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"ejecutada 30_registrarCierre (204)\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[bloqueada] 5. logout linda.lozano",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bonita-API-Token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/logoutservice?redirect=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logoutservice"
+              ],
+              "query": [
+                {
+                  "key": "redirect",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"logout\", () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[bloqueada] 6. login ofelia.bot (comprobación)",
           "request": {
             "method": "POST",
             "header": [
@@ -2864,7 +3646,7 @@
           ]
         },
         {
-          "name": "[bloqueada] 5. caso archivado",
+          "name": "[bloqueada] 6. caso archivado",
           "request": {
             "method": "GET",
             "header": [
@@ -2908,7 +3690,7 @@
                   "const inicio = Number(pm.variables.get(\"sondeoInicio\")) || Date.now();",
                   "pm.collectionVariables.set(\"sondeoInicio\", String(inicio));",
                   "const listo = r.length > 0;",
-                  "if (!listo && Date.now() - inicio < 60000) { setTimeout(() => {}, 2000); postman.setNextRequest(\"[bloqueada] 5. caso archivado\"); return; }",
+                  "if (!listo && Date.now() - inicio < 60000) { setTimeout(() => {}, 2000); postman.setNextRequest(\"[bloqueada] 6. caso archivado\"); return; }",
                   "pm.collectionVariables.set(\"sondeoInicio\", \"\");",
                   "const esperaMs = Date.now() - inicio;",
                   "pm.test(\"caso terminado (archivado)\", () => pm.expect(r.length).to.eql(1));",
@@ -2919,7 +3701,7 @@
           ]
         },
         {
-          "name": "[bloqueada] 5. fin fin_entregada",
+          "name": "[bloqueada] 6. fin fin_cerrada",
           "request": {
             "method": "GET",
             "header": [
@@ -2967,17 +3749,17 @@
                   "const hay = (n, e) => delCaso.some(x => x.name === n && (!e || x.state === e));",
                   "const alcanzado = (alts) => alts.some(a => hay(a.nodo, a.estado) && a.sin.every(n => !hay(n)));",
                   "// Los eventos no se archivan: cada fin se deduce de lo que lo precede (evidencia_de_fin).",
-                  "const FINES = {\"fin_entregada\": [{\"nodo\": \"Cambiar estado del ticket a «Entregado a ventas»\", \"estado\": \"completed\", \"sin\": []}], \"fin_noViable\": [{\"nodo\": \"Cerrar por viabilidad\", \"estado\": \"completed\", \"sin\": []}]};",
+                  "const FINES = {\"fin_cerrada\": [{\"nodo\": \"Cerrar el ticket en HubSpot\", \"estado\": \"completed\", \"sin\": []}], \"fin_noViable\": [{\"nodo\": \"Cerrar por viabilidad\", \"estado\": \"completed\", \"sin\": []}]};",
                   "const vistos = delCaso.map(x => x.name + \"/\" + x.state).join(\", \");",
-                  "pm.test(\"el caso termina en fin_entregada\", () => pm.expect(alcanzado(FINES[\"fin_entregada\"]), \"flow nodes archivados: \" + vistos).to.be.true);",
-                  "pm.test(\"ningún otro fin del pool\", () => pm.expect(Object.keys(FINES).filter(f => f !== \"fin_entregada\" && alcanzado(FINES[f]))).to.eql([]));"
+                  "pm.test(\"el caso termina en fin_cerrada\", () => pm.expect(alcanzado(FINES[\"fin_cerrada\"]), \"flow nodes archivados: \" + vistos).to.be.true);",
+                  "pm.test(\"ningún otro fin del pool\", () => pm.expect(Object.keys(FINES).filter(f => f !== \"fin_cerrada\" && alcanzado(FINES[f]))).to.eql([]));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "[bloqueada] 5. contexto del caso archivado",
+          "name": "[bloqueada] 6. contexto del caso archivado",
           "request": {
             "method": "GET",
             "header": [
@@ -3015,7 +3797,7 @@
           ]
         },
         {
-          "name": "[bloqueada] 5. preventa de este caso en el BDM",
+          "name": "[bloqueada] 6. preventa de este caso en el BDM",
           "request": {
             "method": "GET",
             "header": [
@@ -3046,7 +3828,8 @@
                 "exec": [
                   "pm.test(\"Preventa 200\", () => pm.response.to.have.status(200));",
                   "const o = pm.response.json();",
-                  "pm.test(\"preventa.estado = entregadaAVentas\", () => pm.expect(String(o[\"estado\"])).to.eql(String(\"entregadaAVentas\")));",
+                  "pm.test(\"preventa.estado = cerrada\", () => pm.expect(String(o[\"estado\"])).to.eql(String(\"cerrada\")));",
+                  "pm.test(\"preventa.linkDocumentacion = https://example.com/documentacion-cierre\", () => pm.expect(String(o[\"linkDocumentacion\"])).to.eql(String(\"https://example.com/documentacion-cierre\")));",
                   "pm.test(\"preventa.resultadoValidacion = viable\", () => pm.expect(String(o[\"resultadoValidacion\"])).to.eql(String(\"viable\")));",
                   "pm.test(\"preventa.notaValidacion = El lead completó la información.\", () => pm.expect(String(o[\"notaValidacion\"])).to.eql(String(\"El lead completó la información.\")));",
                   "pm.test(\"preventa.conceptoViabilidad = Aprobado con Condiciones\", () => pm.expect(String(o[\"conceptoViabilidad\"])).to.eql(String(\"Aprobado con Condiciones\")));",
@@ -3057,7 +3840,7 @@
           ]
         },
         {
-          "name": "[bloqueada] 5. logout ofelia.bot (comprobación)",
+          "name": "[bloqueada] 6. logout ofelia.bot (comprobación)",
           "request": {
             "method": "GET",
             "header": [
@@ -3094,7 +3877,7 @@
           ]
         },
         {
-          "name": "[bloqueada] 5. correos recibidos",
+          "name": "[bloqueada] 6. correos recibidos",
           "request": {
             "method": "GET",
             "header": [],
@@ -3117,21 +3900,22 @@
                   "const r = pm.response.code === 200 ? pm.response.json() : [];",
                   "const inicio = Number(pm.variables.get(\"sondeoInicio\")) || Date.now();",
                   "pm.collectionVariables.set(\"sondeoInicio\", String(inicio));",
-                  "const listo = r.length >= 3;",
-                  "if (!listo && Date.now() - inicio < 60000) { setTimeout(() => {}, 2000); postman.setNextRequest(\"[bloqueada] 5. correos recibidos\"); return; }",
+                  "const listo = r.length >= 4;",
+                  "if (!listo && Date.now() - inicio < 60000) { setTimeout(() => {}, 2000); postman.setNextRequest(\"[bloqueada] 6. correos recibidos\"); return; }",
                   "pm.collectionVariables.set(\"sondeoInicio\", \"\");",
                   "const esperaMs = Date.now() - inicio;",
                   "pm.test(\"SMTP de prueba 200\", () => pm.response.to.have.status(200));",
-                  "const ESPERADOS = [{\"asunto\": \"Nueva tarea de Preventa: Validar la solicitud\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}, {\"asunto\": \"Nueva tarea de Preventa: Validar la solicitud\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}, {\"asunto\": \"Nueva tarea de Preventa: Diseñar la propuesta\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}];",
+                  "const ESPERADOS = [{\"asunto\": \"Nueva tarea de Preventa: Validar la solicitud\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}, {\"asunto\": \"Nueva tarea de Preventa: Validar la solicitud\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}, {\"asunto\": \"Nueva tarea de Preventa: Diseñar la propuesta\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}, {\"asunto\": \"Nueva tarea de Preventa: Registrar el cierre\", \"para\": [\"linda.lozano@trycore.com\"], \"cc\": []}];",
                   "const norm = (xs) => (xs || []).map(x => String(x).toLowerCase()).sort();",
                   "const igual = (a, b) => JSON.stringify(norm(a)) === JSON.stringify(norm(b));",
                   "const casa = (e, m) => String(m.asunto).includes(e.asunto) && igual(e.para, m.para) && igual(e.cc, m.cc);",
                   "const asignar = (k, libres) => k === ESPERADOS.length || libres.some((m, j) => casa(ESPERADOS[k], m) && asignar(k + 1, libres.filter((_, x) => x !== j)));",
                   "const recibidos = r.map(m => \"«\" + m.asunto + \"» → \" + norm(m.para).join(\", \") + (m.cc && m.cc.length ? \" cc \" + norm(m.cc).join(\", \") : \"\")).join(\"; \") || \"ninguno\";",
-                  "pm.test(\"3 correos recibidos\", () => pm.expect(r.length, \"recibidos: \" + recibidos).to.eql(3));",
+                  "pm.test(\"4 correos recibidos\", () => pm.expect(r.length, \"recibidos: \" + recibidos).to.eql(4));",
                   "pm.test(\"correo «Nueva tarea de Preventa: Validar la solicitud» para linda.lozano@trycore.com\", () => pm.expect(r.some(m => casa(ESPERADOS[0], m)), \"recibidos: \" + recibidos).to.be.true);",
                   "pm.test(\"correo «Nueva tarea de Preventa: Validar la solicitud» para linda.lozano@trycore.com\", () => pm.expect(r.some(m => casa(ESPERADOS[1], m)), \"recibidos: \" + recibidos).to.be.true);",
                   "pm.test(\"correo «Nueva tarea de Preventa: Diseñar la propuesta» para linda.lozano@trycore.com\", () => pm.expect(r.some(m => casa(ESPERADOS[2], m)), \"recibidos: \" + recibidos).to.be.true);",
+                  "pm.test(\"correo «Nueva tarea de Preventa: Registrar el cierre» para linda.lozano@trycore.com\", () => pm.expect(r.some(m => casa(ESPERADOS[3], m)), \"recibidos: \" + recibidos).to.be.true);",
                   "pm.test(\"cada correo esperado casa con uno distinto\", () => pm.expect(asignar(0, r), \"recibidos: \" + recibidos).to.be.true);"
                 ]
               }
@@ -3221,7 +4005,7 @@
           ]
         },
         {
-          "name": "[noViable] 1. proceso GestionPreventa 1.6",
+          "name": "[noViable] 1. proceso GestionPreventa 1.7",
           "request": {
             "method": "GET",
             "header": [
@@ -3231,7 +4015,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/API/bpm/process?f=name=GestionPreventa&f=version=1.6&f=user_id={{userId_ofelia.bot}}&p=0&c=10",
+              "raw": "{{baseUrl}}/API/bpm/process?f=name=GestionPreventa&f=version=1.7&f=user_id={{userId_ofelia.bot}}&p=0&c=10",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3247,7 +4031,7 @@
                 },
                 {
                   "key": "f",
-                  "value": "version=1.6"
+                  "value": "version=1.7"
                 },
                 {
                   "key": "f",
@@ -3270,8 +4054,8 @@
               "script": {
                 "exec": [
                   "const p = pm.response.json();",
-                  "pm.test(\"no hay un proceso GestionPreventa 1.6 que ofelia.bot pueda iniciar (el archive no se instaló o el usuario no es candidato del iniciador)\", () => pm.expect(p.length).to.eql(1));",
-                  "pm.test(\"versión esperada\", () => pm.expect(p[0].version).to.eql(\"1.6\"));",
+                  "pm.test(\"no hay un proceso GestionPreventa 1.7 que ofelia.bot pueda iniciar (el archive no se instaló o el usuario no es candidato del iniciador)\", () => pm.expect(p.length).to.eql(1));",
+                  "pm.test(\"versión esperada\", () => pm.expect(p[0].version).to.eql(\"1.7\"));",
                   "pm.test(\"habilitado\", () => pm.expect(p[0].activationState).to.eql(\"ENABLED\"));",
                   "pm.collectionVariables.set(\"processId\", p[0].id);"
                 ]
@@ -3805,7 +4589,7 @@
                   "const hay = (n, e) => delCaso.some(x => x.name === n && (!e || x.state === e));",
                   "const alcanzado = (alts) => alts.some(a => hay(a.nodo, a.estado) && a.sin.every(n => !hay(n)));",
                   "// Los eventos no se archivan: cada fin se deduce de lo que lo precede (evidencia_de_fin).",
-                  "const FINES = {\"fin_entregada\": [{\"nodo\": \"Cambiar estado del ticket a «Entregado a ventas»\", \"estado\": \"completed\", \"sin\": []}], \"fin_noViable\": [{\"nodo\": \"Cerrar por viabilidad\", \"estado\": \"completed\", \"sin\": []}]};",
+                  "const FINES = {\"fin_cerrada\": [{\"nodo\": \"Cerrar el ticket en HubSpot\", \"estado\": \"completed\", \"sin\": []}], \"fin_noViable\": [{\"nodo\": \"Cerrar por viabilidad\", \"estado\": \"completed\", \"sin\": []}]};",
                   "const vistos = delCaso.map(x => x.name + \"/\" + x.state).join(\", \");",
                   "pm.test(\"el caso termina en fin_noViable\", () => pm.expect(alcanzado(FINES[\"fin_noViable\"]), \"flow nodes archivados: \" + vistos).to.be.true);",
                   "pm.test(\"ningún otro fin del pool\", () => pm.expect(Object.keys(FINES).filter(f => f !== \"fin_noViable\" && alcanzado(FINES[f]))).to.eql([]));"

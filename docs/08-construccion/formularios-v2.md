@@ -9,7 +9,8 @@ Bonita. Los formularios muestran toda la información de HubSpot (solo lectura) 
 |---|---|---|---|
 | `frm10ValidarSolicitud` | `ctr_10_validarSolicitud` | resultado (viable / bloqueado / no viable, con lo que pasa en cada caso), concepto de viabilidad (solo con viable: «Aprobado (Viable)» o «Aprobado con Condiciones»; con bloqueado / no viable lo fija el proceso y se muestra de solo lectura), nota (con barra de formato), supuestos (se titulan «Condiciones» y son obligatorios con «Aprobado con Condiciones») | encabezado del ticket + paneles Ticket, Negocio, Empresa, Contactos, Comercial |
 | `frm20DisenarPropuesta` | `ctr_20_disenarPropuesta` | valoración de operaciones, URL de la presentación y enlace al repositorio (URL http/https validada, contador «N de 3 enlaces»), nota opcional, adjuntos múltiples (arrastrar-y-soltar o «elija archivos», lista con quitar) | cabecera propia (migas, asunto, etapa y 4 tarjetas: ticket, prioridad, consultora, estado), resultado de la validación previa + «Información del caso» (`InformacionDelCaso`) |
-| `frmOverview` | — | — | línea de tiempo del caso (creación, asignación, validación, diseño) + paneles |
+| `frm30RegistrarCierre` (1.7) | `ctr_30_registrarCierre` | «Link de video» y «Link de documentación» (al menos uno; cada uno, URL http/https sin espacios; contador «N de 2 enlaces»; valores iniciales desde el Negocio, `documentacion_adicional` y `documentacion_tecnica`) | el mismo cuerpo que frm20: cabecera del caso (fase «Cierre»), «Propuesta entregada» (los tres artefactos del caso, enlaces que abren aparte) + «Información del caso»; si el ticket ya está «Closed», aviso «El ticket ya está cerrado en HubSpot; puedes registrar los enlaces igual» y deja enviar |
+| `frmOverview` | — | — | línea de tiempo del caso (creación, asignación, validación, diseño y, desde la 1.7, entrega a ventas y registro del cierre con sus enlaces) + paneles |
 
 Estados en todas: carga (esqueleto animado), error de lectura (no deja enviar), enviando (spinner), éxito (aviso
 flotante con el foco, desde 1.5.1), error del motor, **sin tarea** (abierta sin `id`) y **tarea ya completada** (desde
@@ -50,7 +51,7 @@ Lo generado por el arnés (`src/forms/*/generado/`, `forms.manifest.json`) no se
 cd frontend
 npm install
 FORM_ID=frm10ValidarSolicitud npx vite        # abre http://localhost:5173/?demo=1
-npx vitest run src/forms/frm10ValidarSolicitud src/forms/frm20DisenarPropuesta src/forms/frmOverview
+npx vitest run src/forms/frm10ValidarSolicitud src/forms/frm20DisenarPropuesta src/forms/frm30RegistrarCierre src/forms/frmOverview
 npm run build:all                              # ZIPs en dist-zips/ (usar npm run: en Windows el script directo no encuentra npm)
 node scripts/capturas.mjs                      # PNG en capturas-formularios/ (ignorado por git)
 PYTHONUTF8=1 PYTHONPATH=../tools/arnes python -m custodios.check_formularios ..
@@ -249,8 +250,8 @@ DOM del layout-bonita 11.1.0 de 2026.2 (`resources/index.html`, `assets/css/layo
 
 ## Excepción: permiso `extension/preventa/contexto` (opción B, temporal)
 
-- **Qué**: las entradas `frm10ValidarSolicitud`, `frm20DisenarPropuesta` y `frmOverview` de
-  `frontend/forms.manifest.json` llevan además el permiso `GET|extension/preventa/contexto`, y desde la 1.6
+- **Qué**: las entradas `frm10ValidarSolicitud`, `frm20DisenarPropuesta`, `frm30RegistrarCierre` (desde la 1.7 del pool) y
+  `frmOverview` de `frontend/forms.manifest.json` llevan además el permiso `GET|extension/preventa/contexto`, y desde la 1.6
   `frm10ValidarSolicitud` también `POST|extension/preventa/enValidacion` (el paso a «En validación» al pulsar «Iniciar validación»;
   su permiso de perfil es `preventa_en_validacion`, en la línea `profile|User` de `custom-permissions-mapping.properties`).
   Desde la 1.7 la página propia `portalTareas` (el portal de tareas, página de inicio de la aplicación) lleva además
@@ -273,6 +274,31 @@ DOM del layout-bonita 11.1.0 de 2026.2 (`resources/index.html`, `assets/css/layo
   y luego el build.
 - **Retirada**: cuando el arnés soporte permisos de APIs propias en el manifiesto, se declara
   «Lee de» en la matriz de formularios, se borra el script y esta sección.
+
+## «Registrar el cierre» (pool 1.7, 2026-12-01)
+
+Tercera tarea de la consultora (`30_registrarCierre`, decisión de la usuaria del 2026-12-01; fuente en
+`docs/07-bonita/bpmn.md` › «Registrar el cierre»):
+
+- **`frm30RegistrarCierre`**: exactamente el diseño de frm10/frm20 (`CabeceraCaso`, `InformacionDelCaso`, `EstadoDeEntrada`,
+  `AcuseFlotante`, `AvisoEnviado`, `disenio.css`, columna de 1040 px). Dos enlaces; no se envía con los dos vacíos (error de
+  grupo, el foco va al primer campo) y cada uno escrito debe ser una URL http(s) sin espacios (`validacion.ts`, espejo de
+  `alMenosUnEnlace`, `linkVideo_valido` y `linkDocumentacion_valido`). Un enlace vacío viaja como `null`. Al enviar, la
+  cabecera y el formulario se van y queda «Enviado · Cierre registrado» con «Ir a mi lista de tareas». Pruebas:
+  `pantalla.test.ts` (15 casos, axe incluido).
+- **Mapeo provisional** de los enlaces al Negocio: `PROPIEDADES_DEL_NEGOCIO` de `frm30RegistrarCierre/textos.ts` (valores
+  iniciales) y el mapa `propiedades` del Groovy de `conn_hubspotNegocio.30_registrarCierre.propiedadesJson`
+  (`docs/08-construccion/expresiones.md`, lo que Bonita escribe): «Link de video» → `documentacion_adicional`, «Link de
+  documentación» → `documentacion_tecnica`. Se cambian juntos.
+- **frm20**: la vista «Enviado» dice que ahora llega la tarea «Registrar el cierre».
+- **Portal** (`portalTareas`): «Mis tareas por etapa» con las tres tareas; resultado «Cerrado» de la tarea de cierre
+  realizada; «Vista global» … → Diseñar la propuesta → Registrar el cierre → Cerrado. `entregadaAVentas` ya no es un estado
+  final para los casos de la 1.7 (les queda el cierre y admiten comentarios); un caso de la 1.6 que terminó ahí se sigue
+  viendo terminado y con su recorrido de entonces (hasta «Entregado a ventas»). Lo distingue la versión del proceso de la
+  tarea (`processId.version`, que el portal ya pedía desplegado): `versionSinCierre` en `datos.ts`.
+- **Vista del caso** (`frmOverview`): hitos «Entrega a ventas» y «Registro del cierre» (con los enlaces de video y de
+  documentación). Con el caso en «Entregado a ventas» pregunta al motor si el caso sigue abierto (`GET bpm/case/{id}`;
+  404 = terminado): uno terminado es de la 1.6 y no se le pinta un cierre pendiente.
 
 ## Excepción: semilla de la marca Trycore (1.4.1)
 

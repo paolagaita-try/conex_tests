@@ -244,6 +244,20 @@ export const ETAPAS_TICKET: Readonly<Record<string, string>> = {
   '4': 'Cerrado',
 };
 
+/** Stage «Closed» del pipeline de Preventa: el mismo valor que `param_stageCerrado` (`docs/07-bonita/bdm.md`). */
+export const STAGE_CERRADO = '4';
+
+/**
+ * ¿El ticket ya está cerrado en HubSpot? Lo dice su estado real (`ticket.estado.id`) o, sin él, `hs_pipeline_stage`.
+ * Lo usa «Registrar el cierre» (versión 1.7) para avisar de que el ticket ya se cerró, sin impedir el envío.
+ */
+export function ticketCerrado(hubspot: ContextoPreventa | null | undefined): boolean {
+  const ticket = hubspot?.ticket;
+  if (!ticket) return false;
+  const id = ticket.estado?.id ?? ticket.properties.hs_pipeline_stage ?? '';
+  return String(id).trim() === STAGE_CERRADO;
+}
+
 /**
  * Punto de la tarjeta ESTADO (diseño 1.7): `pendiente` (#9A1446) mientras la tarea no se ha iniciado, `curso` (#D97706)
  * mientras se trabaja y `hecho` (#16A34A) cuando ya se envió. Lo decide la pantalla, que sabe en qué punto está.
@@ -275,6 +289,20 @@ export function ticketParaMostrar(ticket: TicketHubspot, estadoActual: string | 
   if (estadoActual && propiedades.hs_pipeline_stage) legibles.hs_pipeline_stage = estadoActual;
   else if (estado?.etiqueta && propiedades.hs_pipeline_stage === estado.id) legibles.hs_pipeline_stage = estado.etiqueta;
   return { ...ticket, properties: propiedades, legibles };
+}
+
+/**
+ * ¿El caso sigue abierto en el motor? `GET bpm/case/{id}`: responde si el caso está vivo y 404 si ya terminó (archivado).
+ * `null` si no se pudo saber (otro error). La usa la vista del caso para distinguir un caso de la 1.6 que terminó en
+ * «Entregado a ventas» (archivado) de uno de la 1.7 al que todavía le falta «Registrar el cierre» (vivo).
+ */
+export async function casoAbierto(idCaso: string): Promise<boolean | null> {
+  try {
+    await peticion<unknown>(`/bpm/case/${encodeURIComponent(idCaso)}`);
+    return true;
+  } catch (e) {
+    return e instanceof ErrorDeBonita && e.estado === 404 ? false : null;
+  }
 }
 
 /** Respuesta de `POST preventa/enValidacion`: el stage en que quedó el ticket y si hubo que moverlo. */
