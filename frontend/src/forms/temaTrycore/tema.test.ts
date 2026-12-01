@@ -46,10 +46,10 @@ function cabeceraDelLayout(nombre: string): HTMLElement {
 }
 
 describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
-  it('barra de 60 px con el degradado navy del sistema de diseño y línea teal de 2 px', () => {
-    expect(bloque('.layout-header')).toMatch(/background:\s*linear-gradient\(175deg, #1d2751 0%, #111c42 60%, #0d1835 100%\)/);
-    expect(bloque('.layout-header')).toMatch(/border-bottom:\s*2px solid #00a19a/);
-    expect(bloque('.layout-header .row-centered')).toMatch(/max-width:\s*1240px/);
+  it('barra de 60 px en el rojo del portal «Panel de Ofelia», sin línea de color, alineada con la columna de 1040 px', () => {
+    expect(bloque('.layout-header')).toMatch(/background:\s*linear-gradient\(175deg, #9a1446 0%, #7a0f37 60%, #5e0b2c 100%\)/);
+    expect(bloque('.layout-header')).toMatch(/border-bottom:\s*0/);
+    expect(bloque('.layout-header .row-centered')).toMatch(/max-width:\s*1040px/);
     expect(bloque('.layout-header .row-centered > .row')).toMatch(/min-height:\s*60px/);
     expect(bloque('.layout-header .row-centered > .row')).toMatch(/margin-top:\s*0/);
   });
@@ -58,16 +58,16 @@ describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
     expect(CSS).toMatch(/@media \(min-width: 768px\)\s*\{\s*\.navbar-inverse\s*\{\s*display:\s*none;/);
   });
 
-  it('logo pequeño en una caja blanca redondeada, separador tenue y «Gestión de Preventa»', () => {
+  it('logo de Ofelia en una caja blanca redondeada, separador tenue y «Gestión de Preventa»', () => {
     const logo = bloque('.layout-header .resized-image img');
-    expect(logo).toMatch(/height:\s*24px/);
+    expect(logo).toMatch(/height:\s*26px/);
     expect(logo).toMatch(/background:\s*#ffffff/);
     expect(logo).toMatch(/border-radius:\s*6px/);
     expect(bloque('.layout-header .app-title')).toMatch(/border-left:\s*1px solid rgba\(255, 255, 255, 0\.22\)/);
     expect(bloque('.layout-header .app-title a::after')).toMatch(/content:\s*'Gestión de Preventa'/);
   });
 
-  it('nombre legible, rol en segunda línea e iniciales en el círculo turquesa de cada consultora', () => {
+  it('nombre legible, rol en segunda línea e iniciales rojas en el círculo blanco de cada consultora', () => {
     expect(bloque(".layout-header .user-menu-name span[title='Viviana.velasquez Consultora']::before")).toMatch(
       /content:\s*'Viviana Velasquez'/,
     );
@@ -75,7 +75,8 @@ describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
       /content:\s*'Linda Lozano'/,
     );
     expect(bloque(".layout-header .user-menu-name span[title$=' Consultora']::after")).toMatch(/content:\s*'Consultora'/);
-    expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/background:\s*#00a19a/);
+    expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/background:\s*#ffffff/);
+    expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/color:\s*#9a1446/);
     expect(bloque('.layout-header .image-circle i.fa-user-circle')).toMatch(/width:\s*34px/);
     expect(bloque(".layout-header .image-circle i[title='Viviana.velasquez Consultora']::before")).toMatch(/content:\s*'VV'/);
     expect(bloque(".layout-header .image-circle i[title='Linda.lozano Consultora']::before")).toMatch(/content:\s*'LL'/);
@@ -97,8 +98,8 @@ describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
     expect(otro.querySelector(".layout-header .image-circle i[title='Viviana.velasquez Consultora']")).toBeNull();
   });
 
-  it('el fondo del contenido es el del diseño (#F4F6F9) en el layout y en los formularios', () => {
-    expect(bloque('.layout-content')).toMatch(/background-color:\s*#f4f6f9/);
+  it('el fondo del contenido del layout es el de los formularios (#FAFAFB)', () => {
+    expect(bloque('.layout-content')).toMatch(/background-color:\s*#fafafb/);
     expect(TOKENS).toMatch(/--tc-fondo:\s*#f4f6f9;/);
   });
 
@@ -109,11 +110,12 @@ describe('tema Trycore: barra superior como el diseño (1.6.1)', () => {
 });
 
 describe('tema Trycore: barra alineada con el contenido (revisión en Bonita real, 1.6.1)', () => {
-  it('el contenedor de la barra deja de flotar para centrarse a 1240 px con 24 px de relleno', () => {
+  it('el contenedor de la barra deja de flotar y se centra con la columna: logo sobre su borde izquierdo, persona sobre el derecho', () => {
     const c = bloque('.layout-header .row-centered');
     expect(c).toMatch(/float:\s*none/);
+    expect(c).toMatch(/width:\s*100%/);
     expect(c).toMatch(/margin:\s*0 auto/);
-    expect(c).toMatch(/padding:\s*0 24px/);
+    expect(c).toMatch(/padding:\s*0 20px/);
     expect(bloque('.layout-header .row-centered > .row')).toMatch(/margin-left:\s*0/);
   });
 
@@ -137,29 +139,40 @@ describe('tema Trycore: bloque de usuario al borde derecho a cualquier ancho (re
   });
 });
 
-describe('tema Trycore: sin la barra de Bonita en toda la aplicación (rediseño «Panel de Ofelia»)', () => {
-  it('oculta siempre la barra superior y la franja de menú: con el portal y con un formulario abierto desde el correo', () => {
-    const regla = /(^|\})\s*\.layout-header,\s*\.navbar-inverse\s*\{\s*display:\s*none\s*!important;\s*\}/m;
-    expect(CSS.replace(/\/\*[\s\S]*?\*\//g, '')).toMatch(regla);
-  });
-
-  it('ninguna regla condiciona ya la barra a la página que muestra el layout', () => {
-    expect(CSS).not.toMatch(/body:has\(/);
+describe('tema Trycore: ventana «Detalles del usuario» como el perfil del portal (2026-12-01)', () => {
+  it('centrada en la pantalla y sin el bloque «Idioma»', () => {
+    expect(bloque('.modal.in .modal-dialog')).toMatch(/align-items:\s*center/);
+    expect(bloque('.modal.in .modal-dialog')).toMatch(/min-height:\s*calc\(100% - 60px\)/);
+    expect(bloque('.bonita-modal div:has(> .row pb-select):not(:has(h3)):not(:has(.form-control-static))')).toMatch(
+      /display:\s*none/,
+    );
   });
 });
 
-describe('tema Trycore: sin la barra en el DOM real del layout', () => {
-  it('con el portal o con un formulario abierto desde el correo, la barra y la franja de menú no se ven', () => {
+describe('tema Trycore: el portal de tareas va sin la barra de Bonita (1.7)', () => {
+  const PORTAL = "body:has(.living-application-iframe iframe[src*='/portalTareas/content'])";
+
+  it('oculta la barra superior y la franja de menú solo cuando el layout muestra el portal', () => {
+    expect(bloque(`${PORTAL} .layout-header`)).toMatch(/display:\s*none\s*!important/);
+    expect(bloque(`${PORTAL} .navbar-inverse`)).toMatch(/display:\s*none\s*!important/);
+  });
+
+  it('con un formulario en el layout (p. ej. desde el enlace del correo) la barra sigue', () => {
     const estilo = document.createElement('style');
-    estilo.textContent = '.layout-header, .navbar-inverse { display: none !important; }';
+    estilo.textContent = `${PORTAL} .layout-header { display: none !important; }`;
     document.head.appendChild(estilo);
+    const montar = (pagina: string) => {
+      document.body.innerHTML = `<div class="layout-header">barra</div>
+        <div class="living-application-iframe"><iframe src="../../../portal/resource/app/hubspotBonita/${pagina}/content/?app=hubspotBonita"></iframe></div>`;
+      return document.querySelector('.layout-header') as HTMLElement;
+    };
     try {
-      for (const pagina of ['portalTareas', 'frm10ValidarSolicitud', 'frm20DisenarPropuesta']) {
-        document.body.innerHTML = `<div class="layout-header">barra</div><nav class="navbar-inverse">menú</nav>
-          <div class="living-application-iframe"><iframe src="../../../portal/resource/app/hubspotBonita/${pagina}/content/?app=hubspotBonita"></iframe></div>`;
-        expect(getComputedStyle(document.querySelector('.layout-header') as HTMLElement).display).toBe('none');
-        expect(getComputedStyle(document.querySelector('.navbar-inverse') as HTMLElement).display).toBe('none');
-      }
+      // jsdom no evalúa :has() en getComputedStyle; se comprueba la condición con matches().
+      expect(document.body.matches(PORTAL)).toBe(false);
+      montar('portalTareas');
+      expect(document.body.matches(PORTAL)).toBe(true);
+      montar('frm10ValidarSolicitud');
+      expect(document.body.matches(PORTAL)).toBe(false);
     } finally {
       estilo.remove();
       document.body.innerHTML = '';

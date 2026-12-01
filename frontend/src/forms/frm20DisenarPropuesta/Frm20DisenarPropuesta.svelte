@@ -141,16 +141,26 @@
   {:else}
     {#if enviado}<AcuseFlotante mensaje="Propuesta enviada al comercial" />{/if}
 
-    <CabeceraCaso
-      pantalla={TEXTOS.titulo}
-      etapa="Diseño"
-      {enviado}
-      hubspot={datos?.hubspot ?? null}
-      caso={datos?.caso ?? null}
-      estado={enviado ? ESTADO_TRAS_ENVIAR : estadoMostrado(datos?.hubspot, 'Validada')}
-      tono={enviado ? 'hecho' : 'curso'}
-    />
+    <!-- Enviada: sin la cabecera del caso, solo la vista «enviado» centrada (decisión de la usuaria, 2026-12-01). -->
+    {#if !enviado}
+      <CabeceraCaso
+        pantalla={TEXTOS.titulo}
+        etapa="Diseño"
+        {enviado}
+        hubspot={datos?.hubspot ?? null}
+        caso={datos?.caso ?? null}
+        estado={enviado ? ESTADO_TRAS_ENVIAR : estadoMostrado(datos?.hubspot, 'Validada')}
+        tono={enviado ? 'hecho' : 'curso'}
+      />
+    {/if}
 
+    {#if enviado}
+      <!-- Enviada: la vista «enviado» sustituye a la información y al formulario (decisión de la usuaria, 2026-12-01). -->
+      <AvisoEnviado
+        titulo="Enviado · Propuesta entregada"
+        detalle="Los artefactos quedaron en el caso y en el Negocio de HubSpot, y el ticket pasó a «Entregado a ventas»."
+      />
+    {:else}
     {#if datos?.caso}
       <section class="ds-tarjeta validacion" aria-labelledby="titulo-validacion-previa">
         <div class="ds-tarjeta__cabeza">
@@ -166,9 +176,13 @@
           </div>
           <div>
             <dt>{conCondiciones ? 'Condiciones' : 'Supuestos'}</dt>
-            <dd>{valor(datos.caso.supuestos)}</dd>
+            {#if (datos.caso.supuestos ?? '').toString().trim()}
+              <dd>{valor(datos.caso.supuestos)}</dd>
+            {:else}
+              <dd class="vacio">Sin {conCondiciones ? 'condiciones' : 'supuestos'} registrados</dd>
+            {/if}
           </div>
-          <div class="ancha">
+          <div>
             <dt>Nota</dt>
             <dd>{valor(datos.caso.notaValidacion)}</dd>
           </div>
@@ -194,12 +208,6 @@
           {/if}
           {#if falloLectura}
             <p class="ds-aviso ds-aviso--aviso">{TEXTOS.sinDatosNoSeEnvia}</p>
-          {/if}
-          {#if enviado}
-            <AvisoEnviado
-              titulo="Enviado · Propuesta entregada"
-              detalle="Los artefactos quedaron en el caso y en el Negocio de HubSpot, y el ticket pasó a «Entregado a ventas»."
-            />
           {/if}
 
           <!-- Ya enviada, los campos se ven atenuados y no se pueden usar. -->
@@ -296,6 +304,7 @@
         </div>
       </form>
     </section>
+    {/if}
   {/if}
 </main>
 
@@ -347,8 +356,9 @@
   .previa > div {
     min-width: 0;
   }
-  .previa .ancha {
-    grid-column: 1 / -1;
+  /* Concepto, supuestos y nota en una sola fila (antes la nota iba a todo el ancho y la tarjeta se veía vacía). */
+  .previa .vacio {
+    color: var(--ds-texto-m);
   }
   .previa dt {
     margin-bottom: 3px;

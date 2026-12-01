@@ -296,7 +296,7 @@
   .rejilla {
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px 24px;
   }
   .rejilla > div {
@@ -376,6 +376,13 @@
     background: linear-gradient(90deg, #efeff3, #f7f7f9, #efeff3);
   }
   /* Panel estrecho o móvil: la rejilla baja a 2 columnas y, en lo más estrecho, a 1. */
+  /* Cuatro columnas en la columna de 1040 px (diseño de la usuaria, 2026-12-01); tres en el panel del portal. */
+  @media (max-width: 860px) {
+    .rejilla {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   @media (max-width: 600px) {
     .rejilla {
       grid-template-columns: repeat(2, minmax(0, 1fr));

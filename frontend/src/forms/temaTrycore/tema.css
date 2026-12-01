@@ -78,18 +78,21 @@
 /* ── Barra superior compacta ─────────────────────────────────────────────────────────────────────────────── */
 
 .layout-header {
-  background: linear-gradient(175deg, #1d2751 0%, #111c42 60%, #0d1835 100%);
-  border-bottom: 2px solid #00a19a;
+  background: linear-gradient(175deg, #9a1446 0%, #7a0f37 60%, #5e0b2c 100%);
+  border-bottom: 0;
+  box-shadow: 0 1px 0 rgba(20, 22, 31, 0.12);
   font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
 }
 
 .layout-header .row-centered {
-  /* El contenedor es una columna de Bootstrap (flotada): sin `float: none` el margen automático no la centra y el
-     logo quedaba pegado al borde de la ventana (medido en Bonita real, layout 11.1.0). */
+  /* Alineada con la columna del formulario (diseño de la usuaria, 2026-12-01): 1040 px centrados y 20 px de relleno,
+     así el logo queda sobre el borde izquierdo del contenido y la persona sobre el derecho. El contenedor es una
+     columna de Bootstrap flotada: sin `float: none` el margen automático no la centra. */
   float: none;
-  max-width: 1240px;
+  width: 100%;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 20px;
   box-sizing: border-box;
 }
 
@@ -116,19 +119,19 @@
 }
 
 .layout-header .application-version {
-  color: #00ccc0;
+  color: #f9c9da;
 }
 
 .layout-header .btn-link:hover,
 .layout-header .btn-link:focus,
 .layout-header a:hover,
 .layout-header a:focus {
-  color: #00ccc0;
+  color: #f9c9da;
 }
 
 .layout-header .btn-link:focus-visible,
 .layout-header a:focus-visible {
-  outline: 2px solid #00ccc0;
+  outline: 2px solid #f9c9da;
   outline-offset: 2px;
 }
 
@@ -200,10 +203,14 @@
   margin-left: 10px;
 }
 
-/* Logo pequeño dentro de una caja blanca redondeada. */
+/* Logo de Ofelia dentro de una caja blanca redondeada. El layout pide siempre `images/logo.png` y Bonita lo deja 10 h
+   en la caché del navegador: `content` lo cambia por `images/logo-ofelia.png`, un nombre nuevo que el navegador no
+   tiene guardado, en cuanto llega este tema. `logo.png` es también el de Ofelia, por si el navegador no aplica
+   `content` a una imagen. */
 .layout-header .resized-image img {
-  height: 24px;
-  padding: 6px 12px;
+  content: url('images/logo-ofelia.png');
+  height: 26px;
+  padding: 5px 12px;
   box-sizing: content-box;
   background: #ffffff;
   border-radius: 6px;
@@ -306,8 +313,8 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #00a19a;
-  color: #ffffff;
+  background: #ffffff;
+  color: #9a1446;
   font-size: 18px;
   vertical-align: middle;
 }
@@ -319,7 +326,7 @@
   font-weight: 600;
   font-size: 13px;
   letter-spacing: 0;
-  color: #ffffff;
+  color: #9a1446;
 }
 
 .layout-header .image-circle i[title='Viviana.velasquez Consultora']::before {
@@ -363,8 +370,8 @@
 /* ── Barra de menú ───────────────────────────────────────────────────────────────────────────────────────── */
 
 .navbar-inverse {
-  background-color: #1d2751;
-  border-color: #1d2751;
+  background-color: #9a1446;
+  border-color: #9a1446;
 }
 
 /* Sin menús en esta aplicación: en escritorio la franja vacía sobraba (doblaba la altura de la cabecera). */
@@ -383,7 +390,7 @@
 .navbar-inverse .navbar-brand:focus,
 .navbar-inverse .navbar-nav > li > a:hover,
 .navbar-inverse .navbar-nav > li > a:focus {
-  color: #00ccc0;
+  color: #f9c9da;
   background-color: transparent;
 }
 
@@ -395,46 +402,193 @@
 .navbar-inverse .navbar-nav > .open > a:focus {
   color: #ffffff;
   background-color: transparent;
-  box-shadow: inset 0 -3px 0 #00ccc0;
+  box-shadow: inset 0 -3px 0 #f9c9da;
 }
 
 .navbar-inverse .navbar-toggle {
-  border-color: #00ccc0;
+  border-color: #f9c9da;
 }
 
 .navbar-inverse .navbar-toggle:hover,
 .navbar-inverse .navbar-toggle:focus {
-  background-color: #0b1a6b;
+  background-color: #7a0f37;
 }
 
 .navbar-inverse .navbar-collapse,
 .navbar-inverse .navbar-form {
-  border-color: #0b1a6b;
+  border-color: #7a0f37;
 }
 
 .navbar-inverse .dropdown-menu > li > a:hover,
 .navbar-inverse .dropdown-menu > li > a:focus,
 .navbar-inverse .dropdown-menu > .active > a {
   color: #ffffff;
-  background-color: #1d2751;
+  background-color: #7a0f37;
 }
 
 /* ── Área de contenido del layout: el fondo de página del diseño ───────────────────────────────────────────── */
 
 body > .container-fluid,
 .layout-content {
-  background-color: #f4f6f9;
+  background-color: #fafafb;
 }
 
-/* ── Sin la barra de Bonita en toda la aplicación (rediseño «Panel de Ofelia», 2026-12-01) ────────────────────
- * Decisión de la usuaria: las consultoras nunca ven la barra azul de Bonita. El portal `portalTareas` trae su menú
- * lateral y su cabecera, y los formularios (frm10, frm20, frmOverview) abiertos desde el enlace del correo se muestran
- * a pantalla completa con su propia cabecera del caso; al terminar, «Ir a mi lista de tareas» lleva al portal. Antes
- * (1.7) la barra solo se ocultaba con el portal en el layout, y al abrir un formulario desde el correo, o mientras
- * cargaba el portal, aparecía la barra azul. Este tema solo lo usa hubspotBonita, así que no afecta a otras
- * aplicaciones. Los estilos de la barra de arriba quedan inactivos mientras esta regla esté. El iframe ocupa toda la
- * altura (el layout reparte la altura con flex). */
-.layout-header,
-.navbar-inverse {
+/* ── Ventana «Detalles del usuario» del layout (rediseño «Panel de Ofelia», 2026-12-01) ──────────────────────
+ * Es el modal Bootstrap del layout 11.1.0 (`.modal-content > .bonita-modal`): título h3, rótulos `.control-label`,
+ * valores `.form-control-static`, icono `fa-user-circle`, «Idioma» (h4 + select) y botones Aplicar
+ * (`.btn-primary`), Cerrar sesión (`.btn-danger`) y Cerrar (`.btn-default`). Se le da el aspecto del diálogo de
+ * perfil del portal: esquinas de 18 px, Poppins y Karla, rojo #9A1446 y pie gris claro. */
+.modal-backdrop.in {
+  opacity: 0.45;
+  background-color: #14161f;
+}
+
+/* Centrada en la pantalla (decisión de la usuaria, 2026-12-01). `.modal` ocupa toda la ventana (fixed). */
+.modal.in .modal-dialog {
+  display: flex;
+  align-items: center;
+  min-height: calc(100% - 60px);
+  margin-top: 30px;
+  margin-bottom: 30px;
+}
+
+.modal.in .modal-dialog > .modal-content {
+  width: 100%;
+}
+
+/* La misma información que el perfil del portal: sin el bloque «Idioma» (título, selector y «Aplicar»; la
+   aplicación va en español). Es el único bloque de la ventana con el selector y sin el título ni los datos de la
+   persona (comprobado en el layout 11.1.0). */
+.bonita-modal div:has(> .row pb-select):not(:has(h3)):not(:has(.form-control-static)) {
+  display: none;
+}
+
+.modal-content {
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(20, 22, 31, 0.25);
+  overflow: hidden;
+  font-family: 'Karla', 'Helvetica Neue', Arial, sans-serif;
+  color: #3a3a40;
+}
+
+.bonita-modal h3 {
+  margin: 8px 0 14px;
+  font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  color: #14161f;
+}
+
+.bonita-modal h4 {
+  font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #14161f;
+}
+
+.bonita-modal .control-label {
+  margin-bottom: 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #6b6e7a;
+}
+
+.bonita-modal .form-control-static {
+  min-height: 0;
+  padding-top: 2px;
+  font-size: 15px;
+  color: #14161f;
+}
+
+.bonita-modal i.fa-user-circle {
+  color: #9a1446;
+}
+
+.bonita-modal select.form-control {
+  height: 40px;
+  border: 1px solid #dcdce2;
+  border-radius: 10px;
+  box-shadow: none;
+  font-family: 'Karla', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  color: #14161f;
+}
+
+.bonita-modal select.form-control:focus {
+  border-color: #9a1446;
+  box-shadow: 0 0 0 3px rgba(154, 20, 70, 0.15);
+}
+
+.bonita-modal .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.bonita-modal .btn-primary {
+  background-color: #9a1446;
+  border-color: #9a1446;
+  color: #ffffff;
+}
+
+.bonita-modal .btn-primary:hover,
+.bonita-modal .btn-primary:focus {
+  background-color: #7a0f37;
+  border-color: #7a0f37;
+}
+
+.bonita-modal .btn-danger {
+  background-color: #ffffff;
+  border: 1px solid #f0c4c4;
+  color: #c0262d;
+}
+
+.bonita-modal .btn-danger:hover,
+.bonita-modal .btn-danger:focus {
+  background-color: #fdf1f1;
+  border-color: #f0c4c4;
+  color: #c0262d;
+}
+
+.bonita-modal .btn-default {
+  background-color: #ffffff;
+  border: 1px solid #dcdce2;
+  color: #14161f;
+}
+
+.bonita-modal .btn-default:hover,
+.bonita-modal .btn-default:focus {
+  background-color: #ffffff;
+  border-color: #9a1446;
+  color: #14161f;
+}
+
+.bonita-modal .btn:focus-visible {
+  outline: 2px solid #9a1446;
+  outline-offset: 2px;
+}
+
+.bonita-modal .modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid #e3e3e8;
+  background-color: #fafafb;
+}
+
+/* ── Portal de tareas (1.7): sin la barra de Bonita ──────────────────────────────────────────────────────────
+ * La página de inicio `portalTareas` trae su propio menú lateral a toda altura y su propia cabecera (diseño «Bonita
+ * User Application - Tareas»). El layout de Bonita la pinta en su iframe `.living-application-iframe iframe` con
+ * `src="…/portal/resource/app/<app>/portalTareas/content/…"` (medido en layout-bonita 11.1.0, 2026.2-u0): solo
+ * mientras ESA es la página del layout se ocultan la barra superior y la franja de menú, y el iframe ocupa la altura
+ * completa (el layout ya reparte la altura con flex). Los formularios (frm10, frm20, frmOverview) abiertos solos en
+ * la aplicación, p. ej. desde el enlace del correo, conservan la barra: su `src` no es el del portal. */
+body:has(.living-application-iframe iframe[src*='/portalTareas/content']) .layout-header,
+body:has(.living-application-iframe iframe[src*='/portalTareas/content']) .navbar-inverse {
   display: none !important;
 }
