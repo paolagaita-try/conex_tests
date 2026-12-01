@@ -106,6 +106,7 @@ umbral_campos_unidad_propia: 10
 - **Tarea / contrato / actor**: (pool) / — / Consultora.
 - **Form mapping**: Svelte.
 - **Datos que carga al abrir** (solo lectura): `Preventa` completo (estado, consultor, validación, artefactos, enlaces del cierre, fechas de cada etapa) y, por `preventaContexto`, el ticket, el Negocio, la empresa y los contactos.
+- **Casos de la 1.6** (versión 1.7): con `Preventa.estado` = `entregadaAVentas`, la vista pregunta al motor si el caso sigue abierto (`GET bpm/case/{id}`; 404 = terminado). Uno terminado es de la 1.6, que acababa en «Entregado a ventas»: su línea de tiempo termina ahí, sin «Registro del cierre» pendiente.
 - **Familia visible** (si `visibilidad-por-familia.md` aplica): no aplica (sin restricciones por familia).
 
 | Campo | Control / widget | Input del contrato (escribe) | Objeto.atributo o consulta (lee) | Obligatorio | Validación (espeja constraint / propia de UI) | Depende de | Catálogo `param_*` | Visibilidad restringida |
