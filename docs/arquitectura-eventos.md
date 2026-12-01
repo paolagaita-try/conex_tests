@@ -17,9 +17,13 @@ Bonita  ──conectores REST──► HubSpot: PATCH del ticket (stage/owner), 
 ```
 
 - **Entrada**: `ticket.creation` → `POST /webhooks/ticket-created` → instanciación. Es la única entrada HubSpot→Bonita.
-- **Avance del caso**: lo deciden las tareas humanas en Bonita (`10_validarSolicitud`, `20_disenarPropuesta`); a su
-  salida, el mismo caso ejecuta los conectores que escriben en HubSpot. No se escuchan cambios hechos en HubSpot.
-- **Cierre por el comercial**: se hace en HubSpot y no genera evento hacia Bonita.
+- **Avance del caso**: lo deciden las tareas humanas en Bonita (`10_validarSolicitud`, `20_disenarPropuesta` y, desde la
+  versión 1.7, `30_registrarCierre`); a su salida, el mismo caso ejecuta los conectores que escriben en HubSpot. No se
+  escuchan cambios hechos en HubSpot.
+- **Cierre del ticket** (desde la versión 1.7): lo hace Bonita cuando la consultora registra el cierre (enlaces de video
+  y de documentación al Negocio y ticket a «Closed», `31_cerrarTicket`). Ya no lo cierra a mano el comercial, salvo en los
+  casos que ya corrían en la 1.6. Si alguien cierra el ticket en HubSpot antes, no genera evento hacia Bonita: el
+  formulario de cierre lo avisa al abrirlo.
 
 ## Piezas basadas en tiempo
 

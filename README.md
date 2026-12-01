@@ -5,7 +5,7 @@ entra en él: cuando un comercial crea un ticket de preventa, Bonita abre un cas
 carga, le avisa por correo y le presenta formularios con la información del CRM ya cargada. Todo lo que la consultora
 registra, Bonita lo escribe por detrás en HubSpot.
 
-Versión vigente del proceso: **`GestionPreventa` 1.6** (Bonita 2026.2 Community).
+Versión vigente del proceso: **`GestionPreventa` 1.7** (Bonita 2026.2 Community).
 
 ## Qué hace, de punta a punta
 
@@ -29,7 +29,11 @@ Consultora — correo «Nueva tarea de Preventa» + formulario «Validar la soli
    ▼
 Consultora — correo + formulario «Diseñar la propuesta»: artefactos del Negocio, nota y adjuntos
    ▼
-Bonita: sube los adjuntos al Negocio y pasa el ticket a «Entregado a ventas» (fin)
+Bonita: sube los adjuntos al Negocio y pasa el ticket a «Entregado a ventas»
+   ▼
+Consultora — correo + formulario «Registrar el cierre» (1.7): link de video y link de documentación (al menos uno)
+   ▼
+Bonita: escribe los enlaces en el Negocio y pasa el ticket a «Cerrado» (fin)
 ```
 
 - **Reparto**: suma los tickets abiertos de cada consultora («Solicitud recibida», «En validación» y «Asignado/En
@@ -37,13 +41,17 @@ Bonita: sube los adjuntos al Negocio y pasa el ticket a «Entregado a ventas» (
 - **Formularios con precarga**: los formularios leen el ticket, el Negocio, la empresa, los contactos y el comercial
   en vivo desde HubSpot por una REST API extension del servidor; el token nunca llega al navegador.
 - **Estados del ticket** (desde la 1.6): al asignarse queda con propietaria en «Solicitud recibida»; pasa a «En
-  validación» cuando la consultora abre la tarea, a «Asignado/En diseño» al enviar la validación viable y a «Entregado
-  a ventas» al enviar los artefactos. Los formularios muestran el estado real del ticket y el nombre del comercial que
-  lo creó.
+  validación» cuando la consultora pulsa «Iniciar validación», a «Asignado/En diseño» al enviar la validación viable, a
+  «Entregado a ventas» al enviar los artefactos y, desde la 1.7, a «Cerrado» cuando la misma consultora registra el
+  cierre (ya no lo cierra a mano el comercial; los casos que ya corrían en la 1.6 sí). Los formularios muestran el estado
+  real del ticket y el nombre del comercial que lo creó.
+- **Registrar el cierre** (desde la 1.7): tercera tarea de la consultora, con «Link de video» y «Link de documentación»
+  (no se envía con los dos vacíos). Los enlaces van al Negocio de forma provisional en `documentacion_adicional` (video)
+  y `documentacion_tecnica` (documentación), sin nota; lo que muestra Bonita y lo que muestra HubSpot quedan iguales.
 - **Escrituras en HubSpot**: stage y propietario del ticket, notas en ticket y Negocio, propiedades del Negocio y
   adjuntos. La etapa del Negocio no se toca.
-- **Avisos por correo** (desde la 1.5): cada vez que se crea una tarea para una consultora (validar, diseñar y el
-  retorno a validar), le llega un correo con la plantilla de Trycore (logo incrustado, ficha de la tarea con ticket,
+- **Avisos por correo** (desde la 1.5): cada vez que se crea una tarea para una consultora (validar, diseñar, el
+  retorno a validar y, desde la 1.7, registrar el cierre), le llega un correo con la plantilla de Trycore (logo incrustado, ficha de la tarea con ticket,
   Negocio, prioridad y fecha, y un botón que abre la tarea). Si el correo falla, la tarea se asigna igual y el fallo
   queda en el log del servidor.
 - **Tema Trycore** en el portal de Bonita (colores y marca en la aplicación de las consultoras).
@@ -56,7 +64,7 @@ Bonita: sube los adjuntos al Negocio y pasa el ticket a «Entregado a ventas» (
 | Conectores propios: leer ticket, reparto por carga, actualizar ticket, actualizar Negocio, crear nota, subir archivos y correo de tarea asignada | Groovy, en la JVM de Bonita | `bonita-project/extensions/preventa-conectores/` |
 | Actor filter: la tarea llega solo a la consultora elegida | Groovy | `bonita-project/extensions/preventa-filtros/` |
 | REST API extensions: contexto del CRM para los formularios, consultas y parámetros | Groovy | `bonita-project/extensions/*-api-extension/` |
-| Formularios «Validar la solicitud», «Diseñar la propuesta» y resumen del caso, y el tema Trycore | Svelte + TypeScript | `frontend/` |
+| Formularios «Validar la solicitud», «Diseñar la propuesta», «Registrar el cierre» y resumen del caso, el portal de tareas y el tema Trycore | Svelte + TypeScript | `frontend/` |
 | Middleware: única entrada HubSpot → Bonita (`ticket.creation`) | Rust (axum, tokio, reqwest), en Docker | `middleware/` (ver `middleware/README.md`) |
 | Pruebas del proceso: journey Postman contra un doble de HubSpot | JSON (generado) | `journey/`, `mock.json` |
 
