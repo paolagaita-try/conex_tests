@@ -122,9 +122,19 @@ impl Bonita {
     }
 
     pub async fn instanciar_caso(&self, ticket_id: &str) -> AppResult<i64> {
+        let cuerpo = json!({ "ticketId": ticket_id });
         let pid = self.get_process_id().await?;
-        let path = format!("/bpm/process/{pid}/instantiation");
-        let r = self.api(reqwest::Method::POST, &path, Some(json!({ "ticketId": ticket_id }))).await?;
+        let r = match self.api(reqwest::Method::POST, &format!("/bpm/process/{pid}/instantiation"), Some(cuerpo.clone())).await {
+            Ok(r) => r,
+            // Bonita se redesplegó (p. ej. un reinicio con H2 limpio): el id guardado ya no existe. Se olvida, se
+            // vuelve a buscar el proceso por nombre y versión y se reintenta UNA vez.
+            Err(e) if e.starts_with("Bonita 404 ") => {
+                *self.process_id.lock().await = None;
+                let pid = self.get_process_id().await?;
+                self.api(reqwest::Method::POST, &format!("/bpm/process/{pid}/instantiation"), Some(cuerpo)).await?
+            }
+            Err(e) => return Err(e),
+        };
         r.get("caseId").or_else(|| r.get("id"))
             .and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok())))
             .ok_or_else(|| "instanciación sin caseId".to_string())
@@ -134,6 +144,65 @@ impl Bonita {
         let pid = self.get_process_id().await?;
         let r = self.api(reqwest::Method::GET, &format!("/bpm/case?p=0&c=200&f=processDefinitionId={pid}"), None).await?;
         Ok(r.as_array().map(|a| a.len()).unwrap_or(0))
+    }
+}
+
+/// Usuario de la organización de Bonita (lo que necesita la recuperación de contraseña).
+#[derive(Clone, Debug, PartialEq)]
+pub struct UsuarioBonita {
+    pub id: String,
+    pub user_name: String,
+    pub nombre: String,
+    pub email: String,
+    pub activo: bool,
+}
+
+impl UsuarioBonita {
+    fn desde(v: &Value) -> Option<Self> {
+        let txt = |o: &Value, k: &str| o.get(k).and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+        let id = txt(v, "id");
+        if id.is_empty() {
+            return None;
+        }
+        // con d=professional_data llega como objeto; sin datos profesionales, como "" o id
+        let email = v.get("professional_data").map(|p| txt(p, "email")).unwrap_or_default();
+        Some(UsuarioBonita {
+            user_name: txt(v, "userName"),
+            nombre: txt(v, "firstname"),
+            email,
+            activo: txt(v, "enabled") != "false",
+            id,
+        })
+    }
+}
+
+impl Bonita {
+    /// Todos los usuarios con su correo profesional (`GET /API/identity/user?d=professional_data`, paginado).
+    pub async fn usuarios(&self) -> AppResult<Vec<UsuarioBonita>> {
+        const PAGINA: usize = 100;
+        let mut out = Vec::new();
+        for p in 0..100 {
+            let path = format!("/identity/user?p={p}&c={PAGINA}&d=professional_data");
+            let r = self.api(reqwest::Method::GET, &path, None).await?;
+            let lote = r.as_array().cloned().unwrap_or_default();
+            out.extend(lote.iter().filter_map(UsuarioBonita::desde));
+            if lote.len() < PAGINA {
+                break;
+            }
+        }
+        Ok(out)
+    }
+
+    /// Cambia la contraseña de un usuario: `PUT /API/identity/user/{id}` con `{"password": ...}`.
+    /// Requiere una sesión con permisos de administración de identidades (p. ej. el usuario técnico).
+    pub async fn cambiar_contrasena(&self, user_id: &str, contrasena: &str) -> AppResult<()> {
+        if user_id.is_empty() || !user_id.bytes().all(|b| b.is_ascii_digit()) {
+            return Err("id de usuario de Bonita inválido".to_string());
+        }
+        // El error de `api` incluye el cuerpo de la respuesta de Bonita, nunca el de la petición (la contraseña).
+        self.api(reqwest::Method::PUT, &format!("/identity/user/{user_id}"), Some(json!({ "password": contrasena })))
+            .await
+            .map(|_| ())
     }
 }
 

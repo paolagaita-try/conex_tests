@@ -118,10 +118,14 @@ Contrato con el backend (rama `feature/v1.6-estados`, encima de esta; implementa
   antes (frm10: el estado del caso o la etapa; frm20: «Validada») (`estadoMostrado`).
 - **Comercial creador** muestra `comercialCreadorNombre`; si es `null`, el id del owner como hasta ahora
   (`ticketParaMostrar`, en `PanelesContexto` y en `InformacionDelCaso`).
-- **frm10, al abrir la tarea pendiente**, llama una sola vez a `POST enValidacion` (`marcarEnValidacion`: lleva el
-  token CSRF y se recupera de un token viejo como toda escritura) y refresca ESTADO con la respuesta (la etiqueta
-  real si el stage coincide, si no `ETAPAS_TICKET`). Si falla, no bloquea: la pantalla sigue con el estado de HubSpot.
-  Con la tarea ya completada o sin tarea no se llama.
+- **frm10, «Iniciar validación»** (ajuste de la usuaria del 2026-11-30): abrir la tarea no toca HubSpot. Con el
+  ticket en «Solicitud recibida» (`1`) la tarjeta de validación muestra el aviso «Aún no has iniciado la validación»
+  con el botón «Iniciar validación», y los campos y «Enviar validación» quedan desactivados (`<fieldset disabled>`).
+  Al pulsarlo se llama una sola vez a `POST enValidacion` (`marcarEnValidacion`: token CSRF y recuperación de un token
+  viejo como toda escritura), se refresca ESTADO con la respuesta, se habilitan los campos y queda la marca «Validación
+  iniciada hoy a las HH:MM». Con el ticket en otro stage (ya iniciada, o de vuelta tras «bloqueado») no hay botón. Si
+  la llamada falla, se avisa, se deja trabajar y se reintenta justo antes de enviar. Con la tarea ya completada o sin
+  tarea no se llama.
 - **Correo**: en «Validar la solicitud» la fila Estado dice «Solicitud recibida» (el ticket ya no pasa a «En
   validación» al asignarse); en «Diseñar la propuesta», «Asignado / En diseño».
 - Pruebas del frontend (con dobles del endpoint): `pantalla.test.ts` de frm10 (6 casos) y frm20 (1),
@@ -247,7 +251,7 @@ DOM del layout-bonita 11.1.0 de 2026.2 (`resources/index.html`, `assets/css/layo
 
 - **Qué**: las entradas `frm10ValidarSolicitud`, `frm20DisenarPropuesta` y `frmOverview` de
   `frontend/forms.manifest.json` llevan además el permiso `GET|extension/preventa/contexto`, y desde la 1.6
-  `frm10ValidarSolicitud` también `POST|extension/preventa/enValidacion` (el paso a «En validación» al abrir la tarea;
+  `frm10ValidarSolicitud` también `POST|extension/preventa/enValidacion` (el paso a «En validación» al pulsar «Iniciar validación»;
   su permiso de perfil es `preventa_en_validacion`, en la línea `profile|User` de `custom-permissions-mapping.properties`).
 - **Por qué**: las tres pantallas precargan el contexto del caso con la REST API extension propia `preventaContexto`
   (`/API/extension/preventa/contexto`). El generador del arnés solo escribe los permisos de sus extensiones

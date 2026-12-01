@@ -1,0 +1,234 @@
+//! Página «Crea una nueva contraseña» (`GET /password/restablecer`). Autocontenida: CSS y JS en línea, logo como
+//! data URI, sin CDNs ni fuentes externas. Copia la tarjeta del login de Bonita (fondo #F6F3F4 con círculos,
+//! tarjeta blanca de 400px, Poppins/Karla, botón #5E1832).
+//!
+//! El servidor solo decide la vista inicial (formulario o enlace inválido) y no interpola el token: el script lo
+//! lee de la URL y la limpia con `history.replaceState`.
+
+use crate::correo::{escapar, LOGO_OFELIA};
+use base64::Engine;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Vista {
+    Formulario,
+    Invalido,
+}
+
+/// HTML de la página. `login_url` = `${BONITA_URL_PUBLICA}/login.jsp`; `nonce` = nonce del script (CSP).
+pub fn html(vista: Vista, login_url: &str, nonce: &str) -> String {
+    let logo = format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(LOGO_OFELIA)
+    );
+    let vista = match vista {
+        Vista::Formulario => "form",
+        Vista::Invalido => "invalido",
+    };
+    PLANTILLA
+        .replace("{{logo}}", &logo)
+        .replace("{{login}}", &escapar(login_url))
+        .replace("{{vista}}", vista)
+        .replace("{{nonce}}", nonce)
+}
+
+/// Content-Security-Policy de la página (script solo con el nonce; nada externo).
+pub fn csp(nonce: &str) -> String {
+    format!(
+        "default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'nonce-{nonce}'; \
+         connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    )
+}
+
+const PLANTILLA: &str = r##"<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Restablecer contraseña · Bonita</title>
+<style>
+  html,body{margin:0;min-height:100%;background:#F6F3F4;font-family:Karla,'Segoe UI',Roboto,Arial,sans-serif;color:#3A3034;-webkit-font-smoothing:antialiased}
+  *{box-sizing:border-box}
+  a{color:#7A1F42;text-decoration:none}
+  a:hover{color:#5E1832;text-decoration:underline}
+  .fondo{min-height:100vh;position:relative;overflow:hidden;background:#F6F3F4;display:flex;align-items:center;justify-content:center;padding:32px 20px}
+  .circulo{position:absolute;left:50%;top:50%;border-radius:999px;pointer-events:none}
+  .c1{width:900px;height:900px;margin:-450px 0 0 -450px;border:1px solid #E8D5DC}
+  .c2{width:660px;height:660px;margin:-330px 0 0 -330px;border:1px dashed #E2C7D1}
+  .c3{width:8px;height:8px;margin:180px 0 0 400px;background:#C98AA2}
+  .tarjeta{position:relative;width:100%;max-width:400px;background:#fff;border:1px solid #EADDE2;border-radius:6px;box-shadow:0 12px 40px rgba(60,15,30,.12);padding:36px 36px 28px;display:flex;flex-direction:column;gap:18px}
+  .logo{height:40px;align-self:center;display:block}
+  .vista{display:flex;flex-direction:column;gap:18px;margin:0}
+  .vista[hidden]{display:none}
+  .cabeza{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+  h1{margin:0;font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:21px;font-weight:700;color:#3F0F21;letter-spacing:-.01em}
+  .sub{font-size:14px;line-height:1.5;color:#7A6B71}
+  .alerta{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:4px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-size:13.5px}
+  .alerta[hidden]{display:none}
+  .campo{display:flex;flex-direction:column;gap:6px}
+  label{font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:12.5px;font-weight:600;color:#3F0F21}
+  .caja{position:relative;display:flex;align-items:center}
+  input{width:100%;height:44px;padding:0 46px 0 14px;font-family:Karla,'Segoe UI',Arial,sans-serif;font-size:15px;color:#3F0F21;border:1px solid #DCCCD2;border-radius:4px;outline:none}
+  input:focus{border-color:#7A1F42;box-shadow:0 0 0 3px rgba(122,31,66,.14)}
+  input.mal{border-color:#DC2626}
+  .ojo{position:absolute;right:5px;width:34px;height:34px;border:0;border-radius:4px;background:transparent;color:#7A6B71;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .ojo:hover{background:#F7EBEF;color:#5E1832}
+  .ojo .cerrado{display:none}
+  .ojo.visible .abierto{display:none}
+  .ojo.visible .cerrado{display:block}
+  .ayuda{font-size:12.5px;color:#7A6B71}
+  .boton{display:flex;align-items:center;justify-content:center;width:100%;height:46px;border:0;border-radius:6px;background:#5E1832;color:#fff;font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+  .boton:hover{background:#4A1228;color:#fff;text-decoration:none}
+  .boton[disabled]{opacity:.75;cursor:default}
+  .volver{align-self:center;display:inline-flex;align-items:center;gap:6px;padding:4px 6px;color:#7A1F42;font-size:13.5px;font-weight:500}
+  .icono{width:56px;height:56px;border-radius:999px;background:#F7EBEF;color:#7A1F42;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px #FBF4F6;align-self:center}
+  .centro{align-items:center;text-align:center}
+</style>
+</head>
+<body>
+<div class="fondo">
+  <div class="circulo c1"></div><div class="circulo c2"></div><div class="circulo c3"></div>
+  <main class="tarjeta">
+    <img class="logo" src="{{logo}}" alt="Ofelia">
+
+    <form id="v-form" class="vista" novalidate hidden>
+      <div class="cabeza">
+        <h1>Crea una nueva contraseña</h1>
+        <span class="sub">Debe tener al menos 8 caracteres.</span>
+      </div>
+      <div id="error" class="alerta" role="alert" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><span id="error-txt"></span>
+      </div>
+      <div class="campo">
+        <label for="pwd">Nueva contraseña</label>
+        <div class="caja">
+          <input id="pwd" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required>
+          <button type="button" class="ojo" data-para="pwd" title="Mostrar contraseña" aria-label="Mostrar contraseña">
+            <svg class="abierto" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg class="cerrado" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2A10 10 0 0 1 12 4c7 0 10 8 10 8a13 13 0 0 1-1.7 2.7"></path><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"></path><path d="m2 2 20 20"></path><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"></path></svg>
+          </button>
+        </div>
+      </div>
+      <div class="campo">
+        <label for="pwd2">Confirmar contraseña</label>
+        <div class="caja">
+          <input id="pwd2" type="password" autocomplete="new-password" placeholder="••••••••" required>
+          <button type="button" class="ojo" data-para="pwd2" title="Mostrar contraseña" aria-label="Mostrar contraseña">
+            <svg class="abierto" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg class="cerrado" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2A10 10 0 0 1 12 4c7 0 10 8 10 8a13 13 0 0 1-1.7 2.7"></path><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"></path><path d="m2 2 20 20"></path><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"></path></svg>
+          </button>
+        </div>
+      </div>
+      <button id="guardar" type="submit" class="boton">Guardar contraseña</button>
+      <a class="volver" href="{{login}}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>Volver a iniciar sesión
+      </a>
+    </form>
+
+    <section id="v-invalido" class="vista centro" hidden>
+      <div class="icono">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>
+      </div>
+      <div class="cabeza">
+        <h1>El enlace no es válido</h1>
+        <span class="sub">Caducó o ya se usó. Pide uno nuevo con «¿Olvidaste tu contraseña?» en la página de inicio de sesión.</span>
+      </div>
+      <a class="boton" href="{{login}}">Volver a iniciar sesión</a>
+    </section>
+
+    <section id="v-exito" class="vista centro" hidden>
+      <div class="icono">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+      </div>
+      <div class="cabeza">
+        <h1>Contraseña actualizada</h1>
+        <span class="sub">Ya puedes iniciar sesión con tu nueva contraseña.</span>
+      </div>
+      <a class="boton" href="{{login}}">Iniciar sesión</a>
+    </section>
+  </main>
+</div>
+<script nonce="{{nonce}}">
+(function () {
+  var ruta = location.pathname;
+  var token = new URLSearchParams(location.search).get('token') || '';
+  // el token no se queda en la barra de direcciones ni en el historial
+  try { history.replaceState(null, '', ruta); } catch (e) {}
+
+  function mostrar(v) {
+    ['form', 'invalido', 'exito'].forEach(function (n) {
+      document.getElementById('v-' + n).hidden = (n !== v);
+    });
+  }
+  mostrar(token ? '{{vista}}' : 'invalido');
+
+  var pwd = document.getElementById('pwd'), pwd2 = document.getElementById('pwd2');
+  var error = document.getElementById('error'), errorTxt = document.getElementById('error-txt');
+  var guardar = document.getElementById('guardar');
+
+  function fallo(msg, campo) {
+    errorTxt.textContent = msg;
+    error.hidden = false;
+    pwd.classList.toggle('mal', campo === pwd);
+    pwd2.classList.toggle('mal', campo === pwd2);
+    if (campo) { campo.focus(); }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.ojo'), function (b) {
+    b.addEventListener('click', function () {
+      var input = document.getElementById(b.getAttribute('data-para'));
+      var ver = input.type === 'password';
+      input.type = ver ? 'text' : 'password';
+      b.classList.toggle('visible', ver);
+      var t = ver ? 'Ocultar contraseña' : 'Mostrar contraseña';
+      b.title = t; b.setAttribute('aria-label', t);
+    });
+  });
+  [pwd, pwd2].forEach(function (i) {
+    i.addEventListener('input', function () { error.hidden = true; i.classList.remove('mal'); });
+  });
+
+  document.getElementById('v-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (pwd.value.length < 8) { return fallo('La contraseña debe tener al menos 8 caracteres.', pwd); }
+    if (pwd.value !== pwd2.value) { return fallo('Las contraseñas no coinciden.', pwd2); }
+    guardar.disabled = true;
+    guardar.textContent = 'Guardando…';
+    fetch(ruta, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: token, contrasena: pwd.value })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; });
+    }).then(function (res) {
+      if (res.ok) { pwd.value = ''; pwd2.value = ''; return mostrar('exito'); }
+      fallo(res.d.error || 'No se pudo cambiar la contraseña. Inténtalo de nuevo.', null);
+    }).catch(function () {
+      fallo('No hay conexión con el servidor. Inténtalo de nuevo.', null);
+    }).then(function () {
+      guardar.disabled = false;
+      guardar.textContent = 'Guardar contraseña';
+    });
+  });
+})();
+</script>
+</body>
+</html>
+"##;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pagina_autocontenida_sin_cdn() {
+        let h = html(Vista::Formulario, "http://b/bonita/login.jsp", "n0nce");
+        assert!(h.contains("data:image/png;base64,"));
+        assert!(h.contains("http://b/bonita/login.jsp"));
+        assert!(h.contains("nonce=\"n0nce\""));
+        assert!(!h.contains("https://fonts"));
+        assert!(!h.contains("<script src"));
+        assert!(!h.contains("{{"));
+    }
+}

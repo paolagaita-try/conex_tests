@@ -3,6 +3,8 @@ FROM rust:1-bookworm AS builder
 WORKDIR /app
 COPY Cargo.toml ./
 COPY src ./src
+# logo de Ofelia embebido en el binario (correo y página de restablecimiento)
+COPY assets ./assets
 COPY tests ./tests
 RUN cargo build --release --bin preventa-middleware
 

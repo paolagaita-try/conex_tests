@@ -152,7 +152,7 @@
             <operator xmi:type="expression:Operator" xmi:id="_hcf2b168e0115" type="ASSIGNMENT" />
           </operations>
         </elements>
-        <elements xmi:type="process:ServiceTask" xmi:id="_hcf2b168e0116" documentation="Fija el propietario; el ticket **sigue en «Solicitud recibida»** (desde la versión 1.6: pasa a «En validación» solo cuando la consultora abre la tarea, ver «Paso a En validación al abrir la tarea»)" name="Asignar el propietario del ticket en HubSpot" incoming="_hcf2b168e0596" outgoing="_hcf2b168e0599">
+        <elements xmi:type="process:ServiceTask" xmi:id="_hcf2b168e0116" documentation="Fija el propietario; el ticket **sigue en «Solicitud recibida»** (pasa a «En validación» solo cuando la consultora pulsa «Iniciar validación» en el formulario, ver «Paso a En validación al iniciar la validación»)" name="Asignar el propietario del ticket en HubSpot" incoming="_hcf2b168e0596" outgoing="_hcf2b168e0599">
           <dynamicLabel xmi:type="expression:Expression" xmi:id="_hcf2b168e0117" name="" content="" returnTypeFixed="true" />
           <dynamicDescription xmi:type="expression:Expression" xmi:id="_hcf2b168e0118" name="" content="" returnTypeFixed="true" />
           <stepSummary xmi:type="expression:Expression" xmi:id="_hcf2b168e0119" name="" content="" returnTypeFixed="true" />

@@ -1,6 +1,9 @@
 //! Tests de integración con Bonita y HubSpot falsos (wiremock). Paridad con los casos del Node.
 
-use preventa_middleware::{bonita::Bonita, config::Config, handlers, hubspot::Hubspot, store::Store, AppState, Shared};
+use preventa_middleware::{
+    bonita::Bonita, config::Config, config::SmtpConfig, handlers, hubspot::Hubspot, recuperacion::Recuperacion, store::Store, AppState,
+    Shared,
+};
 use serde_json::{json, Value};
 use std::sync::Arc;
 use wiremock::matchers::{method, path, path_regex};
@@ -25,8 +28,17 @@ fn cfg(bonita_url: String, hs_base: String, store_path: String) -> Config {
         hs_token: "tok".into(),
         app_secret: "".into(),
         pipeline: "0".into(),
+        reset_store_path: format!("{store_path}.resets"),
         store_path,
         reconcile_ms: 86_400_000,
+        portal_origenes: vec![],
+        middleware_url_publica: "http://mw".into(),
+        bonita_url_publica: "http://bonita".into(),
+        bonita_admin_user: "".into(),
+        bonita_admin_password: "".into(),
+        reset_minutos: 30,
+        confiar_proxy: false,
+        smtp: SmtpConfig::default(),
     }
 }
 
@@ -67,6 +79,8 @@ async fn entorno(ticket_props: Value) -> Entorno {
         store: Store::new(c.store_path.clone()),
         bonita: Bonita::new(c.bonita_url.clone(), c.bonita_user.clone(), c.bonita_password.clone(), c.process_name.clone(), c.process_version.clone()),
         hubspot: Hubspot::new(c.hs_base.clone(), c.hs_token.clone()),
+        // sin admin ni SMTP: el webhook debe seguir funcionando igual
+        recuperacion: Recuperacion::desde_config(&c),
         cfg: c,
     });
     Entorno { _bonita: bonita, _hubspot: hubspot, st, store_path }
@@ -105,4 +119,34 @@ async fn blindaje_pipeline_ignora_comercio() {
     let r = handlers::on_ticket_created(&e.st, &json!({ "objectId": "T-COM" })).await.unwrap();
     assert_eq!(r["ignorado"], true);
     assert_eq!(e.st.store.caso_de("T-COM").await, None);
+}
+
+/// Bonita se redesplegó (reinicio con H2 limpio): el id de proceso guardado da 404. El middleware lo olvida, vuelve a
+/// buscar el proceso por nombre y versión e instancia con el id nuevo, sin necesidad de reiniciarlo.
+#[tokio::test]
+async fn redespliegue_de_bonita_renueva_el_id_de_proceso() {
+    let s = MockServer::start().await;
+    Mock::given(method("POST")).and(path("/loginservice"))
+        .respond_with(ResponseTemplate::new(204).append_header("set-cookie", "X-Bonita-API-Token=tok123; Path=/"))
+        .mount(&s).await;
+    Mock::given(method("GET")).and(path("/API/system/session/unusedId"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "user_id": "1" })))
+        .mount(&s).await;
+    // la primera búsqueda devuelve el id viejo; las siguientes, el del despliegue nuevo
+    Mock::given(method("GET")).and(path("/API/bpm/process"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([{ "id": "111" }])))
+        .up_to_n_times(1).with_priority(1)
+        .mount(&s).await;
+    Mock::given(method("GET")).and(path("/API/bpm/process"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([{ "id": "999" }])))
+        .mount(&s).await;
+    Mock::given(method("POST")).and(path("/API/bpm/process/111/instantiation"))
+        .respond_with(ResponseTemplate::new(404).set_body_string("ProcessDefinitionNotFoundException"))
+        .mount(&s).await;
+    Mock::given(method("POST")).and(path("/API/bpm/process/999/instantiation"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "caseId": 7 })))
+        .expect(1)
+        .mount(&s).await;
+    let b = Bonita::new(s.uri(), "ofelia.bot".into(), "bpm".into(), "GestionPreventa".into(), "1.6".into());
+    assert_eq!(b.instanciar_caso("T-9").await.unwrap(), 7);
 }

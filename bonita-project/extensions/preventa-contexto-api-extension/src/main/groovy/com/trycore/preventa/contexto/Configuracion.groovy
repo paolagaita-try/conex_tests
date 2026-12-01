@@ -16,7 +16,7 @@ class Configuracion {
     /** Owners que no son responsables válidos (bots): se devuelven como `owner: null`. */
     List<String> ownersExcluidos
     int maximoContactos
-    /** Versión 1.6: stage «Solicitud recibida»; solo desde él se pasa a «En validación» al abrir la tarea. */
+    /** Versión 1.6: stage «Solicitud recibida»; solo desde él se pasa a «En validación» al iniciar la validación. */
     String stageRecibido
     /** Versión 1.6: stage «En validación». */
     String stageEnValidacion
