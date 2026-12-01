@@ -8,16 +8,35 @@
   import logoTrycore from './imagenes/logo-trycore.png';
   import simboloTrycore from './imagenes/logo-trycore-simbolo.png';
   import { TITULOS, type Seccion } from './vistas';
+  import type { Usuaria } from './datos';
 
   interface Props {
     seccion: Seccion;
     expandido: boolean;
     /** Tareas abiertas; `null` mientras se cargan. */
     abiertas: number | null;
+    /** La persona de la sesión (para el avatar del pie del riel plegado); `null` mientras carga. */
+    usuaria?: Usuaria | null;
+    /** Foto de perfil (data URI); '' si no hay. */
+    foto?: string;
     alIr: (s: Seccion) => void;
     alPlegar: () => void;
+    /** Abre el diálogo de perfil (avatar del pie). */
+    alPerfil?: () => void;
+    /** Cierra la sesión (icono del pie). */
+    alSalir?: () => void;
   }
-  const { seccion, expandido, abiertas, alIr, alPlegar }: Props = $props();
+  const {
+    seccion,
+    expandido,
+    abiertas,
+    usuaria = null,
+    foto = '',
+    alIr,
+    alPlegar,
+    alPerfil,
+    alSalir,
+  }: Props = $props();
 
   const TAREAS: readonly (readonly [Seccion, NombreDeIcono])[] = [
     ['mis', 'mis'],
@@ -105,5 +124,34 @@
       </button>
     {/each}
   </nav>
+
+  {#if !expandido && usuaria}
+    <!-- Pie del riel plegado (estilo de la referencia): avatar de la persona y cerrar sesión. Abierto, esto vive en
+         la cabecera; por eso el pie solo aparece plegado y no duplica a la persona. -->
+    <div class="pie">
+      <button
+        type="button"
+        class="avatar-mini"
+        title="Mi perfil"
+        aria-label="Mi perfil"
+        aria-haspopup="dialog"
+        style:background-image={foto ? `url("${foto}")` : undefined}
+        onclick={alPerfil}
+        data-testid="boton-usuaria-lateral"
+      >
+        {#if !foto}<span aria-hidden="true">{usuaria.iniciales}</span>{/if}
+      </button>
+      <button
+        type="button"
+        class="salir-lateral"
+        title="Cerrar sesión"
+        aria-label="Cerrar sesión"
+        onclick={alSalir}
+        data-testid="menu-salir"
+      >
+        <Iconos nombre="salir" tam={18} grosor={1.6} />
+      </button>
+    </div>
+  {/if}
 </aside>
 <div class="hueco-lateral" aria-hidden="true"></div>

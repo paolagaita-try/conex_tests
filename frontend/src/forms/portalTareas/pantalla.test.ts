@@ -397,6 +397,14 @@ describe('página portalTareas', () => {
     expect(container.querySelector('.lateral')).not.toHaveClass('plegado');
   });
 
+  it('plegado: el pie muestra el avatar y «Cerrar sesión», que cierra la sesión', async () => {
+    const { getByRole, getByTestId, s } = await abrir();
+    await fireEvent.click(getByRole('button', { name: 'Contraer menú' }));
+    expect(getByTestId('boton-usuaria-lateral')).toBeTruthy();
+    await fireEvent.click(getByTestId('menu-salir'));
+    expect(s.navegar).toHaveBeenCalledWith('/bonita/logoutservice?redirect=true');
+  });
+
   it('diálogo de perfil: datos reales de Bonita, sin selector de idioma, foco atrapado y Escape', async () => {
     const { getByTestId, getByRole, queryByRole, queryByLabelText, s } = await abrir();
     const avatar = getByTestId('boton-usuaria');

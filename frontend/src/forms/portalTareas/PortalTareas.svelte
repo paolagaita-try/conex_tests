@@ -167,8 +167,12 @@
     {seccion}
     {expandido}
     abiertas={cargando ? null : abiertas.length}
+    {usuaria}
+    {foto}
     alIr={ir}
     alPlegar={() => (expandido = !expandido)}
+    alPerfil={() => (perfilAbierto = true)}
+    alSalir={() => s.navegar(URL_SALIR)}
   />
 
   <div class="principal">

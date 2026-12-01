@@ -157,6 +157,16 @@ export function etiquetaDe(clave: string): string {
 
 export const PRIORIDADES: Readonly<Record<string, string>> = { URGENT: 'Urgente', HIGH: 'Alta', MEDIUM: 'Media', LOW: 'Baja' };
 
+/**
+ * Traduce la etiqueta de la etapa del ticket que llega de HubSpot en inglés: el stage de cierre viene como «Closed» y
+ * en la aplicación se muestra «Cerrado». Lo demás se deja tal cual lo manda HubSpot.
+ */
+const ETAPA_TRADUCIDA: Readonly<Record<string, string>> = { closed: 'Cerrado' };
+export function traducirEtapa(etiqueta: string | null | undefined): string {
+  const e = (etiqueta ?? '').trim();
+  return ETAPA_TRADUCIDA[e.toLowerCase()] ?? e;
+}
+
 /** Nombre completo del owner o del contacto. */
 export function nombreDe(p: { firstName?: string | null; lastName?: string | null } | null): string {
   if (!p) return '—';
@@ -267,7 +277,8 @@ export type TonoEstado = 'pendiente' | 'curso' | 'hecho';
 /** El estado que se muestra: el real del ticket en HubSpot y, si no llegó, el respaldo de la pantalla. */
 export function estadoMostrado(hubspot: ContextoPreventa | null | undefined, respaldo: string): string {
   const etiqueta = hubspot?.ticket.estado?.etiqueta;
-  return etiqueta && etiqueta.trim() !== '' ? etiqueta : respaldo;
+  const t = traducirEtapa(etiqueta);
+  return t !== '' ? t : respaldo;
 }
 
 /**
@@ -286,8 +297,8 @@ export function ticketParaMostrar(ticket: TicketHubspot, estadoActual: string | 
   }
   // La etapa: la que ya muestra la pantalla (refrescada tras `enValidacion`) o el nombre real del stage para ese id.
   const estado = ticket.estado;
-  if (estadoActual && propiedades.hs_pipeline_stage) legibles.hs_pipeline_stage = estadoActual;
-  else if (estado?.etiqueta && propiedades.hs_pipeline_stage === estado.id) legibles.hs_pipeline_stage = estado.etiqueta;
+  if (estadoActual && propiedades.hs_pipeline_stage) legibles.hs_pipeline_stage = traducirEtapa(estadoActual);
+  else if (estado?.etiqueta && propiedades.hs_pipeline_stage === estado.id) legibles.hs_pipeline_stage = traducirEtapa(estado.etiqueta);
   return { ...ticket, properties: propiedades, legibles };
 }
 

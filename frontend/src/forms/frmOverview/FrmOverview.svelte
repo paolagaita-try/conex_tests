@@ -6,9 +6,19 @@
    * abierto en el motor (`casoAbierto`), no se le pinta un cierre pendiente.
    */
   import { leerContexto } from '$lib/bonita/contexto';
-  import Encabezado from '$lib/preventa/Encabezado.svelte';
-  import PanelesContexto from '$lib/preventa/PanelesContexto.svelte';
-  import { casoAbierto, contextoDeResumen, esUrl, fecha, precargar, valor, type Precarga } from '$lib/preventa/contexto';
+  import CabeceraCaso from '$lib/preventa/CabeceraCaso.svelte';
+  import InformacionDelCaso from '$lib/preventa/InformacionDelCaso.svelte';
+  import {
+    casoAbierto,
+    contextoDeResumen,
+    esUrl,
+    estadoMostrado,
+    fecha,
+    precargar,
+    valor,
+    type Precarga,
+    type TonoEstado,
+  } from '$lib/preventa/contexto';
   import { TEXTOS } from './textos';
 
   interface Enlace {
@@ -52,6 +62,24 @@
     bloqueado: 'Bloqueado: en espera información del lead',
     no_viable: 'No viable: cerrado por viabilidad',
   };
+
+  /** Respaldo del estado del ticket (tarjeta ESTADO de la cabecera) cuando HubSpot no manda la etiqueta. */
+  const ESTADO_RESPALDO: Readonly<Record<string, string>> = {
+    recibida: 'Solicitud recibida',
+    asignada: 'Asignado',
+    bloqueada: 'En espera información del lead',
+    validada: 'En validación',
+    propuestaDisenada: 'En diseño',
+    entregadaAVentas: 'Entregado a ventas',
+    cerrada: 'Cerrado',
+    noViable: 'Cerrado por viabilidad',
+  };
+
+  const estadoCaso = $derived(typeof datos?.caso.estado === 'string' ? datos.caso.estado : '');
+  const terminado = $derived(estadoCaso === 'cerrada' || estadoCaso === 'noViable');
+  const estadoTicket = $derived(estadoMostrado(datos?.hubspot, ESTADO_RESPALDO[estadoCaso] ?? 'En curso'));
+  const etapa = $derived(terminado ? 'Terminado' : 'En curso');
+  const tono = $derived<TonoEstado>(terminado ? 'hecho' : 'curso');
 
   const texto = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
 
@@ -102,11 +130,21 @@
   }
 </script>
 
-<main class="tc-pagina" data-formulario="caso">
-  <Encabezado titulo={TEXTOS.titulo} etapa="Vista del caso" hubspot={datos?.hubspot ?? null} caso={datos?.caso ?? null} />
-  <div class="tc-rejilla">
-    <section class="tc-tarjeta" aria-labelledby="titulo-linea">
+<main class="ds-pagina" data-formulario="caso">
+  <CabeceraCaso
+    pantalla={TEXTOS.titulo}
+    {etapa}
+    hubspot={datos?.hubspot ?? null}
+    caso={datos?.caso ?? null}
+    estado={estadoTicket}
+    {tono}
+  />
+
+  <section class="ds-tarjeta" aria-labelledby="titulo-linea">
+    <div class="ds-tarjeta__cabeza">
       <h2 id="titulo-linea">Línea de tiempo del caso</h2>
+    </div>
+    <div class="ds-tarjeta__cuerpo">
       {#if datos}
         <ol class="linea">
           {#each hitos(datos, vivo) as h (h.titulo)}
@@ -131,12 +169,14 @@
       {:else if !falloLectura}
         <p aria-busy="true">{TEXTOS.cargando}</p>
       {/if}
-    </section>
-    <PanelesContexto hubspot={datos?.hubspot ?? null} fallo={falloLectura} />
-  </div>
+    </div>
+  </section>
+
+  <InformacionDelCaso hubspot={datos?.hubspot ?? null} fallo={falloLectura} />
 </main>
 
 <style>
+  /* Línea de tiempo del caso: el estilo de las tarjetas de los formularios (paleta azul Trycore). */
   .linea {
     list-style: none;
     margin: 0;
@@ -144,49 +184,60 @@
   }
   .linea li {
     display: flex;
-    gap: 1rem;
+    gap: 16px;
     position: relative;
-    padding-block-end: 1.25rem;
+    padding-bottom: 20px;
+  }
+  .linea li:last-child {
+    padding-bottom: 0;
   }
   .linea li:not(:last-child)::before {
     content: '';
     position: absolute;
-    inset-inline-start: 0.55rem;
-    inset-block: 1.4rem 0;
+    inset-inline-start: 8px;
+    inset-block: 22px 0;
     inline-size: 2px;
-    background: var(--tc-borde);
+    background: var(--ds-borde);
   }
   .linea li[data-estado='hecho']:not(:last-child)::before {
-    background: var(--tc-turquesa);
+    background: var(--ds-primario);
   }
   .punto {
     flex: none;
-    inline-size: 1.15rem;
-    block-size: 1.15rem;
+    inline-size: 18px;
+    block-size: 18px;
     border-radius: 50%;
-    margin-block-start: 0.15rem;
-    border: 3px solid var(--tc-borde);
+    margin-block-start: 2px;
+    border: 3px solid var(--ds-borde-control);
     background: #fff;
+    box-sizing: border-box;
   }
   [data-estado='hecho'] .punto {
-    background: var(--tc-turquesa);
-    border-color: var(--tc-turquesa);
+    background: var(--ds-primario);
+    border-color: var(--ds-primario);
   }
   [data-estado='actual'] .punto {
-    border-color: var(--tc-marino);
-    box-shadow: 0 0 0 4px rgb(0 204 192 / 0.35);
+    border-color: var(--ds-primario);
+    box-shadow: 0 0 0 4px rgba(0, 12, 76, 0.15);
+  }
+  .linea strong {
+    font-family: var(--ds-titulo);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ds-tinta);
   }
   .linea p {
-    margin: 0.1rem 0;
-    color: var(--tc-texto-suave);
-    font-size: 0.9rem;
+    margin: 2px 0;
+    color: var(--ds-texto-m);
+    font-size: 13.5px;
+    line-height: 1.5;
   }
   /* Enlaces del cierre dentro de su hito: no heredan la línea vertical ni el punto de la lista de hitos. */
   .linea .enlaces {
     list-style: none;
-    margin: 0.2rem 0 0.3rem;
+    margin: 4px 0 6px;
     padding: 0;
-    font-size: 0.9rem;
+    font-size: 13.5px;
   }
   .linea .enlaces li {
     display: block;
@@ -197,14 +248,22 @@
     content: none;
   }
   .linea .enlaces span {
-    color: var(--tc-texto-suave);
+    color: var(--ds-texto-m);
+  }
+  .linea .enlaces a {
+    color: var(--ds-primario);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .linea .enlaces a:hover {
+    text-decoration: underline;
   }
   time {
-    font-size: 0.8rem;
-    color: var(--tc-turquesa-texto);
+    font-size: 12.5px;
+    color: var(--ds-primario);
     font-weight: 600;
   }
   [data-estado='pendiente'] strong {
-    color: var(--tc-texto-suave);
+    color: var(--ds-texto-m);
   }
 </style>

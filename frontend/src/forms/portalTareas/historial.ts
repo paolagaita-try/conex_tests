@@ -20,6 +20,7 @@ import { leerCaso } from '$lib/bonita/caso';
 import { urlDeDescargaDeDocumento } from '$lib/bonita/documentos';
 import {
   cargarComentarios,
+  fechaDelDiseno,
   fechaDelMotor,
   leerFecha,
   nombreCorto,
@@ -117,6 +118,12 @@ function campo(etiqueta: string, valor: unknown, puedeSerEnlace = false): Campo 
   return { etiqueta, valor: t, enlace: puedeSerEnlace && esEnlace(t) };
 }
 
+/** Una fecha que el caso guarda en ISO, mostrada como las demás («1 dic 2026, 5:47 p. m.»); sin fecha, «—». */
+function campoFecha(etiqueta: string, valor: unknown): Campo {
+  const d = leerFecha(texto(valor));
+  return { etiqueta, valor: d ? fechaDelDiseno(d) : null, enlace: false };
+}
+
 function ultima(tareas: readonly TareaDelCaso[], nombre: string): TareaDelCaso | undefined {
   return tareas.filter((t) => t.nombre === nombre).at(-1);
 }
@@ -149,7 +156,7 @@ export function construirHistorial(e: EntradaDelHistorial): Historial {
     quien: null,
     campos: [
       { etiqueta: 'Consultora asignada', valor: consultora ? nombreCorto(consultora) : null, enlace: false },
-      { etiqueta: 'Asignada el', valor: texto(c.fechaAsignacion), enlace: false },
+      campoFecha('Asignada el', c.fechaAsignacion),
     ],
     texto: null,
   });
@@ -220,7 +227,7 @@ export function construirHistorial(e: EntradaDelHistorial): Historial {
   const camposCierre = [
     campo('Link de video', c.linkVideo, true),
     campo('Link de documentación', c.linkDocumentacion, true),
-    campo('Fecha de cierre', c.fechaCierre),
+    campoFecha('Fecha de cierre', c.fechaCierre),
   ];
   if (conCierre && (cierre || camposCierre.some((x) => x.valor))) {
     delProceso.push({
