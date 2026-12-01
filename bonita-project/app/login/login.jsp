@@ -109,7 +109,7 @@
     <%-- Vista login --%>
     <form id="LoginForm" class="lp-vista" data-vista="login" action="<%= StringEscapeUtils.escapeHtml4(actionUrl) %>" method="post" novalidate>
       <div class="lp-cabecera">
-        <h1 class="lp-titulo">Bienvenido a Aplicaciones Bonita</h1>
+        <h1 class="lp-titulo">Bienvenido a Bonita</h1>
         <span class="lp-sub">Ingresa con tu usuario corporativo</span>
       </div>
       <div class="lp-alerta" role="alert" id="lp-error"<%= errorMessage.isEmpty() ? " hidden" : "" %>>

@@ -137,30 +137,29 @@ describe('tema Trycore: bloque de usuario al borde derecho a cualquier ancho (re
   });
 });
 
-describe('tema Trycore: el portal de tareas va sin la barra de Bonita (1.7)', () => {
-  const PORTAL = "body:has(.living-application-iframe iframe[src*='/portalTareas/content'])";
-
-  it('oculta la barra superior y la franja de menú solo cuando el layout muestra el portal', () => {
-    expect(bloque(`${PORTAL} .layout-header`)).toMatch(/display:\s*none\s*!important/);
-    expect(bloque(`${PORTAL} .navbar-inverse`)).toMatch(/display:\s*none\s*!important/);
+describe('tema Trycore: sin la barra de Bonita en toda la aplicación (rediseño «Panel de Ofelia»)', () => {
+  it('oculta siempre la barra superior y la franja de menú: con el portal y con un formulario abierto desde el correo', () => {
+    const regla = /(^|\})\s*\.layout-header,\s*\.navbar-inverse\s*\{\s*display:\s*none\s*!important;\s*\}/m;
+    expect(CSS.replace(/\/\*[\s\S]*?\*\//g, '')).toMatch(regla);
   });
 
-  it('con un formulario en el layout (p. ej. desde el enlace del correo) la barra sigue', () => {
+  it('ninguna regla condiciona ya la barra a la página que muestra el layout', () => {
+    expect(CSS).not.toMatch(/body:has\(/);
+  });
+});
+
+describe('tema Trycore: sin la barra en el DOM real del layout', () => {
+  it('con el portal o con un formulario abierto desde el correo, la barra y la franja de menú no se ven', () => {
     const estilo = document.createElement('style');
-    estilo.textContent = `${PORTAL} .layout-header { display: none !important; }`;
+    estilo.textContent = '.layout-header, .navbar-inverse { display: none !important; }';
     document.head.appendChild(estilo);
-    const montar = (pagina: string) => {
-      document.body.innerHTML = `<div class="layout-header">barra</div>
-        <div class="living-application-iframe"><iframe src="../../../portal/resource/app/hubspotBonita/${pagina}/content/?app=hubspotBonita"></iframe></div>`;
-      return document.querySelector('.layout-header') as HTMLElement;
-    };
     try {
-      // jsdom no evalúa :has() en getComputedStyle; se comprueba la condición con matches().
-      expect(document.body.matches(PORTAL)).toBe(false);
-      montar('portalTareas');
-      expect(document.body.matches(PORTAL)).toBe(true);
-      montar('frm10ValidarSolicitud');
-      expect(document.body.matches(PORTAL)).toBe(false);
+      for (const pagina of ['portalTareas', 'frm10ValidarSolicitud', 'frm20DisenarPropuesta']) {
+        document.body.innerHTML = `<div class="layout-header">barra</div><nav class="navbar-inverse">menú</nav>
+          <div class="living-application-iframe"><iframe src="../../../portal/resource/app/hubspotBonita/${pagina}/content/?app=hubspotBonita"></iframe></div>`;
+        expect(getComputedStyle(document.querySelector('.layout-header') as HTMLElement).display).toBe('none');
+        expect(getComputedStyle(document.querySelector('.navbar-inverse') as HTMLElement).display).toBe('none');
+      }
     } finally {
       estilo.remove();
       document.body.innerHTML = '';

@@ -426,14 +426,15 @@ body > .container-fluid,
   background-color: #f4f6f9;
 }
 
-/* ── Portal de tareas (1.7): sin la barra de Bonita ──────────────────────────────────────────────────────────
- * La página de inicio `portalTareas` trae su propio menú lateral a toda altura y su propia cabecera (diseño «Bonita
- * User Application - Tareas»). El layout de Bonita la pinta en su iframe `.living-application-iframe iframe` con
- * `src="…/portal/resource/app/<app>/portalTareas/content/…"` (medido en layout-bonita 11.1.0, 2026.2-u0): solo
- * mientras ESA es la página del layout se ocultan la barra superior y la franja de menú, y el iframe ocupa la altura
- * completa (el layout ya reparte la altura con flex). Los formularios (frm10, frm20, frmOverview) abiertos solos en
- * la aplicación, p. ej. desde el enlace del correo, conservan la barra: su `src` no es el del portal. */
-body:has(.living-application-iframe iframe[src*='/portalTareas/content']) .layout-header,
-body:has(.living-application-iframe iframe[src*='/portalTareas/content']) .navbar-inverse {
+/* ── Sin la barra de Bonita en toda la aplicación (rediseño «Panel de Ofelia», 2026-12-01) ────────────────────
+ * Decisión de la usuaria: las consultoras nunca ven la barra azul de Bonita. El portal `portalTareas` trae su menú
+ * lateral y su cabecera, y los formularios (frm10, frm20, frmOverview) abiertos desde el enlace del correo se muestran
+ * a pantalla completa con su propia cabecera del caso; al terminar, «Ir a mi lista de tareas» lleva al portal. Antes
+ * (1.7) la barra solo se ocultaba con el portal en el layout, y al abrir un formulario desde el correo, o mientras
+ * cargaba el portal, aparecía la barra azul. Este tema solo lo usa hubspotBonita, así que no afecta a otras
+ * aplicaciones. Los estilos de la barra de arriba quedan inactivos mientras esta regla esté. El iframe ocupa toda la
+ * altura (el layout reparte la altura con flex). */
+.layout-header,
+.navbar-inverse {
   display: none !important;
 }

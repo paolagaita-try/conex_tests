@@ -109,7 +109,7 @@ umbral_campos_unidad_propia: 10
 | Application descriptor | la del proyecto (las páginas Svelte de los formularios y la página propia `portalTareas`, el portal de tareas de las consultoras) |
 | Perfiles con acceso | `User` (las consultoras) |
 | Página de inicio | `portalTareas` (el portal: Inicio, Mis tareas, Por vencer y Tareas realizadas) |
-| Layout / tema | layout `custompage_layoutBonita` de la plantilla; tema propio `custompage_temaTrycore` (marca Trycore en la barra superior: fondo navy #000C4C, acento teal #00CCC0, logo y nombre «Trycore») |
+| Layout / tema | layout `custompage_layoutBonita` de la plantilla; tema propio `custompage_temaTrycore`, que **oculta siempre la barra superior y la franja de menú** del layout (decisión de la usuaria del 2026-12-01: las consultoras nunca ven la barra azul de Bonita; el portal trae su menú y su cabecera, y los formularios abiertos desde el correo se ven a pantalla completa con la cabecera del caso) |
 
 | Página | Recurso | Aplicación | Menú |
 |---|---|---|---|
