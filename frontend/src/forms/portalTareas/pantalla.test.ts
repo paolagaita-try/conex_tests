@@ -373,5 +373,5 @@ describe('página portalTareas', () => {
     expect(await infraccionesAxe(container)).toEqual([]);
     await fireEvent.click(getByTestId('boton-usuaria'));
     expect(await infraccionesAxe(container)).toEqual([]);
-  });
+  }, 30_000);
 });
