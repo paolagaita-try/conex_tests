@@ -10,6 +10,7 @@
    * del Negocio (`ctx.deal`, mapeo provisional `PROPIEDADES_DEL_NEGOCIO`). Si el ticket ya está cerrado en HubSpot, se
    * avisa y se deja enviar. Al enviar, la cabecera y el formulario se van y queda solo la vista «Enviado · …».
    */
+  import PantallaDeCarga from '$lib/preventa/PantallaDeCarga.svelte';
   import { leerContexto } from '$lib/bonita/contexto';
   import { ejecutarTarea } from '$lib/bonita/cliente';
   import InformacionDelCaso from '$lib/preventa/InformacionDelCaso.svelte';
@@ -135,7 +136,9 @@
 </script>
 
 <main class="ds-pagina" data-formulario="tarea" data-entradas={ENTRADAS.join(',')}>
-  {#if entrada}
+  {#if !datos && !falloLectura && !entrada}
+    <PantallaDeCarga />
+  {:else if entrada}
     <EstadoDeEntrada motivo={entrada} />
   {:else}
     {#if enviado}<AcuseFlotante mensaje="Cierre registrado · el ticket pasó a «Cerrado»" />{/if}

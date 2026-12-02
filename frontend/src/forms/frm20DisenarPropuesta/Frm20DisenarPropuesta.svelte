@@ -8,6 +8,7 @@
    * frm20 (tres enlaces, nota opcional y adjuntos), no las opciones «Propuesta lista / Bloqueado» del diseño; y no hay
    * paso «Iniciar diseño»: el proceso ya deja el ticket en «Asignado / En diseño».
    */
+  import PantallaDeCarga from '$lib/preventa/PantallaDeCarga.svelte';
   import { leerContexto } from '$lib/bonita/contexto';
   import { ejecutarTarea } from '$lib/bonita/cliente';
   import { subirArchivo, type ArchivoSubido } from '$lib/bonita/archivos';
@@ -136,7 +137,9 @@
 </script>
 
 <main class="ds-pagina" data-formulario="tarea" data-entradas={ENTRADAS.join(',')}>
-  {#if entrada}
+  {#if !datos && !falloLectura && !entrada}
+    <PantallaDeCarga />
+  {:else if entrada}
     <EstadoDeEntrada motivo={entrada} />
   {:else}
     {#if enviado}<AcuseFlotante mensaje="Propuesta enviada al comercial" />{/if}
