@@ -31,10 +31,8 @@
     expandido,
     abiertas,
     usuaria = null,
-    foto = '',
     alIr,
     alPlegar,
-    alPerfil,
     alSalir,
   }: Props = $props();
 
