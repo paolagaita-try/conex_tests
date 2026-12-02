@@ -592,3 +592,41 @@ body:has(.living-application-iframe iframe[src*='/portalTareas/content']) .layou
 body:has(.living-application-iframe iframe[src*='/portalTareas/content']) .navbar-inverse {
   display: none !important;
 }
+
+/* ── Entrada sin la barra a destiempo (2026-12-02) ──────────────────────────────────────────────────────────
+ * Tras iniciar sesión, el layout de Bonita pinta su barra ~1,1 s ANTES de crear el iframe de la página (medido en
+ * local: barra a 1,38 s, iframe del portal a 2,53 s). Como el portal oculta la barra, la persona veía la barra azul
+ * vacía unos segundos y luego desaparecía. Mientras el layout no tenga iframe con `src` no se sabe qué página va a
+ * mostrar: la barra y la franja de menú se reservan (visibility, sin mover nada) y se ve una carga limpia con el
+ * anillo de la pantalla de carga de los formularios. Al llegar el iframe manda la regla de arriba: el portal sin
+ * barra y los formularios abiertos desde el correo con ella. */
+body:not(:has(.living-application-iframe iframe[src])) .layout-header,
+body:not(:has(.living-application-iframe iframe[src])) .navbar-inverse {
+  visibility: hidden;
+}
+
+body:not(:has(.living-application-iframe iframe[src]))::after {
+  content: '';
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 3px solid rgba(10, 26, 92, 0.15);
+  border-top-color: #14b8a6;
+  animation: tema-carga-girar 0.8s linear infinite;
+}
+
+@keyframes tema-carga-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(:has(.living-application-iframe iframe[src]))::after {
+    animation: none;
+  }
+}

@@ -179,3 +179,25 @@ describe('tema Trycore: el portal de tareas va sin la barra de Bonita (1.7)', ()
     }
   });
 });
+
+describe('tema Trycore: al entrar no se ve la barra antes de saber qué página abre (2026-12-02)', () => {
+  const SIN_PAGINA = 'body:not(:has(.living-application-iframe iframe[src]))';
+
+  it('reserva la barra y la franja de menú y muestra un anillo de carga mientras no hay iframe', () => {
+    expect(bloque(`${SIN_PAGINA} .layout-header`)).toMatch(/visibility:\s*hidden/);
+    expect(bloque(`${SIN_PAGINA} .navbar-inverse`)).toMatch(/visibility:\s*hidden/);
+    expect(bloque(`${SIN_PAGINA}::after`)).toMatch(/animation:\s*tema-carga-girar/);
+  });
+
+  it('la condición deja de cumplirse en cuanto el layout crea el iframe de la página', () => {
+    try {
+      document.body.innerHTML = '<div class="layout-header">barra</div><div class="living-application-iframe"></div>';
+      expect(document.body.matches(SIN_PAGINA)).toBe(true);
+      document.body.innerHTML = `<div class="layout-header">barra</div>
+        <div class="living-application-iframe"><iframe src="../../../portal/resource/app/hubspotBonita/frm10ValidarSolicitud/content/"></iframe></div>`;
+      expect(document.body.matches(SIN_PAGINA)).toBe(false);
+    } finally {
+      document.body.innerHTML = '';
+    }
+  });
+});
