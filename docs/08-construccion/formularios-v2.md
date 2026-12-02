@@ -320,6 +320,24 @@ Tercera tarea de la consultora (`30_registrarCierre`, decisión de la usuaria de
 - **Retirada**: cuando el generador permita declarar parámetros de visibilidad `CLIENTE` en el catálogo, se pasan
   a `docs/00-parametros/catalogo-parametros.md`, se regenera y se borra este fichero.
 
+## Foto de perfil, pantalla de carga y pestaña Trycore (2026-12-02)
+
+- **Foto de perfil.** En «Detalles del usuario» del portal cada consultora sube su foto (JPEG, PNG o WebP, hasta
+  512 KB) con `POST …/API/extension/preventa/fotoDePerfil` (clase `CambioDeFoto` de `preventa-contexto-api-extension`).
+  Se guarda en Bonita como icono de **su** usuario (la extensión ignora cualquier otro id: solo el de la sesión); vacía
+  la quita. Permiso propio `preventa_foto_perfil`, dado al perfil `User` en
+  `bonita-project/app/permisos/custom-permissions-mapping.properties` (antes reutilizaba `preventa_en_validacion`, el
+  de la validación: quitar uno no debe apagar el otro). El mapeo se aplica en el **primer arranque** del bundle: en un
+  bundle ya arrancado hace falta `setup pull/push` o arrancar uno nuevo.
+- **Pantalla de carga.** `lib/preventa/PantallaDeCarga.svelte`: los cuatro formularios no se pintan hasta tener los datos
+  de Bonita y HubSpot; mientras, logo y anillo de carga. El tema reserva la barra del layout mientras no hay iframe de
+  página (antes se veía ~1,1 s la barra vacía antes del portal) y muestra el mismo anillo.
+- **Pestaña del navegador.** Título «Trycore» e icono con el símbolo de Trycore en el login (`login.jsp`,
+  `login-preventa/favicon.ico`), en la aplicación (`lib/preventa/pestana.ts`, que cada pantalla llama al cargar, y el
+  favicon del tema en `temaTrycore/icons/default/favicon.ico`, que `build-form.js` empaqueta) y en «Crea una nueva
+  contraseña» del middleware. El layout pone primero «hubspot-bonita» (el nombre del proyecto, que es también el token
+  de la aplicación y de sus URLs, por eso no se cambia en el descriptor) hasta que carga la primera pantalla.
+
 ## Pendiente / no verificado
 
 - Envío al contrato real y lectura real: sin Bonita corriendo; solo con dobles (`enviar`, `cargar`, `subir`).

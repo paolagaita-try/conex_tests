@@ -185,6 +185,10 @@ async function empaquetarTema(formulario, version) {
   if (await fs.pathExists(path.join(carpeta, 'images'))) {
     await fs.copy(path.join(carpeta, 'images'), path.join(temporal, 'resources', 'images'));
   }
+  // El favicon del layout: Bonita lo pide al tema en `theme/icons/default/favicon.ico` (2026-12-02).
+  if (await fs.pathExists(path.join(carpeta, 'icons'))) {
+    await fs.copy(path.join(carpeta, 'icons'), path.join(temporal, 'resources', 'icons'));
+  }
   await fs.writeFile(path.join(temporal, 'page.properties'), descriptorDeRecurso(formulario, version));
   return comprimir(temporal, formulario);
 }
