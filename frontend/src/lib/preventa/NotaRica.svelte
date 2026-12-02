@@ -96,8 +96,8 @@
       box-shadow 0.15s;
   }
   .marco:focus-within {
-    border-color: var(--ds-primario, #9a1446);
-    box-shadow: var(--ds-anillo, 0 0 0 3px rgba(154, 20, 70, 0.14));
+    border-color: var(--ds-primario, #000c4c);
+    box-shadow: var(--ds-anillo, 0 0 0 3px rgba(0, 12, 76, 0.14));
   }
   .marco.invalido {
     border-color: var(--ds-rojo, #c0262d);
@@ -128,7 +128,7 @@
     background: var(--ds-borde, #ececf0);
   }
   .barra button:focus-visible {
-    outline: 2px solid var(--ds-primario, #9a1446);
+    outline: 2px solid var(--ds-primario, #000c4c);
     outline-offset: 1px;
   }
   .barra button:disabled {

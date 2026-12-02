@@ -5,19 +5,36 @@
    * tareas lleva un punto si tiene tareas abiertas.
    */
   import Iconos, { type NombreDeIcono } from './Iconos.svelte';
-  import logoOfelia from './imagenes/logo-ofelia.png';
-  import simboloOfelia from './imagenes/logo-ofelia-simbolo.png';
+  import logoTrycore from './imagenes/logo-trycore.png';
+  import simboloTrycore from './imagenes/logo-trycore-simbolo.png';
   import { TITULOS, type Seccion } from './vistas';
+  import type { Usuaria } from './datos';
 
   interface Props {
     seccion: Seccion;
     expandido: boolean;
     /** Tareas abiertas; `null` mientras se cargan. */
     abiertas: number | null;
+    /** La persona de la sesión (para el avatar del pie del riel plegado); `null` mientras carga. */
+    usuaria?: Usuaria | null;
+    /** Foto de perfil (data URI); '' si no hay. */
+    foto?: string;
     alIr: (s: Seccion) => void;
     alPlegar: () => void;
+    /** Abre el diálogo de perfil (avatar del pie). */
+    alPerfil?: () => void;
+    /** Cierra la sesión (icono del pie). */
+    alSalir?: () => void;
   }
-  const { seccion, expandido, abiertas, alIr, alPlegar }: Props = $props();
+  const {
+    seccion,
+    expandido,
+    abiertas,
+    usuaria = null,
+    alIr,
+    alPlegar,
+    alSalir,
+  }: Props = $props();
 
   const TAREAS: readonly (readonly [Seccion, NombreDeIcono])[] = [
     ['mis', 'mis'],
@@ -29,7 +46,7 @@
 <aside class="lateral" class:plegado={!expandido} aria-label="Menú">
   {#if expandido}
     <div class="marca">
-      <img src={logoOfelia} alt="Ofelia" />
+      <img src={logoTrycore} alt="Trycore" />
       <button
         type="button"
         class="boton-plegar"
@@ -50,7 +67,7 @@
       aria-expanded="false"
       onclick={alPlegar}
     >
-      <img src={simboloOfelia} alt="" />
+      <img src={simboloTrycore} alt="" />
     </button>
   {/if}
 
@@ -105,5 +122,22 @@
       </button>
     {/each}
   </nav>
+
+  {#if !expandido && usuaria}
+    <!-- Pie del riel plegado (estilo de la referencia): solo cerrar sesión (sin avatar, decisión de la usuaria
+         del 2026-12-01: la persona ya está en la cabecera). -->
+    <div class="pie">
+      <button
+        type="button"
+        class="salir-lateral"
+        title="Cerrar sesión"
+        aria-label="Cerrar sesión"
+        onclick={alSalir}
+        data-testid="menu-salir"
+      >
+        <Iconos nombre="salir" tam={18} grosor={1.6} />
+      </button>
+    </div>
+  {/if}
 </aside>
 <div class="hueco-lateral" aria-hidden="true"></div>

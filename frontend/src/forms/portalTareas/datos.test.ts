@@ -159,7 +159,7 @@ describe('tiempo restante (pastilla de Por vencer)', () => {
 
 describe('prioridad', () => {
   it('HIGH/MEDIUM/LOW/URGENT en español con los colores del diseño; vacía = null', () => {
-    expect(prioridadDe('HIGH')).toEqual({ texto: 'Alta', fondo: '#F6E1E9', color: '#9A1446', alta: true });
+    expect(prioridadDe('HIGH')).toEqual({ texto: 'Alta', fondo: '#E3FAF8', color: '#000C4C', alta: true });
     expect(prioridadDe('MEDIUM')).toEqual({ texto: 'Media', fondo: '#FDF3E3', color: '#92400E', alta: false });
     expect(prioridadDe('LOW')).toEqual({ texto: 'Baja', fondo: '#E6F5EC', color: '#166534', alta: false });
     expect(prioridadDe('URGENT')).toMatchObject({ texto: 'Urgente', alta: true });

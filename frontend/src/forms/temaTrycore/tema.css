@@ -78,8 +78,8 @@
 /* ── Barra superior compacta ─────────────────────────────────────────────────────────────────────────────── */
 
 .layout-header {
-  background: linear-gradient(175deg, #9a1446 0%, #7a0f37 60%, #5e0b2c 100%);
-  border-bottom: 0;
+  background: linear-gradient(175deg, #1d2751 0%, #0d1835 100%);
+  border-bottom: 2px solid #00a19a;
   box-shadow: 0 1px 0 rgba(20, 22, 31, 0.12);
   font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
 }
@@ -119,19 +119,19 @@
 }
 
 .layout-header .application-version {
-  color: #f9c9da;
+  color: #7fe3dc;
 }
 
 .layout-header .btn-link:hover,
 .layout-header .btn-link:focus,
 .layout-header a:hover,
 .layout-header a:focus {
-  color: #f9c9da;
+  color: #7fe3dc;
 }
 
 .layout-header .btn-link:focus-visible,
 .layout-header a:focus-visible {
-  outline: 2px solid #f9c9da;
+  outline: 2px solid #7fe3dc;
   outline-offset: 2px;
 }
 
@@ -203,12 +203,12 @@
   margin-left: 10px;
 }
 
-/* Logo de Ofelia dentro de una caja blanca redondeada. El layout pide siempre `images/logo.png` y Bonita lo deja 10 h
-   en la caché del navegador: `content` lo cambia por `images/logo-ofelia.png`, un nombre nuevo que el navegador no
-   tiene guardado, en cuanto llega este tema. `logo.png` es también el de Ofelia, por si el navegador no aplica
+/* Logo de Trycore dentro de una caja blanca redondeada. El layout pide siempre `images/logo.png` y Bonita lo deja 10 h
+   en la caché del navegador: `content` lo cambia por `images/logo-trycore.png`, un nombre nuevo que el navegador no
+   tiene guardado, en cuanto llega este tema. `logo.png` es también el de Trycore, por si el navegador no aplica
    `content` a una imagen. */
 .layout-header .resized-image img {
-  content: url('images/logo-ofelia.png');
+  content: url('images/logo-trycore.png');
   height: 26px;
   padding: 5px 12px;
   box-sizing: content-box;
@@ -314,7 +314,7 @@
   height: 34px;
   border-radius: 50%;
   background: #ffffff;
-  color: #9a1446;
+  color: #000c4c;
   font-size: 18px;
   vertical-align: middle;
 }
@@ -326,7 +326,7 @@
   font-weight: 600;
   font-size: 13px;
   letter-spacing: 0;
-  color: #9a1446;
+  color: #000c4c;
 }
 
 .layout-header .image-circle i[title='Viviana.velasquez Consultora']::before {
@@ -370,8 +370,8 @@
 /* ── Barra de menú ───────────────────────────────────────────────────────────────────────────────────────── */
 
 .navbar-inverse {
-  background-color: #9a1446;
-  border-color: #9a1446;
+  background-color: #000c4c;
+  border-color: #000c4c;
 }
 
 /* Sin menús en esta aplicación: en escritorio la franja vacía sobraba (doblaba la altura de la cabecera). */
@@ -390,7 +390,7 @@
 .navbar-inverse .navbar-brand:focus,
 .navbar-inverse .navbar-nav > li > a:hover,
 .navbar-inverse .navbar-nav > li > a:focus {
-  color: #f9c9da;
+  color: #7fe3dc;
   background-color: transparent;
 }
 
@@ -402,28 +402,28 @@
 .navbar-inverse .navbar-nav > .open > a:focus {
   color: #ffffff;
   background-color: transparent;
-  box-shadow: inset 0 -3px 0 #f9c9da;
+  box-shadow: inset 0 -3px 0 #7fe3dc;
 }
 
 .navbar-inverse .navbar-toggle {
-  border-color: #f9c9da;
+  border-color: #7fe3dc;
 }
 
 .navbar-inverse .navbar-toggle:hover,
 .navbar-inverse .navbar-toggle:focus {
-  background-color: #7a0f37;
+  background-color: #00062e;
 }
 
 .navbar-inverse .navbar-collapse,
 .navbar-inverse .navbar-form {
-  border-color: #7a0f37;
+  border-color: #00062e;
 }
 
 .navbar-inverse .dropdown-menu > li > a:hover,
 .navbar-inverse .dropdown-menu > li > a:focus,
 .navbar-inverse .dropdown-menu > .active > a {
   color: #ffffff;
-  background-color: #7a0f37;
+  background-color: #00062e;
 }
 
 /* ── Área de contenido del layout: el fondo de página del diseño ───────────────────────────────────────────── */
@@ -437,7 +437,7 @@ body > .container-fluid,
  * Es el modal Bootstrap del layout 11.1.0 (`.modal-content > .bonita-modal`): título h3, rótulos `.control-label`,
  * valores `.form-control-static`, icono `fa-user-circle`, «Idioma» (h4 + select) y botones Aplicar
  * (`.btn-primary`), Cerrar sesión (`.btn-danger`) y Cerrar (`.btn-default`). Se le da el aspecto del diálogo de
- * perfil del portal: esquinas de 18 px, Poppins y Karla, rojo #9A1446 y pie gris claro. */
+ * perfil del portal: esquinas de 18 px, Poppins y Karla, azul marino #000C4C y pie gris claro. */
 .modal-backdrop.in {
   opacity: 0.45;
   background-color: #14161f;
@@ -502,7 +502,7 @@ body > .container-fluid,
 }
 
 .bonita-modal i.fa-user-circle {
-  color: #9a1446;
+  color: #000c4c;
 }
 
 .bonita-modal select.form-control {
@@ -516,8 +516,8 @@ body > .container-fluid,
 }
 
 .bonita-modal select.form-control:focus {
-  border-color: #9a1446;
-  box-shadow: 0 0 0 3px rgba(154, 20, 70, 0.15);
+  border-color: #000c4c;
+  box-shadow: 0 0 0 3px rgba(0, 12, 76, 0.15);
 }
 
 .bonita-modal .btn {
@@ -533,15 +533,15 @@ body > .container-fluid,
 }
 
 .bonita-modal .btn-primary {
-  background-color: #9a1446;
-  border-color: #9a1446;
+  background-color: #000c4c;
+  border-color: #000c4c;
   color: #ffffff;
 }
 
 .bonita-modal .btn-primary:hover,
 .bonita-modal .btn-primary:focus {
-  background-color: #7a0f37;
-  border-color: #7a0f37;
+  background-color: #00062e;
+  border-color: #00062e;
 }
 
 .bonita-modal .btn-danger {
@@ -566,12 +566,12 @@ body > .container-fluid,
 .bonita-modal .btn-default:hover,
 .bonita-modal .btn-default:focus {
   background-color: #ffffff;
-  border-color: #9a1446;
+  border-color: #000c4c;
   color: #14161f;
 }
 
 .bonita-modal .btn:focus-visible {
-  outline: 2px solid #9a1446;
+  outline: 2px solid #000c4c;
   outline-offset: 2px;
 }
 

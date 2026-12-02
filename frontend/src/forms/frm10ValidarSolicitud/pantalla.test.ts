@@ -287,7 +287,7 @@ describe('Frm10ValidarSolicitud: estado real del ticket e «Iniciar validación�
     await new Promise((r) => setTimeout(r, 20));
     expect(marcar).not.toHaveBeenCalled();
     expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Solicitud recibida');
-    // Diseño 1.7: punto magenta «sin iniciar» y los campos atenuados (el grupo desactivado).
+    // Diseño 1.7: punto azul marino «sin iniciar» y los campos atenuados (el grupo desactivado).
     expect(screen.getByTestId('estado-ticket')).toHaveAttribute('data-tono', 'pendiente');
     expect(screen.getByTestId('campo-resultado').closest('fieldset.ds-campos')).toBeDisabled();
   });

@@ -18,7 +18,7 @@ Permisos que añade:
   del recurso que el generador escribe como `extension/consultas`), y las APIs de Bonita que el portal usa además de las
   de lectura que pone el generador: tareas realizadas (`GET|bpm/archivedHumanTask`), comentarios del caso (leer
   `GET|bpm/comment` y `GET|bpm/archivedComment`, publicar `POST|bpm/comment`) y el proceso de cada tarea
-  (`GET|bpm/process`). Desde el rediseño «Panel de Ofelia» (2026-11-30) el portal ya no toma ni libera tareas ni cambia
+  (`GET|bpm/process`) y los documentos del caso para el historial (`GET|bpm/caseDocument`, `GET|bpm/archivedCaseDocument`). Desde el rediseño «Panel de Ofelia» (2026-11-30) el portal ya no toma ni libera tareas ni cambia
   el idioma: el script quita `PUT|bpm/humanTask` y `GET|system/i18nlocale` si los encuentra.
 
 Es idempotente: si el permiso ya está, no cambia nada. El identificador es el recurso completo de la API
@@ -42,6 +42,8 @@ PERMISOS = {
     "GET|bpm/archivedHumanTask": (PORTAL,),
     "GET|bpm/comment": (PORTAL,),
     "GET|bpm/archivedComment": (PORTAL,),
+    "GET|bpm/caseDocument": (PORTAL,),
+    "GET|bpm/archivedCaseDocument": (PORTAL,),
     "POST|bpm/comment": (PORTAL,),
     "GET|bpm/process": (PORTAL,),
 }

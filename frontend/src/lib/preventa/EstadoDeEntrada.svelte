@@ -109,11 +109,11 @@
   }
   .info .anillo,
   .info .anillo--punteado {
-    border-color: var(--ds-rosa-borde, #ebc3d2);
+    border-color: var(--ds-rosa-borde, #b7ebe7);
   }
   .info .centro {
-    background: var(--ds-rosa, #f6e1e9);
-    color: var(--ds-primario, #9a1446);
+    background: var(--ds-rosa, #e3faf8);
+    color: var(--ds-primario, #000c4c);
   }
   .textos {
     display: flex;
@@ -126,7 +126,7 @@
     font-weight: 600;
     letter-spacing: 1.1px;
     text-transform: uppercase;
-    color: var(--ds-primario, #9a1446);
+    color: var(--ds-primario, #000c4c);
   }
   h1 {
     margin: 0;

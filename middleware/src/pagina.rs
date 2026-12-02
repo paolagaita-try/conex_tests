@@ -1,11 +1,11 @@
 //! Página «Crea una nueva contraseña» (`GET /password/restablecer`). Autocontenida: CSS y JS en línea, logo como
-//! data URI, sin CDNs ni fuentes externas. Copia la tarjeta del login de Bonita (diseño «Bonita Login»: fondo #F6F3F4
+//! data URI, sin CDNs ni fuentes externas. Copia la tarjeta del login de Bonita (diseño «Bonita Login»: fondo #F4F6F9
 //! con formas que flotan despacio, tarjeta blanca de 410px y esquinas de 22px, campos con icono y botón en degradado).
 //!
 //! El servidor solo decide la vista inicial (formulario o enlace inválido) y no interpola el token: el script lo
 //! lee de la URL y la limpia con `history.replaceState`.
 
-use crate::correo::{escapar, LOGO_OFELIA};
+use crate::correo::{escapar, LOGO_TRYCORE};
 use base64::Engine;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -18,7 +18,7 @@ pub enum Vista {
 pub fn html(vista: Vista, login_url: &str, nonce: &str) -> String {
     let logo = format!(
         "data:image/png;base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(LOGO_OFELIA)
+        base64::engine::general_purpose::STANDARD.encode(LOGO_TRYCORE)
     );
     let vista = match vista {
         Vista::Formulario => "form",
@@ -48,24 +48,24 @@ const PLANTILLA: &str = r##"<!doctype html>
 <meta name="robots" content="noindex">
 <title>Restablecer contraseña · Bonita</title>
 <style>
-  html,body{margin:0;min-height:100%;background:#F6F3F4;font-family:Karla,'Segoe UI',Roboto,Arial,sans-serif;color:#3A3034;-webkit-font-smoothing:antialiased}
+  html,body{margin:0;min-height:100%;background:#F4F6F9;font-family:Karla,'Segoe UI',Roboto,Arial,sans-serif;color:#141A33;-webkit-font-smoothing:antialiased}
   *{box-sizing:border-box}
-  a{color:#7A1F42;text-decoration:none}
-  a:hover{color:#5E1832;text-decoration:underline}
-  .fondo{min-height:100vh;position:relative;overflow:hidden;background:#F6F3F4;display:flex;align-items:center;justify-content:center;padding:32px 20px}
+  a{color:#000C4C;text-decoration:none}
+  a:hover{color:#00062E;text-decoration:underline}
+  .fondo{min-height:100vh;position:relative;overflow:hidden;background:#F4F6F9;display:flex;align-items:center;justify-content:center;padding:32px 20px}
   .formas{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
   .forma{position:absolute;will-change:transform}
   .forma svg{display:block}
-  .f1{left:-170px;top:-150px;width:430px;height:430px;border-radius:999px;border:1.5px solid #E8D5DC;animation:drift1 9s ease-in-out infinite}
-  .f2{right:-150px;bottom:-170px;width:430px;height:430px;border-radius:999px;background:#F2E3EA;animation:drift2 11s ease-in-out infinite}
-  .f3{right:-110px;top:28%;width:300px;height:300px;border-radius:999px;border:1.5px solid #EBD9E0;animation:flotar 10s ease-in-out infinite}
-  .f4{left:5%;top:44%;width:200px;height:200px;border-radius:999px;border:1.5px dashed #E4CAD4;animation:drift3 8.5s ease-in-out infinite}
-  .f5{right:12%;top:13%;width:130px;height:130px;border-radius:30px;background:#F7EBEF;animation:cuadrado1 7.5s ease-in-out infinite}
-  .f6{left:11%;bottom:12%;width:104px;height:104px;border-radius:24px;border:1.5px solid #E6D0D8;animation:cuadrado2 9.5s ease-in-out infinite}
+  .f1{left:-170px;top:-150px;width:430px;height:430px;border-radius:999px;border:1.5px solid #C9EEEB;animation:drift1 9s ease-in-out infinite}
+  .f2{right:-150px;bottom:-170px;width:430px;height:430px;border-radius:999px;background:#E3FAF8;animation:drift2 11s ease-in-out infinite}
+  .f3{right:-110px;top:28%;width:300px;height:300px;border-radius:999px;border:1.5px solid #C9EEEB;animation:flotar 10s ease-in-out infinite}
+  .f4{left:5%;top:44%;width:200px;height:200px;border-radius:999px;border:1.5px dashed #B7EBE7;animation:drift3 8.5s ease-in-out infinite}
+  .f5{right:12%;top:13%;width:130px;height:130px;border-radius:30px;background:#E3FAF8;animation:cuadrado1 7.5s ease-in-out infinite}
+  .f6{left:11%;bottom:12%;width:104px;height:104px;border-radius:24px;border:1.5px solid #C9EEEB;animation:cuadrado2 9.5s ease-in-out infinite}
   .f7{right:17%;bottom:15%;width:120px;height:120px;animation:triangulo 8s ease-in-out infinite}
-  .f8{left:29%;top:16%;width:12px;height:12px;border-radius:999px;background:#D79AB1;animation:flotar 5.5s ease-in-out infinite}
-  .f9{right:33%;bottom:21%;width:9px;height:9px;border-radius:999px;background:#C98AA2;animation:drift1 6.5s ease-in-out infinite}
-  .f10{left:19%;bottom:29%;width:14px;height:14px;border-radius:5px;background:#EAD1DB;animation:cuadrado1 7s ease-in-out infinite}
+  .f8{left:29%;top:16%;width:12px;height:12px;border-radius:999px;background:#4FCFC6;animation:flotar 5.5s ease-in-out infinite}
+  .f9{right:33%;bottom:21%;width:9px;height:9px;border-radius:999px;background:#00A19A;animation:drift1 6.5s ease-in-out infinite}
+  .f10{left:19%;bottom:29%;width:14px;height:14px;border-radius:5px;background:#C9EEEB;animation:cuadrado1 7s ease-in-out infinite}
   @keyframes drift1{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(52px,-60px) rotate(20deg)}}
   @keyframes drift2{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(-58px,48px) rotate(-18deg)}}
   @keyframes drift3{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(44px,52px) rotate(16deg)}}
@@ -75,33 +75,33 @@ const PLANTILLA: &str = r##"<!doctype html>
   @keyframes flotar{0%,100%{transform:translateY(0)}50%{transform:translateY(-58px)}}
   @media (prefers-reduced-motion:reduce){.forma{animation:none!important}.boton{transition:none}}
   @media (max-width:480px){.fondo{padding:32px 16px}}
-  .tarjeta{position:relative;z-index:1;width:100%;max-width:410px;background:#fff;border:1px solid rgba(255,255,255,.8);border-radius:22px;box-shadow:0 2px 6px rgba(60,15,30,.05),0 30px 70px rgba(60,15,30,.16);padding:40px 38px 32px;display:flex;flex-direction:column;gap:20px}
+  .tarjeta{position:relative;z-index:1;width:100%;max-width:410px;background:#fff;border:1px solid rgba(255,255,255,.8);border-radius:22px;box-shadow:0 2px 6px rgba(0,12,76,.05),0 30px 70px rgba(0,12,76,.16);padding:40px 38px 32px;display:flex;flex-direction:column;gap:20px}
   .logo{height:40px;align-self:center;display:block}
   .vista{display:flex;flex-direction:column;gap:18px;margin:0}
   .vista[hidden]{display:none}
   .cabeza{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-  h1{margin:0;font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:21px;font-weight:700;color:#3F0F21;letter-spacing:-.01em}
-  .sub{font-size:14px;line-height:1.5;color:#7A6B71}
+  h1{margin:0;font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:21px;font-weight:700;color:#0D1835;letter-spacing:-.01em}
+  .sub{font-size:14px;line-height:1.5;color:#4A5272}
   .alerta{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:4px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-size:13.5px}
   .alerta[hidden]{display:none}
   .campo{display:flex;flex-direction:column;gap:6px}
-  label{font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:12.5px;font-weight:600;color:#3F0F21}
+  label{font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:12.5px;font-weight:600;color:#0D1835}
   .caja{position:relative;display:flex;align-items:center}
-  .icono-campo{position:absolute;left:15px;color:#B094A0;pointer-events:none}
-  input{width:100%;height:50px;padding:0 48px 0 44px;font-family:Karla,'Segoe UI',Arial,sans-serif;font-size:15px;color:#3F0F21;background:#F8F3F5;border:1px solid #DCCCD2;border-radius:12px;outline:none;transition:background .15s,border-color .15s,box-shadow .15s}
-  input:focus{background:#fff;border-color:#7A1F42;box-shadow:0 0 0 4px rgba(122,31,66,.12)}
+  .icono-campo{position:absolute;left:15px;color:#6B7299;pointer-events:none}
+  input{width:100%;height:50px;padding:0 48px 0 44px;font-family:Karla,'Segoe UI',Arial,sans-serif;font-size:15px;color:#0D1835;background:#F1F4FA;border:1px solid #C3CAE0;border-radius:12px;outline:none;transition:background .15s,border-color .15s,box-shadow .15s}
+  input:focus{background:#fff;border-color:#000C4C;box-shadow:0 0 0 4px rgba(0,12,76,.12)}
   input.mal{border-color:#DC2626}
-  .ojo{position:absolute;right:5px;width:34px;height:34px;border:0;border-radius:4px;background:transparent;color:#7A6B71;cursor:pointer;display:flex;align-items:center;justify-content:center}
-  .ojo:hover{background:#F7EBEF;color:#5E1832}
+  .ojo{position:absolute;right:5px;width:34px;height:34px;border:0;border-radius:4px;background:transparent;color:#4A5272;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .ojo:hover{background:#E3FAF8;color:#00062E}
   .ojo .cerrado{display:none}
   .ojo.visible .abierto{display:none}
   .ojo.visible .cerrado{display:block}
-  .ayuda{font-size:12.5px;color:#7A6B71}
-  .boton{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#7A1F42 0%,#5E1832 100%);color:#fff;font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:14.5px;font-weight:600;cursor:pointer;text-decoration:none;box-shadow:0 10px 24px rgba(94,24,50,.28);transition:transform .15s cubic-bezier(.4,0,.2,1),box-shadow .15s}
-  .boton:hover:not([disabled]){color:#fff;text-decoration:none;transform:translateY(-1px);box-shadow:0 14px 30px rgba(94,24,50,.38)}
+  .ayuda{font-size:12.5px;color:#4A5272}
+  .boton{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#000C4C 0%,#00062E 100%);color:#fff;font-family:Poppins,'Segoe UI',Arial,sans-serif;font-size:14.5px;font-weight:600;cursor:pointer;text-decoration:none;box-shadow:0 10px 24px rgba(0,12,76,.28);transition:transform .15s cubic-bezier(.4,0,.2,1),box-shadow .15s}
+  .boton:hover:not([disabled]){color:#fff;text-decoration:none;transform:translateY(-1px);box-shadow:0 14px 30px rgba(0,12,76,.38)}
   .boton[disabled]{opacity:.75;cursor:default}
-  .volver{align-self:center;display:inline-flex;align-items:center;gap:6px;padding:4px 6px;color:#7A1F42;font-size:13.5px;font-weight:500}
-  .icono{width:56px;height:56px;border-radius:999px;background:#F7EBEF;color:#7A1F42;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px #FBF4F6;align-self:center}
+  .volver{align-self:center;display:inline-flex;align-items:center;gap:6px;padding:4px 6px;color:#000C4C;font-size:13.5px;font-weight:500}
+  .icono{width:56px;height:56px;border-radius:999px;background:#E3FAF8;color:#000C4C;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px #F0FCFB;align-self:center}
   .centro{align-items:center;text-align:center}
 </style>
 </head>
@@ -110,11 +110,11 @@ const PLANTILLA: &str = r##"<!doctype html>
   <div class="formas" aria-hidden="true">
     <div class="forma f1"></div><div class="forma f2"></div><div class="forma f3"></div><div class="forma f4"></div>
     <div class="forma f5"></div><div class="forma f6"></div>
-    <div class="forma f7"><svg width="120" height="120" viewBox="0 0 120 120" fill="none"><path d="M60 12 L108 104 L12 104 Z" stroke="#E6CAD5" stroke-width="2" stroke-linejoin="round"></path></svg></div>
+    <div class="forma f7"><svg width="120" height="120" viewBox="0 0 120 120" fill="none"><path d="M60 12 L108 104 L12 104 Z" stroke="#B7EBE7" stroke-width="2" stroke-linejoin="round"></path></svg></div>
     <div class="forma f8"></div><div class="forma f9"></div><div class="forma f10"></div>
   </div>
   <main class="tarjeta">
-    <img class="logo" src="{{logo}}" alt="Ofelia">
+    <img class="logo" src="{{logo}}" alt="Trycore">
 
     <form id="v-form" class="vista" novalidate hidden>
       <div class="cabeza">

@@ -21,6 +21,7 @@
     cerrado: boolean;
     pestana: Pestana;
     comentarios: Servicios['comentarios'];
+    historial: Servicios['historial'];
     comentar: Servicios['comentar'];
     alElegir: (t: Tarea) => void;
     alCerrar: () => void;
@@ -37,6 +38,7 @@
     cerrado,
     pestana,
     comentarios,
+    historial,
     comentar,
     alElegir,
     alCerrar,
@@ -153,6 +155,7 @@
         {todas}
         {pestana}
         {comentarios}
+        {historial}
         {comentar}
         {avisar}
         {alCerrar}
