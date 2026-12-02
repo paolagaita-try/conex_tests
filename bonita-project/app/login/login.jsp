@@ -88,8 +88,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aplicaciones Bonita</title>
-<link rel="icon" type="image/png" href="portal-theme/images/favicon2.ico">
+<title>Trycore</title>
+<link rel="icon" type="image/x-icon" href="login-preventa/favicon.ico?v=1">
 <link rel="stylesheet" href="login-preventa/login.css?v=<%= versionCss %>">
 <script src="login-preventa/login.js?v=<%= versionJs %>" defer></script>
 </head>

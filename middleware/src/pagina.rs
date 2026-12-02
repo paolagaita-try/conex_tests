@@ -8,6 +8,9 @@
 use crate::correo::{escapar, LOGO_TRYCORE};
 use base64::Engine;
 
+/// Favicon de la página (símbolo de Trycore, el mismo del login de Bonita).
+const ICONO_TRYCORE: &[u8] = include_bytes!("../assets/favicon.ico");
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Vista {
     Formulario,
@@ -20,12 +23,18 @@ pub fn html(vista: Vista, login_url: &str, nonce: &str) -> String {
         "data:image/png;base64,{}",
         base64::engine::general_purpose::STANDARD.encode(LOGO_TRYCORE)
     );
+    // Icono de la pestaña con el símbolo de Trycore (2026-12-02), en línea como el logo (CSP: img-src data:).
+    let icono = format!(
+        "data:image/x-icon;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(ICONO_TRYCORE)
+    );
     let vista = match vista {
         Vista::Formulario => "form",
         Vista::Invalido => "invalido",
     };
     PLANTILLA
         .replace("{{logo}}", &logo)
+        .replace("{{icono}}", &icono)
         .replace("{{login}}", &escapar(login_url))
         .replace("{{vista}}", vista)
         .replace("{{nonce}}", nonce)
@@ -46,7 +55,8 @@ const PLANTILLA: &str = r##"<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>Restablecer contraseña · Bonita</title>
+<title>Trycore</title>
+<link rel="icon" type="image/x-icon" href="{{icono}}">
 <style>
   html,body{margin:0;min-height:100%;background:#F4F6F9;font-family:Karla,'Segoe UI',Roboto,Arial,sans-serif;color:#141A33;-webkit-font-smoothing:antialiased}
   *{box-sizing:border-box}
@@ -251,6 +261,8 @@ mod tests {
     fn pagina_autocontenida_sin_cdn() {
         let h = html(Vista::Formulario, "http://b/bonita/login.jsp", "n0nce");
         assert!(h.contains("data:image/png;base64,"));
+        assert!(h.contains("<title>Trycore</title>"));
+        assert!(h.contains("data:image/x-icon;base64,"));
         assert!(h.contains("http://b/bonita/login.jsp"));
         assert!(h.contains("nonce=\"n0nce\""));
         assert!(!h.contains("https://fonts"));

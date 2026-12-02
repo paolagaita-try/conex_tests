@@ -1,4 +1,5 @@
 import { mount } from 'svelte';
+import { marcarPestana } from '$lib/preventa/pestana';
 // Las fuentes del diseño (Poppins y Karla, empaquetadas con la página).
 import './fuentes.css';
 import PortalTareas from './PortalTareas.svelte';
@@ -25,6 +26,8 @@ if (layout && !layout.getElementById(ID_ESTILO)) {
   layout.head.appendChild(estilo);
 }
 window.addEventListener('pagehide', () => layout?.getElementById(ID_ESTILO)?.remove());
+
+marcarPestana();
 
 const destino = document.getElementById('app');
 if (!destino) throw new Error('No existe el contenedor #app');
