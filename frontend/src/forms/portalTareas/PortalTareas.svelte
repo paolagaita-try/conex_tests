@@ -66,7 +66,7 @@
     try {
       if (!usuaria) {
         usuaria = await s.usuaria();
-        foto = fotoValida(s.leerFoto(usuaria.usuario));
+        foto = fotoValida(s.leerFoto(usuaria));
       }
       const [a, r] = await Promise.all([s.abiertas(usuaria.id), s.realizadas(usuaria.id)]);
       if (mio !== turno) return false;
@@ -141,24 +141,37 @@
     botonPerfil?.focus();
   }
 
+  /** Sube la foto (recortada a 240 px) como icono del usuario en Bonita; si Bonita no la guarda, se queda la anterior. */
   async function cambiarFoto(archivo: File): Promise<void> {
     if (!usuaria) return;
+    let nueva = '';
     try {
-      const nueva = fotoValida(await s.recortarFoto(archivo));
+      nueva = fotoValida(await s.recortarFoto(archivo));
       if (!nueva) throw new Error('foto no válida');
-      foto = nueva;
-      s.guardarFoto(usuaria.usuario, nueva);
-      avisar('Foto actualizada');
     } catch {
       avisar('No se pudo usar esa imagen');
+      return;
+    }
+    try {
+      await s.guardarFoto(nueva);
+      foto = nueva;
+      void s.refrescarLayout(usuaria.id);
+      avisar('Foto actualizada');
+    } catch {
+      avisar('No se pudo guardar la foto en Bonita');
     }
   }
 
-  function quitarFoto(): void {
+  async function quitarFoto(): Promise<void> {
     if (!usuaria) return;
-    foto = '';
-    s.guardarFoto(usuaria.usuario, '');
-    avisar('Foto quitada');
+    try {
+      await s.guardarFoto('');
+      foto = '';
+      void s.refrescarLayout(usuaria.id);
+      avisar('Foto quitada');
+    } catch {
+      avisar('No se pudo quitar la foto en Bonita');
+    }
   }
 </script>
 

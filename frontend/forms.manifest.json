@@ -165,7 +165,8 @@
         "POST|bpm/comment",
         "GET|bpm/process",
         "GET|bpm/caseDocument",
-        "GET|bpm/archivedCaseDocument"
+        "GET|bpm/archivedCaseDocument",
+        "POST|extension/preventa/fotoDePerfil"
       ]
     },
     {
