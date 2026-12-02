@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * «Mi perfil» del diseño: la foto (subir, cambiar o quitar; solo en este navegador), el nombre, el rol, el nombre de
+   * «Mi perfil» del diseño: la foto (subir, cambiar o quitar; se guarda en Bonita como icono del usuario), el nombre, el rol, el nombre de
    * usuario y el correo de Bonita, «Cerrar sesión» y «Cerrar». Modal: el foco queda dentro (Tab y Mayús+Tab dan la
    * vuelta), Escape o el fondo lo cierran, y el foco vuelve al avatar que lo abrió (lo hace quien lo usa, en `alCerrar`).
    */

@@ -5,6 +5,7 @@
    * sus enlaces de video y de documentación). Un caso de la 1.6 terminaba en «Entregado a ventas»: si el caso ya no está
    * abierto en el motor (`casoAbierto`), no se le pinta un cierre pendiente.
    */
+  import PantallaDeCarga from '$lib/preventa/PantallaDeCarga.svelte';
   import { leerContexto } from '$lib/bonita/contexto';
   import CabeceraCaso from '$lib/preventa/CabeceraCaso.svelte';
   import InformacionDelCaso from '$lib/preventa/InformacionDelCaso.svelte';
@@ -131,6 +132,9 @@
 </script>
 
 <main class="ds-pagina" data-formulario="caso">
+  {#if !datos && !falloLectura}
+    <PantallaDeCarga />
+  {:else}
   <CabeceraCaso
     pantalla={TEXTOS.titulo}
     {etapa}
@@ -173,6 +177,7 @@
   </section>
 
   <InformacionDelCaso hubspot={datos?.hubspot ?? null} fallo={falloLectura} />
+  {/if}
 </main>
 
 <style>

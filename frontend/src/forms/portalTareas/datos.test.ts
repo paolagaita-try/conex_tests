@@ -13,6 +13,7 @@ import {
   etapas,
   fechaDeComentario,
   fechaDelDiseno,
+  fotoDeIcono,
   fotoValida,
   guardarFoto,
   iniciales,
@@ -84,12 +85,12 @@ describe('usuaria', () => {
       { user_id: '3', user_name: 'usuaria.uno' },
       { firstname: 'Usuaria.uno', lastname: 'Consultora', job_title: 'Consultora', professional_data: { email: 'u1@ejemplo.test' } },
     );
-    expect(u).toEqual({ id: '3', usuario: 'usuaria.uno', nombre: 'Usuaria.uno', rol: 'Consultora', iniciales: 'UU', correo: 'u1@ejemplo.test' });
+    expect(u).toEqual({ id: '3', usuario: 'usuaria.uno', nombre: 'Usuaria.uno', rol: 'Consultora', iniciales: 'UU', correo: 'u1@ejemplo.test', foto: '' });
   });
 
   it('sin usuario legible: el de la sesión con mayúscula, sin rol ni correo', () => {
     expect(usuariaDe({ user_id: '7', user_name: 'otra.persona' }, null)).toEqual({
-      id: '7', usuario: 'otra.persona', nombre: 'Otra.persona', rol: '', iniciales: 'OP', correo: '',
+      id: '7', usuario: 'otra.persona', nombre: 'Otra.persona', rol: '', iniciales: 'OP', correo: '', foto: '',
     });
   });
 
@@ -525,36 +526,37 @@ describe('consultas a Bonita', () => {
   });
 });
 
-describe('foto de perfil (solo en este navegador)', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    localStorage.clear();
-  });
-
+describe('foto de perfil (icono del usuario en Bonita)', () => {
   const FOTO = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
 
-  it('se guarda y se lee por persona; quitarla la borra', () => {
-    guardarFoto('usuaria.uno', FOTO);
-    expect(leerFoto('usuaria.uno')).toBe(FOTO);
-    expect(leerFoto('otra.persona')).toBe('');
-    guardarFoto('usuaria.uno', '');
-    expect(leerFoto('usuaria.uno')).toBe('');
+  it('el icono de Bonita da la dirección de la foto, con versión; el icono por defecto, ninguna', () => {
+    expect(fotoDeIcono('../API/avatars/12', 5)).toBe('/bonita/API/avatars/12?v=5');
+    expect(fotoDeIcono('../API/avatars/12')).toBe('/bonita/API/avatars/12');
+    expect(fotoDeIcono('icons/default/icon_user.png', 5)).toBe('');
+    expect(fotoDeIcono('../API/avatars/1"); x', 5)).toBe('');
+    expect(fotoDeIcono(undefined)).toBe('');
   });
 
-  it('sin almacenamiento (bloqueado, ventana privada) no rompe la página', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('SecurityError');
-    });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('QuotaExceededError');
-    });
-    expect(() => guardarFoto('usuaria.uno', FOTO)).not.toThrow();
-    expect(leerFoto('usuaria.uno')).toBe('');
+  it('la usuaria lleva la foto de su icono', () => {
+    const u = usuariaDe({ user_id: '1', user_name: 'a' }, { icon: '../API/avatars/4' });
+    expect(u.foto).toMatch(/^\/bonita\/API\/avatars\/4\?v=\d+$/);
+    expect(leerFoto(u)).toBe(u.foto);
   });
 
-  it('solo se acepta una imagen en data: (va dentro de un url() de CSS)', () => {
+  it('guardar la sube a Bonita por la extensión propia (vacía la quita)', async () => {
+    const f = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"guardada":true}', { status: 200 }));
+    await guardarFoto(FOTO);
+    const llamada = f.mock.calls.find(([url]) => String(url).includes('/extension/preventa/fotoDePerfil'));
+    expect(llamada?.[1]?.method).toBe('POST');
+    expect(JSON.parse(String(llamada?.[1]?.body))).toEqual({ imagen: FOTO });
+    f.mockRestore();
+  });
+
+  it('solo se acepta una imagen en data: o el avatar de Bonita (va dentro de un url() de CSS)', () => {
     expect(fotoValida(FOTO)).toBe(FOTO);
+    expect(fotoValida('/bonita/API/avatars/3?v=17')).toBe('/bonita/API/avatars/3?v=17');
     expect(fotoValida('https://otro.sitio/x.png')).toBe('');
+    expect(fotoValida('/bonita/API/avatars/3") ; background:red')).toBe('');
     expect(fotoValida('data:image/png;base64,AAA") ; background:red')).toBe('');
     expect(fotoValida(null)).toBe('');
   });

@@ -9,7 +9,7 @@ import type { Comentario, DatosDelCaso, ResumenTicket, Tarea, Usuaria } from './
 
 const AHORA = new Date(2026, 10, 30, 12, 0, 0); // lunes
 
-const USUARIA: Usuaria = { id: '3', usuario: 'usuaria.uno', nombre: 'Usuaria.uno', rol: 'Consultora', iniciales: 'UU', correo: 'u1@ejemplo.test' };
+const USUARIA: Usuaria = { id: '3', usuario: 'usuaria.uno', nombre: 'Usuaria.uno', rol: 'Consultora', iniciales: 'UU', correo: 'u1@ejemplo.test', foto: '' };
 const FOTO = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
 
 function tarea(p: Partial<Tarea>): Tarea {
@@ -54,7 +54,8 @@ function servicios(p: Partial<Servicios> = {}): Partial<Servicios> {
     comentar: vi.fn(async () => undefined),
     historial: vi.fn(async () => ({ eventos: [], enCurso: false, avisos: [] })),
     leerFoto: vi.fn(() => ''),
-    guardarFoto: vi.fn(),
+    guardarFoto: vi.fn(async () => undefined),
+    refrescarLayout: vi.fn(async () => undefined),
     recortarFoto: vi.fn(async () => FOTO),
     navegar: vi.fn(),
     ahora: () => AHORA,
@@ -439,18 +440,28 @@ describe('página portalTareas', () => {
     await waitFor(() => expect(s.recortarFoto).toHaveBeenCalledWith(archivo));
     await waitFor(() => expect(getByTestId('boton-usuaria').style.backgroundImage).toContain('data:image/jpeg'));
     expect(getByTestId('boton-usuaria').textContent).toBe('');
-    expect(s.guardarFoto).toHaveBeenCalledWith('usuaria.uno', FOTO);
+    expect(s.guardarFoto).toHaveBeenCalledWith(FOTO);
+    expect(s.refrescarLayout).toHaveBeenCalledWith('3');
     expect(texto(await findByTestId('aviso'))).toBe('Foto actualizada');
     expect(d.getByRole('button', { name: 'Cambiar foto' })).toBeTruthy();
     expect(getByTestId('foto-grande').style.backgroundImage).toContain('data:image/jpeg');
     await fireEvent.click(d.getByRole('button', { name: 'Quitar' }));
-    expect(s.guardarFoto).toHaveBeenLastCalledWith('usuaria.uno', '');
-    expect(getByTestId('boton-usuaria').textContent).toBe('UU');
+    expect(s.guardarFoto).toHaveBeenLastCalledWith('');
+    await waitFor(() => expect(getByTestId('boton-usuaria').textContent).toBe('UU'));
   });
 
-  it('la foto guardada en este navegador aparece al abrir', async () => {
-    const { getByTestId } = await abrir({ leerFoto: vi.fn(() => FOTO) });
-    expect(getByTestId('boton-usuaria').style.backgroundImage).toContain('data:image/jpeg');
+  it('la foto guardada en Bonita (icono del usuario) aparece al abrir', async () => {
+    const { getByTestId } = await abrir({ leerFoto: vi.fn(() => '/bonita/API/avatars/9?v=1') });
+    expect(getByTestId('boton-usuaria').style.backgroundImage).toContain('/bonita/API/avatars/9?v=1');
+  });
+
+  it('si Bonita no guarda la foto, lo dice y se queda la anterior', async () => {
+    const { getByTestId, findByTestId, s } = await abrir({ guardarFoto: vi.fn(async () => Promise.reject(new Error('403'))) });
+    await fireEvent.click(getByTestId('boton-usuaria'));
+    await fireEvent.change(getByTestId('archivo-foto'), { target: { files: [new File(['x'], 'f.png', { type: 'image/png' })] } });
+    expect(texto(await findByTestId('aviso'))).toBe('No se pudo guardar la foto en Bonita');
+    expect(getByTestId('boton-usuaria').textContent).toBe('UU');
+    expect(s.refrescarLayout).not.toHaveBeenCalled();
   });
 
   it('si Bonita no responde, lo dice y ofrece reintentar', async () => {

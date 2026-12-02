@@ -7,6 +7,7 @@
    * solicitud» en una sola columna. Tras enviar, la pantalla se queda con la pastilla «Enviado», el estado nuevo del
    * ticket y el aviso verde «Enviado · <resultado>»; los campos quedan atenuados y sin uso.
    */
+  import PantallaDeCarga from '$lib/preventa/PantallaDeCarga.svelte';
   import { leerContexto } from '$lib/bonita/contexto';
   import { ejecutarTarea } from '$lib/bonita/cliente';
   import CabeceraCaso from '$lib/preventa/CabeceraCaso.svelte';
@@ -193,7 +194,9 @@
 </script>
 
 <main class="ds-pagina" data-formulario="tarea" data-entradas={ENTRADAS.join(',')}>
-  {#if entrada}
+  {#if !datos && !falloLectura && !entrada}
+    <PantallaDeCarga />
+  {:else if entrada}
     <EstadoDeEntrada motivo={entrada} />
   {:else}
     {#if enviado}<AcuseFlotante mensaje={AVISOS[resultado ?? ''] ?? 'Validación enviada'} />{/if}

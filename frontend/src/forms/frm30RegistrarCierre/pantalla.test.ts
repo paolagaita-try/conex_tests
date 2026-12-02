@@ -139,7 +139,7 @@ describe('pantalla frm_30_registrarCierre', () => {
     expect(screen.getByTestId('ticket-cerrado')).toHaveTextContent(
       'El ticket ya está cerrado en HubSpot; puedes registrar los enlaces igual.',
     );
-    expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Closed');
+    expect(screen.getByTestId('estado-ticket')).toHaveTextContent('Cerrado');
     expect(video()).toBeEnabled();
     await fireEvent.input(video(), { target: { value: 'https://video.example/v2' } });
     await fireEvent.click(screen.getByRole('button', BOTON));

@@ -10,7 +10,8 @@
  *    (el token de HubSpot nunca llega al navegador).
  *  - Comentarios del caso: `bpm/comment` (y `bpm/archivedComment` si el caso ya terminó); publicar, `POST bpm/comment`
  *    con el token CSRF (lo pone `peticion` en toda escritura).
- *  - La foto de perfil: solo en este navegador (`localStorage`), nunca en Bonita.
+ *  - La foto de perfil: el icono del usuario en Bonita (`icon` de `identity/user`); se guarda por la extensión propia
+ *    `POST /API/extension/preventa/fotoDePerfil`.
  *
  * Lo puro (vencimiento, fechas, prioridades, resultado, recorrido del caso, iniciales, recuentos) está separado y
  * probado en `datos.test.ts`.
@@ -62,6 +63,8 @@ export interface Usuaria {
   iniciales: string;
   /** Correo profesional (o, sin él, el personal); vacío si no hay. */
   correo: string;
+  /** La foto de perfil (icono de Bonita, `/bonita/API/avatars/<id>?v=…`); vacía con el icono por defecto. */
+  foto: string;
 }
 
 interface SesionDelMotor {
@@ -76,6 +79,7 @@ interface UsuarioDelMotor {
   job_title?: string;
   professional_data?: { email?: string } | string | null;
   personnal_data?: { email?: string } | string | null;
+  icon?: string;
 }
 
 /** «viviana.velasquez» -> «Viviana.velasquez». */
@@ -115,6 +119,7 @@ export function usuariaDe(sesion: SesionDelMotor, u: UsuarioDelMotor | null): Us
     rol: u?.job_title?.trim() ?? '',
     iniciales: iniciales(nombre, usuario),
     correo: correoDe(u?.professional_data) || correoDe(u?.personnal_data),
+    foto: fotoDeIcono(u?.icon, Date.now()),
   };
 }
 
@@ -770,32 +775,42 @@ export function publicarComentario(caseId: string, contenido: string): Promise<v
 
 // ------------------------------------------------------------------------------------------------ foto de perfil
 
-/** La foto vive solo en este navegador y por persona (en un equipo compartido, cada una ve la suya). */
-export function claveDeFoto(usuario: string): string {
-  return `ofelia-photo:${usuario}`;
+/** La foto de perfil es el icono del usuario en Bonita: `identity/user` la da como `../API/avatars/<id>`. */
+const ICONO_DE_BONITA = /^(?:\.\.\/|\/bonita\/)?API\/avatars\/(\d+)$/;
+
+/**
+ * La dirección de la foto a partir del `icon` del usuario de Bonita (`''` con el icono por defecto). Lleva `?v=` para
+ * que el navegador no muestre la anterior tras cambiarla (Bonita reutiliza el mismo `avatars/<id>`).
+ */
+export function fotoDeIcono(icono: string | null | undefined, version = 0): string {
+  const m = ICONO_DE_BONITA.exec(icono?.trim() ?? '');
+  return m ? `/bonita/API/avatars/${m[1]}${version ? `?v=${version}` : ''}` : '';
 }
 
-/** Solo una imagen en `data:` (lo que produce `recortarFoto`): lo demás no se pinta (va dentro de un `url(…)` de CSS). */
+/**
+ * Solo una imagen en `data:` (lo que produce `recortarFoto`) o el avatar de Bonita (`/bonita/API/avatars/<id>`): lo
+ * demás no se pinta (va dentro de un `url(…)` de CSS).
+ */
 export function fotoValida(foto: string | null | undefined): string {
-  return foto && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(foto) ? foto : '';
+  if (!foto) return '';
+  return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(foto) ||
+    /^\/bonita\/API\/avatars\/\d+(?:\?v=\d+)?$/.test(foto)
+    ? foto
+    : '';
 }
 
-/** La foto guardada, o `''`: sin almacenamiento (ventana privada, bloqueado) la página sigue igual. */
-export function leerFoto(usuario: string): string {
-  try {
-    return fotoValida(localStorage.getItem(claveDeFoto(usuario)));
-  } catch {
-    return '';
-  }
+/** La foto guardada en Bonita de la persona de la sesión, o `''`. */
+export function leerFoto(usuaria: Usuaria): string {
+  return fotoValida(usuaria.foto);
 }
 
-export function guardarFoto(usuario: string, foto: string): void {
-  try {
-    if (foto) localStorage.setItem(claveDeFoto(usuario), foto);
-    else localStorage.removeItem(claveDeFoto(usuario));
-  } catch {
-    // Sin almacenamiento la foto dura lo que la página abierta.
-  }
+/**
+ * Guarda la foto (`data:` de `recortarFoto`) como icono del usuario de la sesión en Bonita, o la quita con `''`, por la
+ * extensión propia `POST /API/extension/preventa/fotoDePerfil` (solo cambia el icono de quien llama). Así aparece
+ * también en el círculo de la barra del layout y en la ventana «Detalles del usuario».
+ */
+export async function guardarFoto(foto: string): Promise<void> {
+  await peticion('/extension/preventa/fotoDePerfil', { metodo: 'POST', cuerpo: { imagen: foto } });
 }
 
 export const LADO_DE_FOTO = 240;
