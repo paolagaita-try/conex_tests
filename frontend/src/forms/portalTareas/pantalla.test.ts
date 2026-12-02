@@ -397,10 +397,10 @@ describe('página portalTareas', () => {
     expect(container.querySelector('.lateral')).not.toHaveClass('plegado');
   });
 
-  it('plegado: el pie muestra el avatar y «Cerrar sesión», que cierra la sesión', async () => {
+  it('plegado: el pie muestra solo «Cerrar sesión», que cierra la sesión', async () => {
     const { getByRole, getByTestId, s } = await abrir();
     await fireEvent.click(getByRole('button', { name: 'Contraer menú' }));
-    expect(getByTestId('boton-usuaria-lateral')).toBeTruthy();
+    expect(document.querySelector('[data-testid="boton-usuaria-lateral"]')).toBeNull(); // sin avatar (usuaria, 2026-12-01)
     await fireEvent.click(getByTestId('menu-salir'));
     expect(s.navegar).toHaveBeenCalledWith('/bonita/logoutservice?redirect=true');
   });

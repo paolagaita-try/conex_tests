@@ -87,8 +87,7 @@ login original basta con restaurar la copia del paso 1 (la carpeta `login-preven
 
 - En móvil (≤ 480 px) el margen lateral es 16 px (el diseño usa 20 px en todos los anchos).
 - La vista `forgot` pide «Correo» y no «Usuario o correo» (ver «Recuperación de contraseña»).
-- El título es «Bienvenido a Bonita» (el diseño dice «Bienvenido a Aplicaciones Bonita»; decisión de la usuaria del
-  2026-12-01).
+- Sin título (decisión de la usuaria del 2026-12-01): solo el logo y «Ingresa con tu usuario corporativo».
 - Las vistas `forgot` y `sent` tienen la misma alerta roja de la vista `login` para los fallos del middleware (el
   diseño no trae alerta en esas vistas porque no tiene llamadas reales).
 - Durante el reenvío el enlace queda deshabilitado (sin texto intermedio); el diseño no tiene ese estado.

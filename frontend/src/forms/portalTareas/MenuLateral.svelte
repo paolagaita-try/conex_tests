@@ -126,21 +126,9 @@
   </nav>
 
   {#if !expandido && usuaria}
-    <!-- Pie del riel plegado (estilo de la referencia): avatar de la persona y cerrar sesión. Abierto, esto vive en
-         la cabecera; por eso el pie solo aparece plegado y no duplica a la persona. -->
+    <!-- Pie del riel plegado (estilo de la referencia): solo cerrar sesión (sin avatar, decisión de la usuaria
+         del 2026-12-01: la persona ya está en la cabecera). -->
     <div class="pie">
-      <button
-        type="button"
-        class="avatar-mini"
-        title="Mi perfil"
-        aria-label="Mi perfil"
-        aria-haspopup="dialog"
-        style:background-image={foto ? `url("${foto}")` : undefined}
-        onclick={alPerfil}
-        data-testid="boton-usuaria-lateral"
-      >
-        {#if !foto}<span aria-hidden="true">{usuaria.iniciales}</span>{/if}
-      </button>
       <button
         type="button"
         class="salir-lateral"
