@@ -6,6 +6,8 @@ import org.bonitasoft.engine.bpm.document.Document
 import org.bonitasoft.engine.connector.AbstractConnector
 import org.bonitasoft.engine.connector.ConnectorException
 import org.bonitasoft.engine.connector.ConnectorValidationException
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 
 /**
  * hubspot-archivo-subir — sube documentos de Bonita a HubSpot (Files API) y los adjunta en una nota asociada al
@@ -28,6 +30,7 @@ class HubspotArchivoSubir extends AbstractConnector {
 
     static final String RUTA_ARCHIVOS_DEFECTO = '/files/v3/files'
     static final String CARPETA_DEFECTO = '/preventa'
+    private static final Logger LOG = LoggerFactory.getLogger(HubspotArchivoSubir)
 
     @Override
     void validateInputParameters() throws ConnectorValidationException {
@@ -80,6 +83,33 @@ class HubspotArchivoSubir extends AbstractConnector {
         return resp.id.toString()
     }
 
+    /**
+     * Sin duplicados al reintentar (versión 1.8): si el ticket ya tiene la nota de adjuntos de esta tarea (misma
+     * referencia «caso, tarea»; ver HubspotNotaCrear), un intento anterior ya subió los archivos y los adjuntó: no se
+     * suben otra vez. Si la búsqueda falla, se sigue como antes (se suben y se crea la nota) y queda un WARN.
+     * Límite conocido: si un intento subió archivos y falló antes de crear la nota, el reintento los vuelve a subir; las
+     * copias del primer intento quedan en la carpeta privada de archivos sin adjuntarse a ningún registro.
+     */
+    static String notaYaCreada(String urlBase, String rutaObjetos, String ticketId, String referencia) {
+        if (referencia == null) return null
+        try {
+            return HubspotNotaCrear.notaConReferencia(urlBase, rutaObjetos, ticketId, referencia)
+        } catch (Exception e) {
+            LOG.warn("hubspot-archivo-subir: no se pudieron revisar las notas del ticket ${ticketId} (${e.message}); " +
+                    'se suben los adjuntos igual')
+            return null
+        }
+    }
+
+    /** Contexto de ejecución del motor, o null fuera de él. */
+    Object contexto() {
+        try {
+            return getExecutionContext()
+        } catch (Exception ignored) {
+            return null
+        }
+    }
+
     @Override
     protected void executeBusinessLogic() throws ConnectorException {
         String urlBase = getInputParameter('urlBase').toString().trim()
@@ -91,13 +121,21 @@ class HubspotArchivoSubir extends AbstractConnector {
         String ticketId = getInputParameter('ticketId').toString().trim()
         def textoNota = getInputParameter('cuerpoNota')
         String cuerpo = (textoNota == null || textoNota.toString().trim().isEmpty()) ? null : textoNota.toString()
+        String referencia = HubspotNotaCrear.referencia(contexto())
         try {
+            String existente = notaYaCreada(urlBase, rutaObjetos, ticketId, referencia)
+            if (existente != null) {
+                setOutputParameter('fileIds', '')
+                setOutputParameter('noteId', existente)
+                return
+            }
             List<String> ids = ((List) getInputParameter('documentos')).collect { subir(urlBase + rutaArchivos, normalizar(it), carpeta) }
             String fileIds = ids.join(';')
             if (cuerpo == null) {
                 cuerpo = 'Adjuntos de preventa: ' + ids.size() + ' archivo(s).'
             }
-            String noteId = HubspotNotaCrear.crear(urlBase, rutaObjetos, cuerpo, ticketId, dealId, fileIds)
+            String noteId = HubspotNotaCrear.crear(urlBase, rutaObjetos, HubspotNotaCrear.conReferencia(cuerpo, referencia),
+                    ticketId, dealId, fileIds)
             setOutputParameter('fileIds', fileIds)
             setOutputParameter('noteId', noteId)
         } catch (Exception e) {

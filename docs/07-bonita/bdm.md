@@ -1,5 +1,5 @@
 ---
-actualizado: 2026-12-01
+actualizado: 2026-12-07
 capa: 0
 motor: Bonita
 deriva_de: docs/07-bonita/insumo-preventa/reunion-socializacion.md, docs/07-bonita/insumo-preventa/Proceso_Preventa_Bonita.bpmn, docs/08-construccion/fase-0-descubrimiento-hubspot.md, docs/00-parametros/catalogo-parametros.md
@@ -61,7 +61,7 @@ Traza a: ticket del pipeline «Mesa de preventa», actividades `A03`–`A06` y `
 
 | Consulta | Parámetros | Devuelve | Quién la necesita (bandeja, tarea, página) |
 |---|---|---|---|
-| `findAsignadasRecientes` | — | lista | `4_verificarDisponibilidad`: los casos que ya tienen consultor, por `persistenceId` descendente (orden de creación del caso, que se toma como orden de asignación); el primero dice quién fue el último asignado, para el desempate (JPQL en `docs/08-construccion/consultas.md`) |
+| `findAsignadasRecientes` | — | lista | `4_verificarDisponibilidad`: los casos que ya tienen consultor, por `persistenceId` descendente (orden de creación del caso, que se toma como orden de asignación); de ahí sale `ownersRecientes` (owners por orden de asignación, sin repetir) para el desempate por antigüedad de la versión 1.8 (JPQL en `docs/08-construccion/consultas.md`) |
 
 **Índices**: `estado`; `consultorOwnerId` (lo usa `findAsignadasRecientes`).
 

@@ -1,0 +1,1598 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmlns:notation="http://www.eclipse.org/gmf/runtime/1.0.3/notation" xmlns:process="http://www.bonitasoft.org/ns/bpm/process" xmlns:xmi="http://www.omg.org/XMI" xmi:version="2.0" xmlns:expression="http://www.bonitasoft.org/ns/bpm/expression" xmlns:decision="http://www.bonitasoft.org/ns/bpm/process/decision" xmlns:parameter="http://www.bonitasoft.org/ns/bpm/parameter" xmlns:connectorconfiguration="http://www.bonitasoft.org/model/connector/configuration">
+  <process:MainProcess xmi:id="_h2e6ce5260001" name="GestionPreventa" bonitaModelVersion="9">
+    <elements xmi:type="process:Pool" xmi:id="_h2e6ce5260002" name="GestionPreventa" version="1.8">
+      <elements xmi:type="process:Lane" xmi:id="_h2e6ce5260005" name="Orquestador" actor="_h2e6ce5260003">
+        <elements xmi:type="process:StartEvent" xmi:id="_h2e6ce5260016" documentation="instanciación por el actor Orquestador al crearse el ticket en HubSpot (ctr_instanciacion)" name="inicio" outgoing="_h2e6ce5260714">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260017" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260018" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260019" name="" content="" returnTypeFixed="true" />
+        </elements>
+        <elements xmi:type="process:ServiceTask" xmi:id="_h2e6ce5260020" documentation="Comprueba que el ticket existe y lee su asunto y el Negocio asociado" name="Consultar el ticket de preventa en HubSpot" incoming="_h2e6ce5260714" outgoing="_h2e6ce5260717">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260021" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260022" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260023" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260024" name="conn_hubspotLeer" definitionId="hubspot-ticket-leer" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260025" definitionId="hubspot-ticket-leer" version="1.0.0" name="conn_hubspotLeer">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260026" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260027" name="urlBase_conn_hubspotLeer()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260028" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260029" key="rutaTickets">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260030" name="rutaTickets_conn_hubspotLeer()" content="return param_hubspotRutaTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260031" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260032" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260033" name="ticketId_conn_hubspotLeer()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260034" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+            </configuration>
+            <outputs xmi:type="expression:Operation" xmi:id="_h2e6ce5260035">
+              <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260036" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+                <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260037" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              </leftOperand>
+              <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260038" name="set_asunto()" content="preventa.asunto = {&#10;return asunto&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+                <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260039" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260040" name="asunto" content="asunto" type="CONNECTOR_OUTPUT_TYPE" returnType="java.lang.String" />
+              </rightOperand>
+              <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260041" type="ASSIGNMENT" />
+            </outputs>
+            <outputs xmi:type="expression:Operation" xmi:id="_h2e6ce5260042">
+              <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260043" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+                <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260044" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              </leftOperand>
+              <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260045" name="set_dealId()" content="preventa.dealId = {&#10;return dealId&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+                <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260046" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260047" name="dealId" content="dealId" type="CONNECTOR_OUTPUT_TYPE" returnType="java.lang.String" />
+              </rightOperand>
+              <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260048" type="ASSIGNMENT" />
+            </outputs>
+          </connectors>
+        </elements>
+        <elements xmi:type="process:ServiceTask" xmi:id="_h2e6ce5260049" documentation="Suma en HubSpot la carga **ponderada por prioridad** de cada consultor de param_consultores en los stages «Solicitud recibida», «En validación» y «Asignado/En diseño» y devuelve el de menor carga (regla y pesos completos bajo la tabla de conectores)" name="Verificar la carga de los consultores" incoming="_h2e6ce5260717" outgoing="_h2e6ce5260720">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260050" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260051" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260052" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260053" name="conn_hubspotCarga" definitionId="hubspot-consultores-menor-carga" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260054" definitionId="hubspot-consultores-menor-carga" version="1.0.0" name="conn_hubspotCarga">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260055" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260056" name="urlBase_conn_hubspotCarga()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260057" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260058" key="rutaTickets">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260059" name="rutaTickets_conn_hubspotCarga()" content="return param_hubspotRutaTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260060" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260061" key="pipelineId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260062" name="pipelineId_conn_hubspotCarga()" content="return param_pipelineTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260063" name="param_pipelineTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260064" key="ownerIds">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260065" name="ownerIds_conn_hubspotCarga()" content="def owners = []; param_consultores.replaceAll(&quot;\\s&quot;,&quot;&quot;).split(&quot;;&quot;).findAll{it}.each{ p -&gt; def kv = p.split(&quot;:&quot;,2); if (kv.length != 2) throw new RuntimeException(&quot;param_consultores mal formado&quot;); if (kv[0].isEmpty()) throw new RuntimeException(&quot;param_consultores mal formado&quot;); if (owners.contains(kv[0])) throw new RuntimeException(&quot;param_consultores mal formado&quot;); owners.add(kv[0]) }; return owners.join(&quot;,&quot;)" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260066" name="param_consultores" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260067" key="stages">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260068" name="stages_conn_hubspotCarga()" content="return param_stageRecibido + &quot;,&quot; + param_stageEnValidacion + &quot;,&quot; + param_stageEnDiseno" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260069" name="param_stageRecibido" typeClassname="java.lang.String" />
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260070" name="param_stageEnValidacion" typeClassname="java.lang.String" />
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260071" name="param_stageEnDiseno" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260072" key="ownersRecientes">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260073" name="ownersRecientes_conn_hubspotCarga()" content="def r = preventaDAO.findAsignadasRecientes(0, 500); return r.collect { it.consultorOwnerId }.findAll { it }.unique().join(&quot;,&quot;)" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260074" name="preventaDAO" content="preventaDAO" type="TYPE_BUSINESS_OBJECT_DAO" returnType="co.trycore.preventa.model.PreventaDAO" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260075" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260076" name="ticketId_conn_hubspotCarga()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260077" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+            </configuration>
+            <outputs xmi:type="expression:Operation" xmi:id="_h2e6ce5260078">
+              <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260079" name="ownerElegido" content="ownerElegido" type="TYPE_VARIABLE" returnType="java.lang.String">
+                <referencedElements xmi:type="process:Data" xmi:id="_h2e6ce5260080" name="ownerElegido" dataType="_h2e6ce5260012" />
+              </leftOperand>
+              <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260081" name="set_ownerElegido()" content="return ownerElegido" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String">
+                <referencedElements xmi:type="process:Data" xmi:id="_h2e6ce5260082" name="ownerElegido" dataType="_h2e6ce5260012" />
+                <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260083" name="ownerElegido" content="ownerElegido" type="CONNECTOR_OUTPUT_TYPE" returnType="java.lang.String" />
+              </rightOperand>
+              <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260084" type="ASSIGNMENT" />
+            </outputs>
+          </connectors>
+        </elements>
+        <elements xmi:type="process:ScriptTask" xmi:id="_h2e6ce5260085" documentation="Guarda en el caso al consultor que eligió 4_verificarDisponibilidad" name="Asignar consultor preventa" incoming="_h2e6ce5260720" outgoing="_h2e6ce5260723">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260086" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260087" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260088" name="" content="" returnTypeFixed="true" />
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260089">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260090" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260091" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260092" name="set_estado()" content="preventa.estado = 'asignada'&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260093" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260094" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260095">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260096" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260097" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260098" name="set_consultorOwnerId()" content="preventa.consultorOwnerId = {&#10;return ownerElegido&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260099" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:Data" xmi:id="_h2e6ce5260100" name="ownerElegido" dataType="_h2e6ce5260012" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260101" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260102">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260103" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260104" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260105" name="set_consultor()" content="preventa.consultor = {&#10;def nombre = &quot;&quot;; param_consultores.replaceAll(&quot;\\s&quot;,&quot;&quot;).split(&quot;;&quot;).findAll{it}.each{ p -&gt; def kv = p.split(&quot;:&quot;); if (kv.length &gt;= 2 &amp;&amp; kv[0] == ownerElegido) nombre = kv[1] }; return nombre&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260106" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:Data" xmi:id="_h2e6ce5260107" name="ownerElegido" dataType="_h2e6ce5260012" />
+              <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260108" name="param_consultores" typeClassname="java.lang.String" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260109" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260110">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260111" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260112" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260113" name="set_fechaAsignacion()" content="preventa.fechaAsignacion = {&#10;return java.time.OffsetDateTime.now()&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260114" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260115" type="ASSIGNMENT" />
+          </operations>
+        </elements>
+        <elements xmi:type="process:ServiceTask" xmi:id="_h2e6ce5260116" documentation="Fija el propietario; el ticket **sigue en «Solicitud recibida»** (pasa a «En validación» solo cuando la consultora pulsa «Iniciar validación» en el formulario, ver «Paso a En validación al iniciar la validación»)" name="Asignar el propietario del ticket en HubSpot" incoming="_h2e6ce5260723" outgoing="_h2e6ce5260726">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260117" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260118" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260119" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260120" name="conn_hubspotActualizar" definitionId="hubspot-ticket-actualizar" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260121" definitionId="hubspot-ticket-actualizar" version="1.0.0" name="conn_hubspotActualizar">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260122" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260123" name="urlBase_conn_hubspotActualizar()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260124" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260125" key="rutaTickets">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260126" name="rutaTickets_conn_hubspotActualizar()" content="return param_hubspotRutaTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260127" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260128" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260129" name="ticketId_conn_hubspotActualizar()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260130" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260131" key="stageId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260132" name="stageId_conn_hubspotActualizar()" content="return &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true" />
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260133" key="ownerId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260134" name="ownerId_conn_hubspotActualizar()" content="if (!preventa.consultorOwnerId?.trim()) throw new RuntimeException(&quot;el caso no tiene consultor asignado&quot;); return preventa.consultorOwnerId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260135" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+        </elements>
+        <elements xmi:type="process:ServiceTask" xmi:id="_h2e6ce5260267" documentation="Antes la movía a mano la consultora; ahora Bonita al validar viable. Escribe también concepto_viabilidad en el Negocio" name="Pasar el ticket a «Asignado/En diseño»" incoming="_h2e6ce5260732" outgoing="_h2e6ce5260745">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260268" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260269" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260270" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260271" name="conn_hubspotActualizar" definitionId="hubspot-ticket-actualizar" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260272" definitionId="hubspot-ticket-actualizar" version="1.0.0" name="conn_hubspotActualizar">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260273" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260274" name="urlBase_conn_hubspotActualizar()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260275" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260276" key="rutaTickets">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260277" name="rutaTickets_conn_hubspotActualizar()" content="return param_hubspotRutaTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260278" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260279" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260280" name="ticketId_conn_hubspotActualizar()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260281" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260282" key="stageId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260283" name="stageId_conn_hubspotActualizar()" content="return param_stageEnDiseno" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260284" name="param_stageEnDiseno" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260285" key="ownerId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260286" name="ownerId_conn_hubspotActualizar()" content="return &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true" />
+              </parameters>
+            </configuration>
+          </connectors>
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260287" name="conn_hubspotNegocio" definitionId="hubspot-negocio-actualizar" definitionVersion="1.0.0" event="ON_FINISH" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260288" definitionId="hubspot-negocio-actualizar" version="1.0.0" name="conn_hubspotNegocio">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260289" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260290" name="urlBase_conn_hubspotNegocio()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260291" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260292" key="dealId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260293" name="dealId_conn_hubspotNegocio()" content="return preventa.dealId ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260294" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260295" key="propiedadesJson">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260296" name="propiedadesJson_conn_hubspotNegocio()" content="def m = [:]; if (preventa.conceptoViabilidad?.trim()) m.concepto_viabilidad = preventa.conceptoViabilidad; return groovy.json.JsonOutput.toJson(m)" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260297" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+        </elements>
+        <elements xmi:type="process:ServiceTask" xmi:id="_h2e6ce5260298" documentation="Validación bloqueada por falta de información del lead; escribe concepto_viabilidad = «Requiere más información» en el Negocio; el caso vuelve a 10_validarSolicitud" name="Pasar el ticket a «En espera información del lead»" incoming="_h2e6ce5260736" outgoing="_h2e6ce5260748">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260299" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260300" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260301" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260302" name="conn_hubspotActualizar" definitionId="hubspot-ticket-actualizar" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260303" definitionId="hubspot-ticket-actualizar" version="1.0.0" name="conn_hubspotActualizar">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260304" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260305" name="urlBase_conn_hubspotActualizar()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260306" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260307" key="rutaTickets">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260308" name="rutaTickets_conn_hubspotActualizar()" content="return param_hubspotRutaTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260309" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260310" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260311" name="ticketId_conn_hubspotActualizar()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260312" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260313" key="stageId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260314" name="stageId_conn_hubspotActualizar()" content="return param_stageEnEspera" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260315" name="param_stageEnEspera" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260316" key="ownerId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260317" name="ownerId_conn_hubspotActualizar()" content="return &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true" />
+              </parameters>
+            </configuration>
+          </connectors>
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260318" name="conn_hubspotNegocio" definitionId="hubspot-negocio-actualizar" definitionVersion="1.0.0" event="ON_FINISH" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260319" definitionId="hubspot-negocio-actualizar" version="1.0.0" name="conn_hubspotNegocio">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260320" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260321" name="urlBase_conn_hubspotNegocio()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260322" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260323" key="dealId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260324" name="dealId_conn_hubspotNegocio()" content="return preventa.dealId ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260325" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260326" key="propiedadesJson">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260327" name="propiedadesJson_conn_hubspotNegocio()" content="def m = [:]; if (preventa.conceptoViabilidad?.trim()) m.concepto_viabilidad = preventa.conceptoViabilidad; return groovy.json.JsonOutput.toJson(m)" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260328" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+        </elements>
+        <elements xmi:type="process:ServiceTask" xmi:id="_h2e6ce5260329" documentation="Escribe concepto_viabilidad = «No Viable (Rechazado)» en el Negocio y pasa el ticket a «Closed» (4), «cerrado por viabilidad»" name="Cerrar por viabilidad" incoming="_h2e6ce5260740" outgoing="_h2e6ce5260742">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260330" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260331" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260332" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260333" name="conn_hubspotActualizar" definitionId="hubspot-ticket-actualizar" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260334" definitionId="hubspot-ticket-actualizar" version="1.0.0" name="conn_hubspotActualizar">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260335" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260336" name="urlBase_conn_hubspotActualizar()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260337" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260338" key="rutaTickets">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260339" name="rutaTickets_conn_hubspotActualizar()" content="return param_hubspotRutaTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260340" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260341" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260342" name="ticketId_conn_hubspotActualizar()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260343" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260344" key="stageId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260345" name="stageId_conn_hubspotActualizar()" content="return param_stageCerrado" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260346" name="param_stageCerrado" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260347" key="ownerId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260348" name="ownerId_conn_hubspotActualizar()" content="return &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true" />
+              </parameters>
+            </configuration>
+          </connectors>
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260349" name="conn_hubspotNegocio" definitionId="hubspot-negocio-actualizar" definitionVersion="1.0.0" event="ON_FINISH" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260350" definitionId="hubspot-negocio-actualizar" version="1.0.0" name="conn_hubspotNegocio">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260351" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260352" name="urlBase_conn_hubspotNegocio()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260353" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260354" key="dealId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260355" name="dealId_conn_hubspotNegocio()" content="return preventa.dealId ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260356" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260357" key="propiedadesJson">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260358" name="propiedadesJson_conn_hubspotNegocio()" content="def m = [:]; if (preventa.conceptoViabilidad?.trim()) m.concepto_viabilidad = preventa.conceptoViabilidad; return groovy.json.JsonOutput.toJson(m)" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260359" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+        </elements>
+        <elements xmi:type="process:ServiceTask" xmi:id="_h2e6ce5260514" documentation="Solo si la consultora adjuntó documentos (gwXor_2): el conector exige una lista no vacía" name="Subir los adjuntos de la propuesta al Negocio" incoming="_h2e6ce5260754" outgoing="_h2e6ce5260760">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260515" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260516" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260517" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260518" name="conn_hubspotArchivos" definitionId="hubspot-archivo-subir" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260519" definitionId="hubspot-archivo-subir" version="1.0.0" name="conn_hubspotArchivos">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260520" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260521" name="urlBase_conn_hubspotArchivos()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260522" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260523" key="documentos">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260524" name="documentos_conn_hubspotArchivos()" content="return apiAccessor.processAPI.getDocumentList(processInstanceId, &quot;adjuntosPropuesta&quot;, 0, 100)" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.util.List" returnTypeFixed="true">
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260525" name="apiAccessor" content="apiAccessor" type="TYPE_ENGINE_CONSTANT" returnType="org.bonitasoft.engine.api.APIAccessor" />
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260526" name="processInstanceId" content="processInstanceId" type="TYPE_ENGINE_CONSTANT" returnType="java.lang.Long" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260527" key="dealId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260528" name="dealId_conn_hubspotArchivos()" content="return preventa.dealId ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260529" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260530" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260531" name="ticketId_conn_hubspotArchivos()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260532" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+        </elements>
+        <elements xmi:type="process:ServiceTask" xmi:id="_h2e6ce5260533" documentation="No cambia el propietario. Desde la versión 1.7 el caso no termina aquí: sigue en 30_registrarCierre" name="Cambiar estado del ticket a «Entregado a ventas»" incoming="_h2e6ce5260758 _h2e6ce5260760" outgoing="_h2e6ce5260763">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260534" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260535" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260536" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260537" name="conn_hubspotActualizar" definitionId="hubspot-ticket-actualizar" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260538" definitionId="hubspot-ticket-actualizar" version="1.0.0" name="conn_hubspotActualizar">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260539" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260540" name="urlBase_conn_hubspotActualizar()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260541" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260542" key="rutaTickets">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260543" name="rutaTickets_conn_hubspotActualizar()" content="return param_hubspotRutaTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260544" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260545" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260546" name="ticketId_conn_hubspotActualizar()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260547" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260548" key="stageId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260549" name="stageId_conn_hubspotActualizar()" content="return param_stageEntregado" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260550" name="param_stageEntregado" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260551" key="ownerId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260552" name="ownerId_conn_hubspotActualizar()" content="return &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true" />
+              </parameters>
+            </configuration>
+          </connectors>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260553">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260554" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260555" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260556" name="set_estado()" content="preventa.estado = 'entregadaAVentas'&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260557" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260558" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260559">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260560" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260561" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260562" name="set_fechaEntrega()" content="preventa.fechaEntrega = {&#10;return java.time.OffsetDateTime.now()&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260563" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260564" type="ASSIGNMENT" />
+          </operations>
+        </elements>
+        <elements xmi:type="process:ServiceTask" xmi:id="_h2e6ce5260660" documentation="Pasa el ticket a «Closed» (param_stageCerrado, 4) sin cambiar el propietario y, después, deja el caso en cerrada con su fecha de cierre. Sin nota en HubSpot (decisión de la usuaria)" name="Cerrar el ticket en HubSpot" incoming="_h2e6ce5260766" outgoing="_h2e6ce5260769">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260661" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260662" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260663" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260664" name="conn_hubspotActualizar" definitionId="hubspot-ticket-actualizar" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260665" definitionId="hubspot-ticket-actualizar" version="1.0.0" name="conn_hubspotActualizar">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260666" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260667" name="urlBase_conn_hubspotActualizar()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260668" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260669" key="rutaTickets">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260670" name="rutaTickets_conn_hubspotActualizar()" content="return param_hubspotRutaTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260671" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260672" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260673" name="ticketId_conn_hubspotActualizar()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260674" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260675" key="stageId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260676" name="stageId_conn_hubspotActualizar()" content="return param_stageCerrado" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260677" name="param_stageCerrado" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260678" key="ownerId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260679" name="ownerId_conn_hubspotActualizar()" content="return &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true" />
+              </parameters>
+            </configuration>
+          </connectors>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260680">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260681" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260682" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260683" name="set_estado()" content="preventa.estado = 'cerrada'&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260684" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260685" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260686">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260687" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260688" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260689" name="set_fechaCierre()" content="preventa.fechaCierre = {&#10;return java.time.OffsetDateTime.now()&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260690" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260691" type="ASSIGNMENT" />
+          </operations>
+        </elements>
+        <elements xmi:type="process:EndEvent" xmi:id="_h2e6ce5260700" name="fin_cerrada" incoming="_h2e6ce5260769">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260701" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260702" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260703" name="" content="" returnTypeFixed="true" />
+        </elements>
+        <elements xmi:type="process:EndEvent" xmi:id="_h2e6ce5260704" name="fin_noViable" incoming="_h2e6ce5260742">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260705" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260706" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260707" name="" content="" returnTypeFixed="true" />
+        </elements>
+      </elements>
+      <elements xmi:type="process:Lane" xmi:id="_h2e6ce5260006" name="Consultoras" actor="_h2e6ce5260004">
+        <elements xmi:type="process:Task" xmi:id="_h2e6ce5260136" documentation="Avisa por correo al crearse (1.5). La consultora asignada revisa el CRM precargado y concluye viable, bloqueado o no viable; deja una nota en ticket y Negocio. El concepto de viabilidad depende del resultado (ver «Concepto de viabilidad» bajo Eventos)" name="Validar la solicitud" overrideActorsOfTheLane="false" priority="1" incoming="_h2e6ce5260726 _h2e6ce5260748" outgoing="_h2e6ce5260729">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260137" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260138" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260139" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260140" name="conn_correoTarea" definitionId="correo-tarea-asignada" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="true" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260141" definitionId="correo-tarea-asignada" version="1.0.0" name="conn_correoTarea">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260142" key="host">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260143" name="host_conn_correoTarea()" content="return param_smtpHost" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260144" name="param_smtpHost" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260145" key="puerto">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260146" name="puerto_conn_correoTarea()" content="return param_smtpPuerto as Integer" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.Integer" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260147" name="param_smtpPuerto" typeClassname="java.lang.Integer" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260148" key="starttls">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260149" name="starttls_conn_correoTarea()" content="return param_smtpStarttls as Boolean" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.Boolean" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260150" name="param_smtpStarttls" typeClassname="java.lang.Boolean" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260151" key="usuario">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260152" name="usuario_conn_correoTarea()" content="return param_smtpUsuario" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260153" name="param_smtpUsuario" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260154" key="contrasena">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260155" name="contrasena_conn_correoTarea()" content="return param_smtpContrasena" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260156" name="param_smtpContrasena" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260157" key="remitenteNombre">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260158" name="remitenteNombre_conn_correoTarea()" content="return param_smtpRemitenteNombre" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260159" name="param_smtpRemitenteNombre" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260160" key="para">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260161" name="para_conn_correoTarea()" content="def identidad = apiAccessor.getIdentityAPI(); def asignada = apiAccessor.getProcessAPI().getHumanTaskInstance(activityInstanceId).getAssigneeId(); def usuario = null; if (asignada &gt; 0) usuario = identidad.getUser(asignada); if (usuario == null) { def nombre = &quot;&quot;; param_consultores.replaceAll(&quot;\\s&quot;,&quot;&quot;).split(&quot;;&quot;).findAll{it}.each{ p -&gt; def kv = p.split(&quot;:&quot;); if (kv.length &gt;= 3 &amp;&amp; kv[0] == preventa.consultorOwnerId) nombre = kv[2] }; usuario = identidad.getUserByUserName(nombre) }; def correo = identidad.getUserContactData(usuario.getId(), false)?.getEmail(); if (!correo?.trim()) throw new RuntimeException(&quot;la consultora &quot; + usuario.getUserName() + &quot; no tiene correo profesional en Bonita&quot;); return correo.trim()" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260162" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260163" name="param_consultores" typeClassname="java.lang.String" />
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260164" name="apiAccessor" content="apiAccessor" type="TYPE_ENGINE_CONSTANT" returnType="org.bonitasoft.engine.api.APIAccessor" />
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260165" name="activityInstanceId" content="activityInstanceId" type="TYPE_ENGINE_CONSTANT" returnType="java.lang.Long" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260166" key="nombre">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260167" name="nombre_conn_correoTarea()" content="return preventa.consultor ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260168" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260169" key="tarea">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260170" name="tarea_conn_correoTarea()" content="return &quot;Validar la solicitud&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true" />
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260171" key="enlace">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260172" name="enlace_conn_correoTarea()" content="return param_bonitaUrlBase.replaceAll('/+$', '') + &quot;/apps/hubspotBonita/frm10ValidarSolicitud/?id=&quot; + activityInstanceId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260173" name="param_bonitaUrlBase" typeClassname="java.lang.String" />
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260174" name="activityInstanceId" content="activityInstanceId" type="TYPE_ENGINE_CONSTANT" returnType="java.lang.Long" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260175" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260176" name="ticketId_conn_correoTarea()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260177" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260178" key="ticketAsunto">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260179" name="ticketAsunto_conn_correoTarea()" content="return preventa.asunto ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260180" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260181" key="dealId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260182" name="dealId_conn_correoTarea()" content="return preventa.dealId ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260183" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260184" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260185" name="urlBase_conn_correoTarea()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260186" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260187" key="rutaTickets">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260188" name="rutaTickets_conn_correoTarea()" content="return param_hubspotRutaTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260189" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260190" name="conn_hubspotNota" definitionId="hubspot-nota-crear" definitionVersion="1.0.0" event="ON_FINISH" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260191" definitionId="hubspot-nota-crear" version="1.0.0" name="conn_hubspotNota">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260192" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260193" name="urlBase_conn_hubspotNota()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260194" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260195" key="cuerpo">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260196" name="cuerpo_conn_hubspotNota()" content="def esc = { String x -&gt; (x ?: &quot;&quot;).replace(&quot;&amp;&quot;,&quot;&amp;amp;&quot;).replace(&quot;&lt;&quot;,&quot;&amp;lt;&quot;).replace(&quot;&gt;&quot;,&quot;&amp;gt;&quot;).replace(String.valueOf((char) 10), &quot;&lt;&quot; + &quot;br&gt;&quot;) }; def r = [viable: &quot;Viable&quot;, bloqueado: &quot;Bloqueado (falta información del lead)&quot;, no_viable: &quot;No viable&quot;][preventa.resultadoValidacion] ?: preventa.resultadoValidacion; def partes = []; if (preventa.resultadoValidacion == &quot;no_viable&quot;) partes &lt;&lt; &quot;&lt;p&gt;&lt;strong&gt;Cerrado por viabilidad:&lt;/strong&gt; &quot; + esc(preventa.conceptoViabilidad) + &quot;&lt;/p&gt;&quot;; partes &lt;&lt; &quot;&lt;p&gt;&lt;strong&gt;Validación de preventa (Bonita):&lt;/strong&gt; &quot; + esc(r) + &quot;&lt;/p&gt;&quot;; if (preventa.conceptoViabilidad?.trim()) partes &lt;&lt; &quot;&lt;p&gt;&lt;strong&gt;Concepto de viabilidad:&lt;/strong&gt; &quot; + esc(preventa.conceptoViabilidad) + &quot;&lt;/p&gt;&quot;; partes &lt;&lt; &quot;&lt;p&gt;&quot; + esc(preventa.notaValidacion) + &quot;&lt;/p&gt;&quot;; if (preventa.supuestos?.trim()) partes &lt;&lt; &quot;&lt;p&gt;&lt;strong&gt;&quot; + (preventa.conceptoViabilidad == &quot;Aprobado con Condiciones&quot; ? &quot;Condiciones&quot; : &quot;Supuestos&quot;) + &quot;:&lt;/strong&gt; &quot; + esc(preventa.supuestos) + &quot;&lt;/p&gt;&quot;; return partes.join(&quot;&quot;)" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260197" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260198" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260199" name="ticketId_conn_hubspotNota()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260200" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260201" key="dealId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260202" name="dealId_conn_hubspotNota()" content="return preventa.dealId ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260203" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+          <filters xmi:type="process:ActorFilter" xmi:id="_h2e6ce5260204" name="filtroConsultoraDelCaso" definitionId="usuario-por-nombre" definitionVersion="1.0.0">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260205" definitionId="usuario-por-nombre" version="1.0.0" name="filtroConsultoraDelCaso">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260206" key="usuario">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260207" name="usuario_filtroConsultoraDelCaso()" content="def usuario = &quot;&quot;; param_consultores.replaceAll(&quot;\\s&quot;,&quot;&quot;).split(&quot;;&quot;).findAll{it}.each{ p -&gt; def kv = p.split(&quot;:&quot;); if (kv.length &gt;= 3 &amp;&amp; kv[0] == ownerElegido) usuario = kv[2] }; if (!usuario) throw new RuntimeException(&quot;param_consultores no da usuario de Bonita al owner &quot; + ownerElegido); return usuario" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:Data" xmi:id="_h2e6ce5260208" name="ownerElegido" dataType="_h2e6ce5260012" />
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260209" name="param_consultores" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+            </configuration>
+          </filters>
+          <formMapping xmi:type="process:FormMapping" xmi:id="_h2e6ce5260210" type="URL" url="/bonita/portal/resource/app/hubspotBonita/frm10ValidarSolicitud/content/">
+            <targetForm xmi:type="expression:Expression" xmi:id="_h2e6ce5260211" name="/bonita/portal/resource/app/hubspotBonita/frm10ValidarSolicitud/content/" content="/bonita/portal/resource/app/hubspotBonita/frm10ValidarSolicitud/content/" type="CONSTANT" returnType="java.lang.String" returnTypeFixed="true" />
+          </formMapping>
+          <contract xmi:type="process:Contract" xmi:id="_h2e6ce5260212">
+            <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260213" name="resultado" type="TEXT" />
+            <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260214" name="conceptoViabilidad" type="TEXT" />
+            <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260215" name="notaValidacion" type="TEXT" />
+            <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260216" name="supuestos" type="TEXT" />
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260217" name="resultado_valido" expression="return [&quot;viable&quot;,&quot;bloqueado&quot;,&quot;no_viable&quot;].contains(resultado)" errorMessage="El resultado debe ser viable, bloqueado o no viable">
+              <inputNames>resultado</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260218" name="notaValidacion_presente" expression="return notaValidacion != null &amp;&amp; !notaValidacion.trim().isEmpty()" errorMessage="La nota de validación es obligatoria">
+              <inputNames>notaValidacion</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260219" name="conceptoViabilidad_viable" expression="return resultado == &quot;viable&quot; ? [&quot;Aprobado (Viable)&quot;,&quot;Aprobado con Condiciones&quot;].contains(conceptoViabilidad) : true" errorMessage="Si la solicitud es viable, el concepto debe ser Aprobado (Viable) o Aprobado con Condiciones">
+              <inputNames>resultado</inputNames>
+              <inputNames>conceptoViabilidad</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260220" name="conceptoViabilidad_bloqueado" expression="def c = conceptoViabilidad ?: &quot;&quot;; return resultado == &quot;bloqueado&quot; ? (c.isEmpty() || c == &quot;Requiere más información&quot;) : true" errorMessage="Si la solicitud está bloqueada, el concepto lo fija el proceso (Requiere más información)">
+              <inputNames>resultado</inputNames>
+              <inputNames>conceptoViabilidad</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260221" name="conceptoViabilidad_noViable" expression="def c = conceptoViabilidad ?: &quot;&quot;; return resultado == &quot;no_viable&quot; ? (c.isEmpty() || c == &quot;No Viable (Rechazado)&quot;) : true" errorMessage="Si la solicitud no es viable, el concepto lo fija el proceso (No Viable (Rechazado))">
+              <inputNames>resultado</inputNames>
+              <inputNames>conceptoViabilidad</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260222" name="supuestos_siCondiciones" expression="return conceptoViabilidad == &quot;Aprobado con Condiciones&quot; ? (supuestos != null &amp;&amp; !supuestos.trim().isEmpty()) : true" errorMessage="Si el concepto es Aprobado con Condiciones, escriba las condiciones en los supuestos">
+              <inputNames>conceptoViabilidad</inputNames>
+              <inputNames>supuestos</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260223" name="mandatory_resultado" expression="resultado != null" errorMessage="resultado es obligatorio">
+              <inputNames>resultado</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260224" name="mandatory_notaValidacion" expression="notaValidacion != null" errorMessage="notaValidacion es obligatorio">
+              <inputNames>notaValidacion</inputNames>
+            </constraints>
+          </contract>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260225">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260226" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260227" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260228" name="set_resultadoValidacion()" content="preventa.resultadoValidacion = resultado&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260229" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260230" name="resultado" type="TEXT" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260231" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260232">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260233" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260234" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260235" name="set_notaValidacion()" content="preventa.notaValidacion = notaValidacion&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260236" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260237" name="notaValidacion" type="TEXT" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260238" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260239">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260240" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260241" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260242" name="set_supuestos()" content="preventa.supuestos = supuestos&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260243" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260244" name="supuestos" type="TEXT" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260245" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260246">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260247" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260248" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260249" name="set_conceptoViabilidad()" content="preventa.conceptoViabilidad = {&#10;return resultado == &quot;bloqueado&quot; ? &quot;Requiere más información&quot; : (resultado == &quot;no_viable&quot; ? &quot;No Viable (Rechazado)&quot; : conceptoViabilidad)&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260250" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260251" name="resultado" type="TEXT" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260252" name="conceptoViabilidad" type="TEXT" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260253" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260254">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260255" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260256" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260257" name="set_estado()" content="preventa.estado = {&#10;return resultado == &quot;viable&quot; ? &quot;validada&quot; : (resultado == &quot;bloqueado&quot; ? &quot;bloqueada&quot; : &quot;noViable&quot;)&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260258" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260259" name="resultado" type="TEXT" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260260" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260261">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260262" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260263" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260264" name="set_fechaValidacion()" content="preventa.fechaValidacion = {&#10;return java.time.OffsetDateTime.now()&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260265" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260266" type="ASSIGNMENT" />
+          </operations>
+        </elements>
+        <elements xmi:type="process:Task" xmi:id="_h2e6ce5260360" documentation="Al crearse la tarea, la consultora recibe un correo con el enlace (versión 1.5). La consultora carga los cuatro artefactos del Negocio, los adjuntos y la nota de propuesta" name="Diseñar la propuesta" overrideActorsOfTheLane="false" priority="1" incoming="_h2e6ce5260745" outgoing="_h2e6ce5260751">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260361" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260362" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260363" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260364" name="conn_correoTarea" definitionId="correo-tarea-asignada" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="true" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260365" definitionId="correo-tarea-asignada" version="1.0.0" name="conn_correoTarea">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260366" key="host">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260367" name="host_conn_correoTarea()" content="return param_smtpHost" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260368" name="param_smtpHost" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260369" key="puerto">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260370" name="puerto_conn_correoTarea()" content="return param_smtpPuerto as Integer" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.Integer" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260371" name="param_smtpPuerto" typeClassname="java.lang.Integer" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260372" key="starttls">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260373" name="starttls_conn_correoTarea()" content="return param_smtpStarttls as Boolean" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.Boolean" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260374" name="param_smtpStarttls" typeClassname="java.lang.Boolean" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260375" key="usuario">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260376" name="usuario_conn_correoTarea()" content="return param_smtpUsuario" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260377" name="param_smtpUsuario" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260378" key="contrasena">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260379" name="contrasena_conn_correoTarea()" content="return param_smtpContrasena" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260380" name="param_smtpContrasena" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260381" key="remitenteNombre">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260382" name="remitenteNombre_conn_correoTarea()" content="return param_smtpRemitenteNombre" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260383" name="param_smtpRemitenteNombre" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260384" key="para">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260385" name="para_conn_correoTarea()" content="def identidad = apiAccessor.getIdentityAPI(); def asignada = apiAccessor.getProcessAPI().getHumanTaskInstance(activityInstanceId).getAssigneeId(); def usuario = null; if (asignada &gt; 0) usuario = identidad.getUser(asignada); if (usuario == null) { def nombre = &quot;&quot;; param_consultores.replaceAll(&quot;\\s&quot;,&quot;&quot;).split(&quot;;&quot;).findAll{it}.each{ p -&gt; def kv = p.split(&quot;:&quot;); if (kv.length &gt;= 3 &amp;&amp; kv[0] == preventa.consultorOwnerId) nombre = kv[2] }; usuario = identidad.getUserByUserName(nombre) }; def correo = identidad.getUserContactData(usuario.getId(), false)?.getEmail(); if (!correo?.trim()) throw new RuntimeException(&quot;la consultora &quot; + usuario.getUserName() + &quot; no tiene correo profesional en Bonita&quot;); return correo.trim()" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260386" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260387" name="param_consultores" typeClassname="java.lang.String" />
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260388" name="apiAccessor" content="apiAccessor" type="TYPE_ENGINE_CONSTANT" returnType="org.bonitasoft.engine.api.APIAccessor" />
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260389" name="activityInstanceId" content="activityInstanceId" type="TYPE_ENGINE_CONSTANT" returnType="java.lang.Long" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260390" key="nombre">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260391" name="nombre_conn_correoTarea()" content="return preventa.consultor ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260392" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260393" key="tarea">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260394" name="tarea_conn_correoTarea()" content="return &quot;Diseñar la propuesta&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true" />
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260395" key="enlace">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260396" name="enlace_conn_correoTarea()" content="return param_bonitaUrlBase.replaceAll('/+$', '') + &quot;/apps/hubspotBonita/frm20DisenarPropuesta/?id=&quot; + activityInstanceId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260397" name="param_bonitaUrlBase" typeClassname="java.lang.String" />
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260398" name="activityInstanceId" content="activityInstanceId" type="TYPE_ENGINE_CONSTANT" returnType="java.lang.Long" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260399" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260400" name="ticketId_conn_correoTarea()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260401" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260402" key="ticketAsunto">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260403" name="ticketAsunto_conn_correoTarea()" content="return preventa.asunto ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260404" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260405" key="dealId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260406" name="dealId_conn_correoTarea()" content="return preventa.dealId ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260407" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260408" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260409" name="urlBase_conn_correoTarea()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260410" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260411" key="rutaTickets">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260412" name="rutaTickets_conn_correoTarea()" content="return param_hubspotRutaTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260413" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260414" name="conn_hubspotNegocio" definitionId="hubspot-negocio-actualizar" definitionVersion="1.0.0" event="ON_FINISH" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260415" definitionId="hubspot-negocio-actualizar" version="1.0.0" name="conn_hubspotNegocio">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260416" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260417" name="urlBase_conn_hubspotNegocio()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260418" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260419" key="dealId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260420" name="dealId_conn_hubspotNegocio()" content="return preventa.dealId ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260421" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260422" key="propiedadesJson">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260423" name="propiedadesJson_conn_hubspotNegocio()" content="def m = [concepto_viabilidad: preventa.conceptoViabilidad, valoracion_operaciones: preventa.valoracionOperaciones, url_ppta_preventa: preventa.urlPptaPreventa, link_repo_preventa: preventa.linkRepoPreventa].findAll { k, v -&gt; v?.trim() }; return groovy.json.JsonOutput.toJson(m)" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260424" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260425" name="conn_hubspotNota" definitionId="hubspot-nota-crear" definitionVersion="1.0.0" event="ON_FINISH" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260426" definitionId="hubspot-nota-crear" version="1.0.0" name="conn_hubspotNota">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260427" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260428" name="urlBase_conn_hubspotNota()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260429" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260430" key="cuerpo">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260431" name="cuerpo_conn_hubspotNota()" content="def esc = { String x -&gt; (x ?: &quot;&quot;).replace(&quot;&amp;&quot;,&quot;&amp;amp;&quot;).replace(&quot;&lt;&quot;,&quot;&amp;lt;&quot;).replace(&quot;&gt;&quot;,&quot;&amp;gt;&quot;).replace(String.valueOf((char) 10), &quot;&lt;&quot; + &quot;br&gt;&quot;) }; def partes = [&quot;&lt;p&gt;&lt;strong&gt;Propuesta de preventa (Bonita)&lt;/strong&gt;&lt;/p&gt;&quot;, &quot;&lt;p&gt;&lt;strong&gt;Valoración de operaciones:&lt;/strong&gt; &quot; + esc(preventa.valoracionOperaciones) + &quot;&lt;/p&gt;&quot;, &quot;&lt;p&gt;&lt;strong&gt;Propuesta:&lt;/strong&gt; &quot; + esc(preventa.urlPptaPreventa) + &quot;&lt;/p&gt;&quot;, &quot;&lt;p&gt;&lt;strong&gt;Repositorio:&lt;/strong&gt; &quot; + esc(preventa.linkRepoPreventa) + &quot;&lt;/p&gt;&quot;]; if (preventa.notaPropuesta?.trim()) partes &lt;&lt; &quot;&lt;p&gt;&quot; + esc(preventa.notaPropuesta) + &quot;&lt;/p&gt;&quot;; return partes.join(&quot;&quot;)" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260432" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260433" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260434" name="ticketId_conn_hubspotNota()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260435" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260436" key="dealId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260437" name="dealId_conn_hubspotNota()" content="return preventa.dealId ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260438" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+          <filters xmi:type="process:ActorFilter" xmi:id="_h2e6ce5260439" name="filtroConsultoraDelCaso" definitionId="usuario-por-nombre" definitionVersion="1.0.0">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260440" definitionId="usuario-por-nombre" version="1.0.0" name="filtroConsultoraDelCaso">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260441" key="usuario">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260442" name="usuario_filtroConsultoraDelCaso()" content="def usuario = &quot;&quot;; param_consultores.replaceAll(&quot;\\s&quot;,&quot;&quot;).split(&quot;;&quot;).findAll{it}.each{ p -&gt; def kv = p.split(&quot;:&quot;); if (kv.length &gt;= 3 &amp;&amp; kv[0] == ownerElegido) usuario = kv[2] }; if (!usuario) throw new RuntimeException(&quot;param_consultores no da usuario de Bonita al owner &quot; + ownerElegido); return usuario" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:Data" xmi:id="_h2e6ce5260443" name="ownerElegido" dataType="_h2e6ce5260012" />
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260444" name="param_consultores" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+            </configuration>
+          </filters>
+          <formMapping xmi:type="process:FormMapping" xmi:id="_h2e6ce5260445" type="URL" url="/bonita/portal/resource/app/hubspotBonita/frm20DisenarPropuesta/content/">
+            <targetForm xmi:type="expression:Expression" xmi:id="_h2e6ce5260446" name="/bonita/portal/resource/app/hubspotBonita/frm20DisenarPropuesta/content/" content="/bonita/portal/resource/app/hubspotBonita/frm20DisenarPropuesta/content/" type="CONSTANT" returnType="java.lang.String" returnTypeFixed="true" />
+          </formMapping>
+          <contract xmi:type="process:Contract" xmi:id="_h2e6ce5260447">
+            <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260448" name="valoracionOperaciones" type="TEXT" />
+            <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260449" name="urlPptaPreventa" type="TEXT" />
+            <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260450" name="linkRepoPreventa" type="TEXT" />
+            <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260451" name="notaPropuesta" type="TEXT" />
+            <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260452" name="adjuntos" type="FILE" multiple="true" />
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260453" name="valoracionOperaciones_valida" expression="return (valoracionOperaciones ?: &quot;&quot;).trim().matches(&quot;(?i)https?://.+&quot;)" errorMessage="La valoración de operaciones debe ser un enlace que empiece por http:// o https://">
+              <inputNames>valoracionOperaciones</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260454" name="urlPptaPreventa_valida" expression="return (urlPptaPreventa ?: &quot;&quot;).trim().matches(&quot;(?i)https?://.+&quot;)" errorMessage="La URL de la propuesta debe empezar por http:// o https://">
+              <inputNames>urlPptaPreventa</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260455" name="linkRepoPreventa_valido" expression="return (linkRepoPreventa ?: &quot;&quot;).trim().matches(&quot;(?i)https?://.+&quot;)" errorMessage="El enlace al repositorio debe empezar por http:// o https://">
+              <inputNames>linkRepoPreventa</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260456" name="mandatory_valoracionOperaciones" expression="valoracionOperaciones != null" errorMessage="valoracionOperaciones es obligatorio">
+              <inputNames>valoracionOperaciones</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260457" name="mandatory_urlPptaPreventa" expression="urlPptaPreventa != null" errorMessage="urlPptaPreventa es obligatorio">
+              <inputNames>urlPptaPreventa</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260458" name="mandatory_linkRepoPreventa" expression="linkRepoPreventa != null" errorMessage="linkRepoPreventa es obligatorio">
+              <inputNames>linkRepoPreventa</inputNames>
+            </constraints>
+          </contract>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260459">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260460" name="adjuntosPropuesta" content="adjuntosPropuesta" type="DOCUMENT_REF_TYPE" returnType="java.util.List">
+              <referencedElements xmi:type="process:Document" xmi:id="_h2e6ce5260461" name="adjuntosPropuesta" multiple="true" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260462" name="doc_adjuntosPropuesta()" content="def __archivos = adjuntos&#10;if (__archivos != null) {&#10;def __valores = __archivos.collect { a -&gt; a.id == null ? new org.bonitasoft.engine.bpm.document.DocumentValue(a.content, a.contentType, a.fileName) : a.content != null ? new org.bonitasoft.engine.bpm.document.DocumentValue(Long.valueOf(a.id), a.content, a.contentType, a.fileName) : new org.bonitasoft.engine.bpm.document.DocumentValue(Long.valueOf(a.id)) }&#10;apiAccessor.processAPI.setDocumentList(processInstanceId, 'adjuntosPropuesta', __valores)&#10;}&#10;try {&#10;return apiAccessor.processAPI.getDocumentList(processInstanceId, 'adjuntosPropuesta', 0, Integer.MAX_VALUE).collect { d -&gt; new org.bonitasoft.engine.bpm.document.DocumentValue(d.id) }&#10;} catch (org.bonitasoft.engine.bpm.document.DocumentNotFoundException e) {&#10;return []&#10;}" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.util.List">
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260463" name="adjuntos" type="FILE" multiple="true" />
+              <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260464" name="apiAccessor" content="apiAccessor" type="TYPE_ENGINE_CONSTANT" returnType="org.bonitasoft.engine.api.APIAccessor" />
+              <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260465" name="processInstanceId" content="processInstanceId" type="TYPE_ENGINE_CONSTANT" returnType="java.lang.Long" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260466" type="DOCUMENT_LIST_SET" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260467">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260468" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260469" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260470" name="set_valoracionOperaciones()" content="preventa.valoracionOperaciones = valoracionOperaciones&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260471" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260472" name="valoracionOperaciones" type="TEXT" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260473" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260474">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260475" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260476" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260477" name="set_urlPptaPreventa()" content="preventa.urlPptaPreventa = urlPptaPreventa&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260478" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260479" name="urlPptaPreventa" type="TEXT" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260480" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260481">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260482" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260483" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260484" name="set_linkRepoPreventa()" content="preventa.linkRepoPreventa = linkRepoPreventa&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260485" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260486" name="linkRepoPreventa" type="TEXT" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260487" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260488">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260489" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260490" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260491" name="set_notaPropuesta()" content="preventa.notaPropuesta = notaPropuesta&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260492" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260493" name="notaPropuesta" type="TEXT" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260494" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260495">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260496" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260497" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260498" name="set_estado()" content="preventa.estado = 'propuestaDisenada'&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260499" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260500" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260501">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260502" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260503" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260504" name="set_fechaPropuesta()" content="preventa.fechaPropuesta = {&#10;return java.time.OffsetDateTime.now()&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260505" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260506" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260507">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260508" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260509" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260510" name="set_cantidadAdjuntos()" content="preventa.cantidadAdjuntos = {&#10;return adjuntos ? adjuntos.size() : 0&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260511" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260512" name="adjuntos" type="FILE" multiple="true" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260513" type="ASSIGNMENT" />
+          </operations>
+        </elements>
+        <elements xmi:type="process:Task" xmi:id="_h2e6ce5260565" documentation="La misma consultora del caso recibe el correo y registra el link de video y el de documentación (al menos uno); a la salida, Bonita los escribe en el Negocio. Mientras no lo envía, el ticket sigue en «Entregado a ventas»" name="Registrar el cierre" overrideActorsOfTheLane="false" priority="1" incoming="_h2e6ce5260763" outgoing="_h2e6ce5260766">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260566" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260567" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260568" name="" content="" returnTypeFixed="true" />
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260569" name="conn_correoTarea" definitionId="correo-tarea-asignada" definitionVersion="1.0.0" event="ON_ENTER" ignoreErrors="true" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260570" definitionId="correo-tarea-asignada" version="1.0.0" name="conn_correoTarea">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260571" key="host">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260572" name="host_conn_correoTarea()" content="return param_smtpHost" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260573" name="param_smtpHost" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260574" key="puerto">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260575" name="puerto_conn_correoTarea()" content="return param_smtpPuerto as Integer" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.Integer" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260576" name="param_smtpPuerto" typeClassname="java.lang.Integer" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260577" key="starttls">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260578" name="starttls_conn_correoTarea()" content="return param_smtpStarttls as Boolean" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.Boolean" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260579" name="param_smtpStarttls" typeClassname="java.lang.Boolean" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260580" key="usuario">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260581" name="usuario_conn_correoTarea()" content="return param_smtpUsuario" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260582" name="param_smtpUsuario" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260583" key="contrasena">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260584" name="contrasena_conn_correoTarea()" content="return param_smtpContrasena" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260585" name="param_smtpContrasena" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260586" key="remitenteNombre">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260587" name="remitenteNombre_conn_correoTarea()" content="return param_smtpRemitenteNombre" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260588" name="param_smtpRemitenteNombre" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260589" key="para">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260590" name="para_conn_correoTarea()" content="def identidad = apiAccessor.getIdentityAPI(); def asignada = apiAccessor.getProcessAPI().getHumanTaskInstance(activityInstanceId).getAssigneeId(); def usuario = null; if (asignada &gt; 0) usuario = identidad.getUser(asignada); if (usuario == null) { def nombre = &quot;&quot;; param_consultores.replaceAll(&quot;\\s&quot;,&quot;&quot;).split(&quot;;&quot;).findAll{it}.each{ p -&gt; def kv = p.split(&quot;:&quot;); if (kv.length &gt;= 3 &amp;&amp; kv[0] == preventa.consultorOwnerId) nombre = kv[2] }; usuario = identidad.getUserByUserName(nombre) }; def correo = identidad.getUserContactData(usuario.getId(), false)?.getEmail(); if (!correo?.trim()) throw new RuntimeException(&quot;la consultora &quot; + usuario.getUserName() + &quot; no tiene correo profesional en Bonita&quot;); return correo.trim()" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260591" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260592" name="param_consultores" typeClassname="java.lang.String" />
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260593" name="apiAccessor" content="apiAccessor" type="TYPE_ENGINE_CONSTANT" returnType="org.bonitasoft.engine.api.APIAccessor" />
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260594" name="activityInstanceId" content="activityInstanceId" type="TYPE_ENGINE_CONSTANT" returnType="java.lang.Long" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260595" key="nombre">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260596" name="nombre_conn_correoTarea()" content="return preventa.consultor ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260597" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260598" key="tarea">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260599" name="tarea_conn_correoTarea()" content="return &quot;Registrar el cierre&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true" />
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260600" key="enlace">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260601" name="enlace_conn_correoTarea()" content="return param_bonitaUrlBase.replaceAll('/+$', '') + &quot;/apps/hubspotBonita/frm30RegistrarCierre/?id=&quot; + activityInstanceId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260602" name="param_bonitaUrlBase" typeClassname="java.lang.String" />
+                  <referencedElements xmi:type="expression:Expression" xmi:id="_h2e6ce5260603" name="activityInstanceId" content="activityInstanceId" type="TYPE_ENGINE_CONSTANT" returnType="java.lang.Long" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260604" key="ticketId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260605" name="ticketId_conn_correoTarea()" content="return preventa.ticketId" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260606" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260607" key="ticketAsunto">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260608" name="ticketAsunto_conn_correoTarea()" content="return preventa.asunto ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260609" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260610" key="dealId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260611" name="dealId_conn_correoTarea()" content="return preventa.dealId ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260612" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260613" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260614" name="urlBase_conn_correoTarea()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260615" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260616" key="rutaTickets">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260617" name="rutaTickets_conn_correoTarea()" content="return param_hubspotRutaTickets" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260618" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+          <connectors xmi:type="process:Connector" xmi:id="_h2e6ce5260619" name="conn_hubspotNegocio" definitionId="hubspot-negocio-actualizar" definitionVersion="1.0.0" event="ON_FINISH" ignoreErrors="false" throwErrorEvent="false" namedError="">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260620" definitionId="hubspot-negocio-actualizar" version="1.0.0" name="conn_hubspotNegocio">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260621" key="urlBase">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260622" name="urlBase_conn_hubspotNegocio()" content="return param_hubspotUrlBase" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260623" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260624" key="dealId">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260625" name="dealId_conn_hubspotNegocio()" content="return preventa.dealId ?: &quot;&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260626" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                </expression>
+              </parameters>
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260627" key="propiedadesJson">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260628" name="propiedadesJson_conn_hubspotNegocio()" content="def propiedades = [linkVideo: &quot;documentacion_adicional&quot;, linkDocumentacion: &quot;documentacion_tecnica&quot;]; def enlaces = [linkVideo: preventa.linkVideo, linkDocumentacion: preventa.linkDocumentacion]; def m = [:]; enlaces.each { k, v -&gt; if (v?.trim()) m[propiedades[k]] = v.trim() }; return groovy.json.JsonOutput.toJson(m)" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260629" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+                  <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260630" name="linkVideo" type="TEXT" />
+                  <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260631" name="linkDocumentacion" type="TEXT" />
+                </expression>
+              </parameters>
+            </configuration>
+          </connectors>
+          <filters xmi:type="process:ActorFilter" xmi:id="_h2e6ce5260632" name="filtroConsultoraDelCaso" definitionId="usuario-por-nombre" definitionVersion="1.0.0">
+            <configuration xmi:type="connectorconfiguration:ConnectorConfiguration" xmi:id="_h2e6ce5260633" definitionId="usuario-por-nombre" version="1.0.0" name="filtroConsultoraDelCaso">
+              <parameters xmi:type="connectorconfiguration:ConnectorParameter" xmi:id="_h2e6ce5260634" key="usuario">
+                <expression xmi:type="expression:Expression" xmi:id="_h2e6ce5260635" name="usuario_filtroConsultoraDelCaso()" content="def usuario = &quot;&quot;; param_consultores.replaceAll(&quot;\\s&quot;,&quot;&quot;).split(&quot;;&quot;).findAll{it}.each{ p -&gt; def kv = p.split(&quot;:&quot;); if (kv.length &gt;= 3 &amp;&amp; kv[0] == ownerElegido) usuario = kv[2] }; if (!usuario) throw new RuntimeException(&quot;param_consultores no da usuario de Bonita al owner &quot; + ownerElegido); return usuario" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.String" returnTypeFixed="true">
+                  <referencedElements xmi:type="process:Data" xmi:id="_h2e6ce5260636" name="ownerElegido" dataType="_h2e6ce5260012" />
+                  <referencedElements xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260637" name="param_consultores" typeClassname="java.lang.String" />
+                </expression>
+              </parameters>
+            </configuration>
+          </filters>
+          <formMapping xmi:type="process:FormMapping" xmi:id="_h2e6ce5260638" type="URL" url="/bonita/portal/resource/app/hubspotBonita/frm30RegistrarCierre/content/">
+            <targetForm xmi:type="expression:Expression" xmi:id="_h2e6ce5260639" name="/bonita/portal/resource/app/hubspotBonita/frm30RegistrarCierre/content/" content="/bonita/portal/resource/app/hubspotBonita/frm30RegistrarCierre/content/" type="CONSTANT" returnType="java.lang.String" returnTypeFixed="true" />
+          </formMapping>
+          <contract xmi:type="process:Contract" xmi:id="_h2e6ce5260640">
+            <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260641" name="linkVideo" type="TEXT" />
+            <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260642" name="linkDocumentacion" type="TEXT" />
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260643" name="alMenosUnEnlace" expression="return !((linkVideo ?: &quot;&quot;).trim().isEmpty() &amp;&amp; (linkDocumentacion ?: &quot;&quot;).trim().isEmpty())" errorMessage="Registre al menos un enlace: el de video o el de documentación">
+              <inputNames>linkVideo</inputNames>
+              <inputNames>linkDocumentacion</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260644" name="linkVideo_valido" expression="def v = (linkVideo ?: &quot;&quot;).trim(); return v.isEmpty() ? true : v.matches(&quot;(?i)https?://\\S+&quot;)" errorMessage="El link de video debe ser un enlace que empiece por http:// o https://">
+              <inputNames>linkVideo</inputNames>
+            </constraints>
+            <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260645" name="linkDocumentacion_valido" expression="def v = (linkDocumentacion ?: &quot;&quot;).trim(); return v.isEmpty() ? true : v.matches(&quot;(?i)https?://\\S+&quot;)" errorMessage="El link de documentación debe ser un enlace que empiece por http:// o https://">
+              <inputNames>linkDocumentacion</inputNames>
+            </constraints>
+          </contract>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260646">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260647" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260648" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260649" name="set_linkVideo()" content="preventa.linkVideo = linkVideo&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260650" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260651" name="linkVideo" type="TEXT" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260652" type="ASSIGNMENT" />
+          </operations>
+          <operations xmi:type="expression:Operation" xmi:id="_h2e6ce5260653">
+            <leftOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260654" name="preventa" content="preventa" type="TYPE_VARIABLE" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260655" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+            </leftOperand>
+            <rightOperand xmi:type="expression:Expression" xmi:id="_h2e6ce5260656" name="set_linkDocumentacion()" content="preventa.linkDocumentacion = linkDocumentacion&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa">
+              <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260657" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+              <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260658" name="linkDocumentacion" type="TEXT" />
+            </rightOperand>
+            <operator xmi:type="expression:Operator" xmi:id="_h2e6ce5260659" type="ASSIGNMENT" />
+          </operations>
+        </elements>
+        <elements xmi:type="process:XORGateway" xmi:id="_h2e6ce5260692" documentation="Decide: Preventa.resultadoValidacion (de ctr_10_validarSolicitud)" name="gwXor_1" incoming="_h2e6ce5260729" outgoing="_h2e6ce5260732 _h2e6ce5260736 _h2e6ce5260740">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260693" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260694" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260695" name="" content="" returnTypeFixed="true" />
+        </elements>
+        <elements xmi:type="process:XORGateway" xmi:id="_h2e6ce5260696" documentation="Decide: Preventa.cantidadAdjuntos (de ctr_20_disenarPropuesta)" name="gwXor_2" incoming="_h2e6ce5260751" outgoing="_h2e6ce5260754 _h2e6ce5260758">
+          <dynamicLabel xmi:type="expression:Expression" xmi:id="_h2e6ce5260697" name="" content="" returnTypeFixed="true" />
+          <dynamicDescription xmi:type="expression:Expression" xmi:id="_h2e6ce5260698" name="" content="" returnTypeFixed="true" />
+          <stepSummary xmi:type="expression:Expression" xmi:id="_h2e6ce5260699" name="" content="" returnTypeFixed="true" />
+        </elements>
+      </elements>
+      <data xmi:type="process:Data" xmi:id="_h2e6ce5260708" name="ownerElegido" dataType="_h2e6ce5260012">
+        <defaultValue xmi:type="expression:Expression" xmi:id="_h2e6ce5260709" name="" content="" returnType="" />
+      </data>
+      <data xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260710" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa">
+        <defaultValue xmi:type="expression:Expression" xmi:id="_h2e6ce5260711" name="init_preventa()" content="def preventa = new co.trycore.preventa.model.Preventa()&#10;preventa.ticketId = ticketId&#10;preventa.estado = 'recibida'&#10;preventa.fechaRecepcion = {&#10;return java.time.OffsetDateTime.now()&#10;}.call()&#10;return preventa" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="co.trycore.preventa.model.Preventa" returnTypeFixed="true">
+          <referencedElements xmi:type="process:ContractInput" xmi:id="_h2e6ce5260712" name="ticketId" type="TEXT" />
+        </defaultValue>
+      </data>
+      <documents xmi:type="process:Document" xmi:id="_h2e6ce5260713" name="adjuntosPropuesta" multiple="true" />
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260714" target="_h2e6ce5260020" source="_h2e6ce5260016">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260715" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260716" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260717" target="_h2e6ce5260049" source="_h2e6ce5260020">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260718" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260719" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260720" target="_h2e6ce5260085" source="_h2e6ce5260049">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260721" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260722" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260723" target="_h2e6ce5260116" source="_h2e6ce5260085">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260724" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260725" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260726" target="_h2e6ce5260136" source="_h2e6ce5260116">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260727" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260728" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260729" target="_h2e6ce5260692" source="_h2e6ce5260136">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260730" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260731" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260732" target="_h2e6ce5260267" source="_h2e6ce5260692">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260733" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260734" name="condicion_gwXor_1_11_pasarADiseno()" content="return preventa.resultadoValidacion == &quot;viable&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.Boolean" returnTypeFixed="true">
+          <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260735" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+        </condition>
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260736" target="_h2e6ce5260298" source="_h2e6ce5260692">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260737" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260738" name="condicion_gwXor_1_12_pasarAEnEspera()" content="return preventa.resultadoValidacion == &quot;bloqueado&quot;" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.Boolean" returnTypeFixed="true">
+          <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260739" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+        </condition>
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260740" target="_h2e6ce5260329" source="_h2e6ce5260692" isDefault="true">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260741" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260742" target="_h2e6ce5260704" source="_h2e6ce5260329">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260743" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260744" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260745" target="_h2e6ce5260360" source="_h2e6ce5260267">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260746" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260747" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260748" target="_h2e6ce5260136" source="_h2e6ce5260298">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260749" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260750" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260751" target="_h2e6ce5260696" source="_h2e6ce5260360">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260752" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260753" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260754" target="_h2e6ce5260514" source="_h2e6ce5260696">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260755" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260756" name="condicion_gwXor_2_21_subirAdjuntos()" content="return (preventa.cantidadAdjuntos ?: 0) &gt; 0" interpreter="GROOVY" type="TYPE_READ_ONLY_SCRIPT" returnType="java.lang.Boolean" returnTypeFixed="true">
+          <referencedElements xmi:type="process:BusinessObjectData" xmi:id="_h2e6ce5260757" name="preventa" dataType="_h2e6ce5260015" className="co.trycore.preventa.model.Preventa" />
+        </condition>
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260758" target="_h2e6ce5260533" source="_h2e6ce5260696" isDefault="true">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260759" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260760" target="_h2e6ce5260533" source="_h2e6ce5260514">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260761" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260762" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260763" target="_h2e6ce5260565" source="_h2e6ce5260533">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260764" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260765" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260766" target="_h2e6ce5260660" source="_h2e6ce5260565">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260767" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260768" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <connections xmi:type="process:SequenceFlow" xmi:id="_h2e6ce5260769" target="_h2e6ce5260700" source="_h2e6ce5260660">
+        <decisionTable xmi:type="decision:DecisionTable" xmi:id="_h2e6ce5260770" />
+        <condition xmi:type="expression:Expression" xmi:id="_h2e6ce5260771" name="" returnType="java.lang.Boolean" returnTypeFixed="true" />
+      </connections>
+      <formMapping xmi:type="process:FormMapping" xmi:id="_h2e6ce5260772" type="NONE" />
+      <overviewFormMapping xmi:type="process:FormMapping" xmi:id="_h2e6ce5260773" type="URL" url="/bonita/portal/resource/app/hubspotBonita/frmOverview/content/">
+        <targetForm xmi:type="expression:Expression" xmi:id="_h2e6ce5260774" name="/bonita/portal/resource/app/hubspotBonita/frmOverview/content/" content="/bonita/portal/resource/app/hubspotBonita/frmOverview/content/" type="CONSTANT" returnType="java.lang.String" returnTypeFixed="true" />
+      </overviewFormMapping>
+      <actors xmi:type="process:Actor" xmi:id="_h2e6ce5260003" name="orquestador" initiator="true" />
+      <actors xmi:type="process:Actor" xmi:id="_h2e6ce5260004" name="consultora" />
+      <configurations xmi:id="_h2e6ce5260775" name="Qualification" version="9">
+        <actorMappings>
+          <actorMapping name="orquestador">
+            <groups />
+            <memberships>
+              <membership>
+                <group>/trycore/integracion</group>
+                <role>integracion</role>
+              </membership>
+            </memberships>
+            <roles />
+            <users />
+          </actorMapping>
+          <actorMapping name="consultora">
+            <groups />
+            <memberships>
+              <membership>
+                <group>/trycore/preventa</group>
+                <role>consultora</role>
+              </membership>
+            </memberships>
+            <roles />
+            <users />
+          </actorMapping>
+        </actorMappings>
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-ticket-leer" definitionVersion="1.0.0" implementationId="hubspot-ticket-leer-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-consultores-menor-carga" definitionVersion="1.0.0" implementationId="hubspot-consultores-menor-carga-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-ticket-actualizar" definitionVersion="1.0.0" implementationId="hubspot-ticket-actualizar-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="correo-tarea-asignada" definitionVersion="1.0.0" implementationId="correo-tarea-asignada-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-nota-crear" definitionVersion="1.0.0" implementationId="hubspot-nota-crear-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-negocio-actualizar" definitionVersion="1.0.0" implementationId="hubspot-negocio-actualizar-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-archivo-subir" definitionVersion="1.0.0" implementationId="hubspot-archivo-subir-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="ACTOR_FILTER" definitionId="usuario-por-nombre" definitionVersion="1.0.0" implementationId="usuario-por-nombre-impl" implementationVersion="1.0.0" />
+        <processDependencies id="CONNECTOR" />
+        <processDependencies id="ACTOR_FILTER" />
+        <processDependencies id="OTHER" />
+        <parameters name="param_hubspotUrlBase" value="https://api.hubapi.com" typeClassname="java.lang.String" />
+        <parameters name="param_hubspotRutaTickets" value="/crm/v3/objects/tickets" typeClassname="java.lang.String" />
+        <parameters name="param_stageRecibido" value="1" typeClassname="java.lang.String" />
+        <parameters name="param_stageEnValidacion" value="2" typeClassname="java.lang.String" />
+        <parameters name="param_stageEnDiseno" value="3" typeClassname="java.lang.String" />
+        <parameters name="param_stageEntregado" value="1425810258" typeClassname="java.lang.String" />
+        <parameters name="param_stageEnEspera" value="1425810257" typeClassname="java.lang.String" />
+        <parameters name="param_stageCerrado" value="4" typeClassname="java.lang.String" />
+        <parameters name="param_consultores" value="89450376:Linda:linda.lozano;89450377:Viviana:viviana.velasquez" typeClassname="java.lang.String" />
+        <parameters name="param_pipelineTickets" value="0" typeClassname="java.lang.String" />
+        <parameters name="param_smtpHost" value="smtp.gmail.com" typeClassname="java.lang.String" />
+        <parameters name="param_smtpPuerto" value="587" typeClassname="java.lang.Integer" />
+        <parameters name="param_smtpStarttls" value="true" typeClassname="java.lang.Boolean" />
+        <parameters name="param_smtpUsuario" value="preventa@trycore.com" typeClassname="java.lang.String" />
+        <parameters name="param_smtpContrasena" value="sin-configurar" typeClassname="java.lang.String" />
+        <parameters name="param_smtpRemitenteNombre" value="Preventa Trycore" typeClassname="java.lang.String" />
+        <parameters name="param_bonitaUrlBase" value="http://localhost:8080/bonita" typeClassname="java.lang.String" />
+      </configurations>
+      <configurations xmi:id="_h2e6ce5260776" name="Production" version="9">
+        <actorMappings>
+          <actorMapping name="orquestador">
+            <groups />
+            <memberships>
+              <membership>
+                <group>/trycore/integracion</group>
+                <role>integracion</role>
+              </membership>
+            </memberships>
+            <roles />
+            <users />
+          </actorMapping>
+          <actorMapping name="consultora">
+            <groups />
+            <memberships>
+              <membership>
+                <group>/trycore/preventa</group>
+                <role>consultora</role>
+              </membership>
+            </memberships>
+            <roles />
+            <users />
+          </actorMapping>
+        </actorMappings>
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-ticket-leer" definitionVersion="1.0.0" implementationId="hubspot-ticket-leer-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-consultores-menor-carga" definitionVersion="1.0.0" implementationId="hubspot-consultores-menor-carga-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-ticket-actualizar" definitionVersion="1.0.0" implementationId="hubspot-ticket-actualizar-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="correo-tarea-asignada" definitionVersion="1.0.0" implementationId="correo-tarea-asignada-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-nota-crear" definitionVersion="1.0.0" implementationId="hubspot-nota-crear-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-negocio-actualizar" definitionVersion="1.0.0" implementationId="hubspot-negocio-actualizar-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="CONNECTOR" definitionId="hubspot-archivo-subir" definitionVersion="1.0.0" implementationId="hubspot-archivo-subir-impl" implementationVersion="1.0.0" />
+        <definitionMappings type="ACTOR_FILTER" definitionId="usuario-por-nombre" definitionVersion="1.0.0" implementationId="usuario-por-nombre-impl" implementationVersion="1.0.0" />
+        <processDependencies id="CONNECTOR" />
+        <processDependencies id="ACTOR_FILTER" />
+        <processDependencies id="OTHER" />
+        <parameters name="param_hubspotUrlBase" value="https://api.hubapi.com" typeClassname="java.lang.String" />
+        <parameters name="param_hubspotRutaTickets" value="/crm/v3/objects/tickets" typeClassname="java.lang.String" />
+        <parameters name="param_stageRecibido" value="1" typeClassname="java.lang.String" />
+        <parameters name="param_stageEnValidacion" value="2" typeClassname="java.lang.String" />
+        <parameters name="param_stageEnDiseno" value="3" typeClassname="java.lang.String" />
+        <parameters name="param_stageEntregado" value="1425810258" typeClassname="java.lang.String" />
+        <parameters name="param_stageEnEspera" value="1425810257" typeClassname="java.lang.String" />
+        <parameters name="param_stageCerrado" value="4" typeClassname="java.lang.String" />
+        <parameters name="param_consultores" value="89450376:Linda:linda.lozano;89450377:Viviana:viviana.velasquez" typeClassname="java.lang.String" />
+        <parameters name="param_pipelineTickets" value="0" typeClassname="java.lang.String" />
+        <parameters name="param_smtpHost" value="smtp.gmail.com" typeClassname="java.lang.String" />
+        <parameters name="param_smtpPuerto" value="587" typeClassname="java.lang.Integer" />
+        <parameters name="param_smtpStarttls" value="true" typeClassname="java.lang.Boolean" />
+        <parameters name="param_smtpUsuario" value="preventa@trycore.com" typeClassname="java.lang.String" />
+        <parameters name="param_smtpContrasena" value="sin-configurar" typeClassname="java.lang.String" />
+        <parameters name="param_smtpRemitenteNombre" value="Preventa Trycore" typeClassname="java.lang.String" />
+        <parameters name="param_bonitaUrlBase" value="http://localhost:8080/bonita" typeClassname="java.lang.String" />
+      </configurations>
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260777" name="param_hubspotUrlBase" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260778" name="param_hubspotRutaTickets" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260779" name="param_stageRecibido" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260780" name="param_stageEnValidacion" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260781" name="param_stageEnDiseno" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260782" name="param_stageEntregado" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260783" name="param_stageEnEspera" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260784" name="param_stageCerrado" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260785" name="param_consultores" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260786" name="param_pipelineTickets" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260787" name="param_smtpHost" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260788" name="param_smtpPuerto" typeClassname="java.lang.Integer" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260789" name="param_smtpStarttls" typeClassname="java.lang.Boolean" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260790" name="param_smtpUsuario" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260791" name="param_smtpContrasena" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260792" name="param_smtpRemitenteNombre" typeClassname="java.lang.String" />
+      <parameters xmi:type="parameter:Parameter" xmi:id="_h2e6ce5260793" name="param_bonitaUrlBase" typeClassname="java.lang.String" />
+      <contract xmi:type="process:Contract" xmi:id="_h2e6ce5260794">
+        <inputs xmi:type="process:ContractInput" xmi:id="_h2e6ce5260795" name="ticketId" type="TEXT" />
+        <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260796" name="ticketId_presente" expression="return ticketId != null &amp;&amp; !ticketId.trim().isEmpty()" errorMessage="El identificador del ticket es obligatorio">
+          <inputNames>ticketId</inputNames>
+        </constraints>
+        <constraints xmi:type="process:ContractConstraint" xmi:id="_h2e6ce5260797" name="mandatory_ticketId" expression="ticketId != null" errorMessage="ticketId es obligatorio">
+          <inputNames>ticketId</inputNames>
+        </constraints>
+      </contract>
+    </elements>
+    <datatypes xmi:type="process:BooleanType" xmi:id="_h2e6ce5260007" name="Boolean" />
+    <datatypes xmi:type="process:DateType" xmi:id="_h2e6ce5260008" name="Date" />
+    <datatypes xmi:type="process:IntegerType" xmi:id="_h2e6ce5260009" name="Integer" />
+    <datatypes xmi:type="process:LongType" xmi:id="_h2e6ce5260010" name="Long" />
+    <datatypes xmi:type="process:DoubleType" xmi:id="_h2e6ce5260011" name="Double" />
+    <datatypes xmi:type="process:StringType" xmi:id="_h2e6ce5260012" name="Text" />
+    <datatypes xmi:type="process:JavaType" xmi:id="_h2e6ce5260013" name="Java_object" />
+    <datatypes xmi:type="process:XMLType" xmi:id="_h2e6ce5260014" name="XML" />
+    <datatypes xmi:type="process:BusinessObjectType" xmi:id="_h2e6ce5260015" name="Business_Object" />
+  </process:MainProcess>
+  <notation:Diagram xmi:id="_h2e6ce5260798" type="Process" element="_h2e6ce5260001" name="GestionPreventa" measurementUnit="Pixel">
+    <children xmi:type="notation:Node" xmi:id="_h2e6ce5260799" type="2007" element="_h2e6ce5260002">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260800" type="5008" />
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260801" type="7001">
+        <children xmi:type="notation:Node" xmi:id="_h2e6ce5260802" type="3007" element="_h2e6ce5260005">
+          <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260803" type="5007" />
+          <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260804" type="7002">
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260805" type="3002" element="_h2e6ce5260016">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260806" type="5024">
+                <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260807" y="5" />
+              </children>
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260808" x="109" y="55" width="30" height="30" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260809" type="3027" element="_h2e6ce5260020" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260810" type="5017" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260811" x="240" y="38" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260812" type="3027" element="_h2e6ce5260049" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260813" type="5017" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260814" x="420" y="38" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260815" type="3028" element="_h2e6ce5260085" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260816" type="5018" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260817" x="600" y="38" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260818" type="3027" element="_h2e6ce5260116" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260819" type="5017" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260820" x="780" y="38" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260821" type="3027" element="_h2e6ce5260267" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260822" type="5017" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260823" x="1320" y="38" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260824" type="3027" element="_h2e6ce5260298" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260825" type="5017" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260826" x="1320" y="138" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260827" type="3027" element="_h2e6ce5260329" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260828" type="5017" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260829" x="1320" y="238" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260830" type="3027" element="_h2e6ce5260514" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260831" type="5017" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260832" x="1860" y="38" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260833" type="3027" element="_h2e6ce5260533" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260834" type="5017" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260835" x="2040" y="38" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260836" type="3027" element="_h2e6ce5260660" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260837" type="5017" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260838" x="2400" y="38" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260839" type="3003" element="_h2e6ce5260700">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260840" type="5025">
+                <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260841" y="5" />
+              </children>
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260842" x="2629" y="55" width="30" height="30" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260843" type="3003" element="_h2e6ce5260704">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260844" type="5025">
+                <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260845" y="5" />
+              </children>
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260846" x="1549" y="55" width="30" height="30" />
+            </children>
+          </children>
+          <styles xmi:type="notation:DescriptionStyle" xmi:id="_h2e6ce5260847" />
+          <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260848" />
+          <styles xmi:type="notation:LineStyle" xmi:id="_h2e6ce5260849" lineColor="12632256" />
+          <styles xmi:type="notation:FillStyle" xmi:id="_h2e6ce5260850" />
+          <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260851" width="2689" height="340" />
+        </children>
+        <children xmi:type="notation:Node" xmi:id="_h2e6ce5260852" type="3007" element="_h2e6ce5260006">
+          <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260853" type="5007" />
+          <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260854" type="7002">
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260855" type="3005" element="_h2e6ce5260136" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260856" type="5005" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260857" x="960" y="38" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260858" type="3005" element="_h2e6ce5260360" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260859" type="5005" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260860" x="1500" y="38" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260861" type="3005" element="_h2e6ce5260565" fillColor="14334392" lineColor="10710316">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260862" type="5005" />
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260863" x="2220" y="38" width="128" height="64" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260864" type="3008" element="_h2e6ce5260692">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260865" type="5026">
+                <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260866" y="5" />
+              </children>
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260867" x="1182" y="48" width="43" height="43" />
+            </children>
+            <children xmi:type="notation:Shape" xmi:id="_h2e6ce5260868" type="3008" element="_h2e6ce5260696">
+              <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260869" type="5026">
+                <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260870" y="5" />
+              </children>
+              <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260871" x="1722" y="48" width="43" height="43" />
+            </children>
+          </children>
+          <styles xmi:type="notation:DescriptionStyle" xmi:id="_h2e6ce5260872" />
+          <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260873" />
+          <styles xmi:type="notation:LineStyle" xmi:id="_h2e6ce5260874" lineColor="12632256" />
+          <styles xmi:type="notation:FillStyle" xmi:id="_h2e6ce5260875" />
+          <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260876" width="2689" height="140" />
+        </children>
+      </children>
+      <styles xmi:type="notation:DescriptionStyle" xmi:id="_h2e6ce5260877" />
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260878" />
+      <styles xmi:type="notation:LineStyle" xmi:id="_h2e6ce5260879" lineColor="12632256" />
+      <styles xmi:type="notation:FillStyle" xmi:id="_h2e6ce5260880" />
+      <layoutConstraint xmi:type="notation:Bounds" xmi:id="_h2e6ce5260881" width="2719" height="480" />
+    </children>
+    <styles xmi:type="notation:DiagramStyle" xmi:id="_h2e6ce5260882" />
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260883" type="4001" element="_h2e6ce5260714" source="_h2e6ce5260805" target="_h2e6ce5260809" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260884" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260885" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260886" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260887" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260888" type="4001" element="_h2e6ce5260717" source="_h2e6ce5260809" target="_h2e6ce5260812" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260889" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260890" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260891" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260892" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260893" type="4001" element="_h2e6ce5260720" source="_h2e6ce5260812" target="_h2e6ce5260815" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260894" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260895" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260896" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260897" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260898" type="4001" element="_h2e6ce5260723" source="_h2e6ce5260815" target="_h2e6ce5260818" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260899" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260900" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260901" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260902" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260903" type="4001" element="_h2e6ce5260726" source="_h2e6ce5260818" target="_h2e6ce5260855" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260904" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260905" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260906" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260907" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260908" type="4001" element="_h2e6ce5260729" source="_h2e6ce5260855" target="_h2e6ce5260864" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260909" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260910" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260911" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260912" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260913" type="4001" element="_h2e6ce5260732" source="_h2e6ce5260864" target="_h2e6ce5260821" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260914" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260915" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260916" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260917" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260918" type="4001" element="_h2e6ce5260736" source="_h2e6ce5260864" target="_h2e6ce5260824" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260919" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260920" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260921" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260922" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260923" type="4001" element="_h2e6ce5260740" source="_h2e6ce5260864" target="_h2e6ce5260827" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260924" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260925" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260926" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260927" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260928" type="4001" element="_h2e6ce5260742" source="_h2e6ce5260827" target="_h2e6ce5260843" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260929" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260930" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260931" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260932" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260933" type="4001" element="_h2e6ce5260745" source="_h2e6ce5260821" target="_h2e6ce5260858" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260934" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260935" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260936" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260937" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260938" type="4001" element="_h2e6ce5260748" source="_h2e6ce5260824" target="_h2e6ce5260855" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260939" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260940" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260941" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260942" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260943" type="4001" element="_h2e6ce5260751" source="_h2e6ce5260858" target="_h2e6ce5260868" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260944" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260945" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260946" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260947" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260948" type="4001" element="_h2e6ce5260754" source="_h2e6ce5260868" target="_h2e6ce5260830" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260949" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260950" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260951" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260952" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260953" type="4001" element="_h2e6ce5260758" source="_h2e6ce5260868" target="_h2e6ce5260833" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260954" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260955" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260956" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260957" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260958" type="4001" element="_h2e6ce5260760" source="_h2e6ce5260830" target="_h2e6ce5260833" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260959" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260960" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260961" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260962" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260963" type="4001" element="_h2e6ce5260763" source="_h2e6ce5260833" target="_h2e6ce5260861" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260964" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260965" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260966" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260967" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260968" type="4001" element="_h2e6ce5260766" source="_h2e6ce5260861" target="_h2e6ce5260836" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260969" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260970" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260971" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260972" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+    <edges xmi:type="notation:Connector" xmi:id="_h2e6ce5260973" type="4001" element="_h2e6ce5260769" source="_h2e6ce5260836" target="_h2e6ce5260839" roundedBendpointsRadius="10" routing="Rectilinear" lineColor="12632256">
+      <children xmi:type="notation:DecorationNode" xmi:id="_h2e6ce5260974" type="6001">
+        <layoutConstraint xmi:type="notation:Location" xmi:id="_h2e6ce5260975" y="-10" />
+      </children>
+      <styles xmi:type="notation:FontStyle" xmi:id="_h2e6ce5260976" />
+      <bendpoints xmi:type="notation:RelativeBendpoints" xmi:id="_h2e6ce5260977" points="[0, 0, 0, 0]$[0, 0, 0, 0]" />
+    </edges>
+  </notation:Diagram>
+</xmi:XMI>

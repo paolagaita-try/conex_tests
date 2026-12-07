@@ -69,12 +69,13 @@ class HubspotConsultoresMenorCargaSpec extends Specification {
 
         expect: "sin excluirlo, Linda carga 3 y el reparto se va a Viviana (lo que pasó en la corrida 2)"
         HubspotConsultoresMenorCarga.cargaPonderada(resultados, candidatos, '') == ['89450376': 3, '89450377': 0]
-        HubspotConsultoresMenorCarga.elegir(['89450376': 3, '89450377': 0], candidatos, '') == '89450377'
+        HubspotConsultoresMenorCarga.elegir(['89450376': 3, '89450377': 0], ['89450376': 1, '89450377': 0], candidatos, []) == '89450377'
 
         and: "excluyéndolo, ambas cargan 0 y decide el desempate determinista (primera en el orden, sin último asignado)"
         def carga = HubspotConsultoresMenorCarga.cargaPonderada(resultados, candidatos, '90000000001')
         carga == ['89450376': 0, '89450377': 0]
-        HubspotConsultoresMenorCarga.elegir(carga, candidatos, '') == '89450376'
+        HubspotConsultoresMenorCarga.elegir(carga, HubspotConsultoresMenorCarga.conteo(resultados, candidatos, '90000000001'),
+            candidatos, []) == '89450376'
     }
 
     @Unroll
@@ -89,7 +90,8 @@ class HubspotConsultoresMenorCargaSpec extends Specification {
         expect:
         HubspotConsultoresMenorCarga.cargaPonderada(resultados, candidatos, '90000000001') == ['89450376': 0, '89450377': 1]
         HubspotConsultoresMenorCarga.elegir(
-            HubspotConsultoresMenorCarga.cargaPonderada(resultados, candidatos, '90000000001'), candidatos, '') == '89450376'
+            HubspotConsultoresMenorCarga.cargaPonderada(resultados, candidatos, '90000000001'),
+            HubspotConsultoresMenorCarga.conteo(resultados, candidatos, '90000000001'), candidatos, []) == '89450376'
         where:
         duenoPrevio | stage
         '89450376'  | '3'
@@ -97,12 +99,72 @@ class HubspotConsultoresMenorCargaSpec extends Specification {
         null        | '2'
     }
 
-    def "desempate circular respecto del último asignado"() {
+    def "empate de carga: gana quien tiene menos tickets (versión 1.8)"() {
+        given: "Linda 1 URGENT (4) y Viviana 2 MEDIUM (2+2): empatan en carga 4"
+        def candidatos = ['89450376', '89450377']
+        def resultados = [tkId('1', '89450376', 'URGENT'), tkId('2', '89450377', 'MEDIUM'), tkId('3', '89450377', 'MEDIUM')]
+        def carga = HubspotConsultoresMenorCarga.cargaPonderada(resultados, candidatos, '')
+        def tickets = HubspotConsultoresMenorCarga.conteo(resultados, candidatos, '')
+
         expect:
-        HubspotConsultoresMenorCarga.elegir(['a': 0, 'b': 0, 'c': 0], ['a', 'b', 'c'], 'b') == 'c'
-        HubspotConsultoresMenorCarga.elegir(['a': 0, 'b': 0, 'c': 0], ['a', 'b', 'c'], 'c') == 'a'
-        HubspotConsultoresMenorCarga.elegir(['a': 0, 'b': 5, 'c': 0], ['a', 'b', 'c'], 'a') == 'c'
-        HubspotConsultoresMenorCarga.elegir(['a': 0, 'b': 0], ['a', 'b'], 'zz') == 'a'
+        carga == ['89450376': 4, '89450377': 4]
+        tickets == ['89450376': 1, '89450377': 2]
+        HubspotConsultoresMenorCarga.elegir(carga, tickets, candidatos, ['89450376']) == '89450376'
+    }
+
+    @Unroll
+    def "empate de carga y de tickets: gana quien lleva más tiempo sin caso (recientes #recientes -> #esperado)"() {
+        given:
+        def iguales = ['a': 0, 'b': 0, 'c': 0]
+
+        expect:
+        HubspotConsultoresMenorCarga.elegir(iguales, iguales, ['a', 'b', 'c'], recientes) == esperado
+
+        where:
+        recientes             | esperado
+        []                    | 'a'      // nadie recibió caso: la primera del orden
+        ['a']                 | 'b'      // b y c nunca recibieron: la primera de ellas
+        ['b', 'a', 'c']       | 'c'      // todas recibieron: c recibió el suyo hace más tiempo
+        ['c', 'c', 'a', 'b']  | 'b'      // repetidos no cuentan dos veces
+        ['zz', 'a', 'b', 'c'] | 'c'      // owners que ya no están en el reparto se ignoran
+    }
+
+    def "el desempate por antigüedad solo mira a los empatados en carga y tickets"() {
+        expect: "a tiene menos carga: gana aunque recibió el caso más reciente"
+        HubspotConsultoresMenorCarga.elegir(['a': 1, 'b': 2], ['a': 1, 'b': 1], ['a', 'b'], ['a', 'b']) == 'a'
+    }
+
+    def "lee todas las páginas de la búsqueda de HubSpot (más de 100 tickets activos)"() {
+        given: "dos páginas: la primera con un ticket de Linda y «after», la segunda con dos de Linda"
+        def hubspot = new ServidorSimulado()
+        hubspot.responderCon('POST /hubspot/crm/v3/objects/tickets/search') { ServidorSimulado.Peticion p ->
+            def cuerpo = new groovy.json.JsonSlurper().parseText(p.texto())
+            if (cuerpo.after == null) {
+                return [200, '{"results":[{"id":"1","properties":{"hubspot_owner_id":"L","hs_ticket_priority":"LOW"}}],' +
+                        '"paging":{"next":{"after":"100"}}}']
+            }
+            return [200, '{"results":[{"id":"2","properties":{"hubspot_owner_id":"L","hs_ticket_priority":"LOW"}},' +
+                    '{"id":"3","properties":{"hubspot_owner_id":"L","hs_ticket_priority":"LOW"}}]}']
+        }
+        String url = hubspot.iniciar()
+
+        when:
+        def todos = HubspotConsultoresMenorCarga.ticketsActivos(url + '/crm/v3/objects/tickets/search', '0', ['1', '2', '3'])
+
+        then:
+        todos*.id == ['1', '2', '3']
+        hubspot.peticiones.size() == 2
+        new groovy.json.JsonSlurper().parseText(hubspot.peticiones[1].texto()).after == '100'
+
+        cleanup:
+        hubspot.detener()
+    }
+
+    def "lista: separa por comas sin espacios ni vacíos"() {
+        expect:
+        HubspotConsultoresMenorCarga.lista(null) == []
+        HubspotConsultoresMenorCarga.lista('') == []
+        HubspotConsultoresMenorCarga.lista(' a , ,b ') == ['a', 'b']
     }
 
     private static Map tkId(String id, String owner, String prioridad) {

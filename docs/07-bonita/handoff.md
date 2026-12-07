@@ -18,7 +18,7 @@ fecha: 2026-12-01
 > La usuaria aprobó el plan `docs/08-construccion/plan-v2-bonita-first.md` («construye»). El equipo de Preventa **no
 > vuelve a entrar a HubSpot**: trabaja en Bonita y Bonita alimenta el CRM.
 
-Proceso `GestionPreventa` **1.7** (`bpmn.md`). El equipo de Preventa opera **100 % desde Bonita**: abre su tarea en
+Proceso `GestionPreventa` **1.8** (`bpmn.md`). El equipo de Preventa opera **100 % desde Bonita**: abre su tarea en
 el portal de Bonita, ve el CRM precargado en el formulario y, al enviar, Bonita escribe en HubSpot el stage del
 ticket, las notas, las propiedades del Negocio y los adjuntos. El middleware solo instancia el caso.
 
@@ -90,7 +90,7 @@ hace el comercial) y **no** toca las etapas del negocio.
 
 | Antes | Ahora |
 |---|---|
-| Asignación por round robin | Asignación por balance de carga; alternar solo se usa como desempate (propuesta) |
+| Asignación por round robin | Asignación por balance de carga; desempate: menos tickets y, después, quien lleva más tiempo sin recibir un caso (versión 1.8, decidido el 2026-12-07) |
 | Cada transición del flujo se refleja como stage del ticket | Bonita escribe dos stages: «En validación» y «Entregado a ventas» |
 | El proceso completo (40 tareas) como tareas de Bonita | Solo las 5 actividades del orquestador (`A03`–`A06`, `A40`) más una espera |
 | Agente IA como integración | No hay integración: es una herramienta que las consultoras usan a mano |

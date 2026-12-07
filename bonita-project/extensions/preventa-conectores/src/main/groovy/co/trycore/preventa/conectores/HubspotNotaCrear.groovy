@@ -5,6 +5,8 @@ import groovy.json.JsonSlurper
 import org.bonitasoft.engine.connector.AbstractConnector
 import org.bonitasoft.engine.connector.ConnectorException
 import org.bonitasoft.engine.connector.ConnectorValidationException
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -14,17 +16,32 @@ import java.time.temporal.ChronoUnit
  * POST {urlBase}{rutaObjetos}/notes con properties hs_note_body, hs_timestamp [, hs_attachment_ids] y associations.
  * Fuentes:
  *  - https://developers.hubspot.com/docs/api-reference/crm-notes-v3/guide (POST /crm/v3/objects/notes; hs_timestamp
- *    obligatorio; hs_note_body hasta 65 536 caracteres; hs_attachment_ids separados por «;»; associations en el create).
+ *    obligatorio; hs_note_body hasta 65 536 caracteres; hs_attachment_ids separados por «;»; associations en el create;
+ *    lectura por lote POST /crm/v3/objects/notes/batch/read).
  *  - https://developers.hubspot.com/docs/api-reference/crm-associations-v4/guide (HUBSPOT_DEFINED: note→ticket = 228,
- *    note→deal = 214).
+ *    note→deal = 214; GET /crm/v4/objects/{tipo}/{id}/associations/{tipoDestino}, la misma ruta que ya usa la REST API
+ *    extension preventaContexto contra HubSpot real).
+ *
+ * Sin duplicados al reintentar (versión 1.8, decisión de la usuaria del 2026-12-07): la nota lleva al final la
+ * referencia «Ref. Bonita: caso <caso raíz>, tarea <instancia de la tarea>». Antes de crearla se buscan las notas del
+ * ticket; si ya hay una con esa referencia (la creó un intento anterior que falló después), se devuelve su id y no se
+ * crea otra. Un reintento de la misma tarea tiene la misma instancia, así que no duplica; una tarea nueva (p. ej. la
+ * validación que vuelve tras «bloqueado») tiene otra instancia y sí deja su nota. Si la búsqueda falla, se crea la nota
+ * igual (el comportamiento de antes) y queda un WARN en el log.
  * Scope: [no verificado] el exacto para notas (ver docs/08-construccion/permisos-token-hubspot.md).
  * Salida: noteId (String).
  */
 class HubspotNotaCrear extends AbstractConnector {
 
+    private static final Logger LOG = LoggerFactory.getLogger(HubspotNotaCrear)
+
     static final int ASOC_NOTA_TICKET = 228
     static final int ASOC_NOTA_NEGOCIO = 214
     static final int MAX_CUERPO = 65536
+    static final String PREFIJO_REFERENCIA = 'Ref. Bonita: '
+    static final String RUTA_ASOCIACIONES = '/crm/v4/objects/tickets/'
+    static final int LOTE_LECTURA = 100
+    static final int MAX_PAGINAS = 50
 
     @Override
     void validateInputParameters() throws ConnectorValidationException {
@@ -69,6 +86,64 @@ class HubspotNotaCrear extends AbstractConnector {
         [to: [id: id], types: [[associationCategory: 'HUBSPOT_DEFINED', associationTypeId: tipo]]]
     }
 
+    /**
+     * Referencia de la tarea que crea la nota: «caso <caso raíz>, tarea <instancia de la tarea>», desde el contexto de
+     * ejecución del conector. Null si no hay contexto (fuera del motor, p. ej. en pruebas): entonces no se deduplica.
+     */
+    static String referencia(Object contexto) {
+        if (contexto == null) return null
+        try {
+            def caso = contexto.rootProcessInstanceId ?: contexto.processInstanceId
+            def tarea = contexto.activityInstanceId
+            if (caso == null || tarea == null || tarea.toString() == '0' || tarea.toString() == '-1') return null
+            return "caso ${caso}, tarea ${tarea}".toString()
+        } catch (MissingPropertyException ignored) {
+            return null
+        }
+    }
+
+    /** El cuerpo con la referencia al final, en su propio párrafo (sin referencia: el cuerpo tal cual). */
+    static String conReferencia(String cuerpo, String referencia) {
+        if (referencia == null || referencia.isEmpty()) return cuerpo
+        return cuerpo + '<p>' + PREFIJO_REFERENCIA + referencia + '</p>'
+    }
+
+    /** Ids de las notas asociadas al ticket (GET associations v4, siguiendo «paging.next.after»). */
+    static List<String> notasDelTicket(String urlBase, String ticketId) {
+        List<String> ids = []
+        String despues = null
+        for (int pagina = 0; pagina < MAX_PAGINAS; pagina++) {
+            String url = urlBase + RUTA_ASOCIACIONES + ticketId.trim() + '/associations/notes?limit=500' +
+                    (despues == null ? '' : '&after=' + URLEncoder.encode(despues, 'UTF-8'))
+            def json = new JsonSlurper().parseText(Http.get(url))
+            (json?.results ?: []).each { r ->
+                def id = r?.toObjectId ?: r?.id
+                if (id != null) ids << id.toString()
+            }
+            def siguiente = json?.paging?.next?.after
+            if (siguiente == null || siguiente.toString().isEmpty() || siguiente.toString() == despues) {
+                return ids
+            }
+            despues = siguiente.toString()
+        }
+        return ids
+    }
+
+    /** Id de la nota del ticket que ya lleva esta referencia, o null si no hay ninguna. */
+    static String notaConReferencia(String urlBase, String rutaObjetos, String ticketId, String referencia) {
+        List<String> ids = notasDelTicket(urlBase, ticketId)
+        String buscada = PREFIJO_REFERENCIA + referencia
+        for (List<String> lote : ids.collate(LOTE_LECTURA)) {
+            String cuerpo = JsonOutput.toJson([properties: ['hs_note_body'], inputs: lote.collect { [id: it] }])
+            def json = new JsonSlurper().parseText(Http.post(urlBase + rutaObjetos + '/notes/batch/read', cuerpo))
+            def encontrada = (json?.results ?: []).find { n -> (n?.properties?.hs_note_body ?: '').toString().contains(buscada) }
+            if (encontrada != null) {
+                return encontrada.id.toString()
+            }
+        }
+        return null
+    }
+
     /** Crea la nota y devuelve su id. La excepción HTTP sale tal cual; el llamante la envuelve. */
     static String crear(String urlBase, String rutaObjetos, String cuerpo, String ticketId, String dealId,
                         String adjuntos) {
@@ -81,16 +156,46 @@ class HubspotNotaCrear extends AbstractConnector {
         return id.toString()
     }
 
+    /**
+     * Crea la nota una sola vez por referencia: si el ticket ya tiene una nota con la referencia, devuelve su id. Sin
+     * referencia, crea siempre (como antes). Si la búsqueda falla, crea igual y lo deja en el log.
+     */
+    static String crearUnaVez(String urlBase, String rutaObjetos, String cuerpo, String ticketId, String dealId,
+                              String adjuntos, String referencia) {
+        if (referencia != null && ticketId != null && !ticketId.trim().isEmpty()) {
+            try {
+                String existente = notaConReferencia(urlBase, rutaObjetos, ticketId, referencia)
+                if (existente != null) {
+                    LOG.info("hubspot-nota-crear: la nota de «${referencia}» ya existe (id ${existente}); no se crea otra")
+                    return existente
+                }
+            } catch (Exception e) {
+                LOG.warn("hubspot-nota-crear: no se pudieron revisar las notas del ticket ${ticketId} (${e.message}); " +
+                        'se crea la nota igual')
+            }
+        }
+        return crear(urlBase, rutaObjetos, conReferencia(cuerpo, referencia), ticketId, dealId, adjuntos)
+    }
+
     static String texto(Object v) { v == null ? null : v.toString().trim() }
+
+    /** Contexto de ejecución del motor, o null fuera de él. */
+    Object contexto() {
+        try {
+            return this.respondsTo('getExecutionContext') ? this.getExecutionContext() : null
+        } catch (Exception ignored) {
+            return null
+        }
+    }
 
     @Override
     protected void executeBusinessLogic() throws ConnectorException {
         String rutaObjetos = HubspotNegocioActualizar.ruta(getInputParameter('rutaObjetos'),
                 HubspotNegocioActualizar.RUTA_OBJETOS_DEFECTO)
         try {
-            String id = crear(texto(getInputParameter('urlBase')), rutaObjetos, getInputParameter('cuerpo').toString(),
+            String id = crearUnaVez(texto(getInputParameter('urlBase')), rutaObjetos, getInputParameter('cuerpo').toString(),
                     texto(getInputParameter('ticketId')), texto(getInputParameter('dealId')),
-                    texto(getInputParameter('adjuntos')))
+                    texto(getInputParameter('adjuntos')), referencia(contexto()))
             setOutputParameter('noteId', id)
         } catch (Exception e) {
             throw new ConnectorException('No se pudo crear la nota en HubSpot: ' + e.message, e)

@@ -21,11 +21,17 @@ class ServidorSimulado {
     }
 
     final List<Peticion> peticiones = Collections.synchronizedList([])
-    final Map<String, List> respuestas = [:]
+    final Map<String, Object> respuestas = [:]
     private HttpServer servidor
 
     ServidorSimulado responder(String metodoRuta, int status, String cuerpo) {
         respuestas[metodoRuta] = [status, cuerpo]
+        return this
+    }
+
+    /** Respuesta que depende de la petición (p. ej. paginación): la closure recibe la Peticion y devuelve [status, cuerpo]. */
+    ServidorSimulado responderCon(String metodoRuta, Closure<List> respuesta) {
+        respuestas[metodoRuta] = respuesta
         return this
     }
 
@@ -36,6 +42,9 @@ class ServidorSimulado {
                     cabeceras: new LinkedHashMap(ex.requestHeaders), cuerpo: ex.requestBody.bytes)
             peticiones << p
             def r = respuestas["${p.metodo} ${p.ruta}".toString()] ?: [404, '{"error":"sin ruta"}']
+            if (r instanceof Closure) {
+                r = ((Closure<List>) r).call(p)
+            }
             byte[] datos = r[1].toString().getBytes('UTF-8')
             ex.responseHeaders.add('Content-Type', 'application/json')
             ex.sendResponseHeaders((int) r[0], datos.length)
