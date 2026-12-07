@@ -1,5 +1,7 @@
 //! Configuración desde variables de entorno (mismos nombres que el middleware Node).
 
+use std::time::Duration;
+
 fn env_or(key: &str, default: &str) -> String {
     std::env::var(key).unwrap_or_else(|_| default.to_string())
 }
@@ -35,6 +37,64 @@ pub struct Config {
     /// Confiar en `X-Forwarded-For` (solo detrás del reverse proxy propio) para el límite por IP.
     pub confiar_proxy: bool,
     pub smtp: SmtpConfig,
+    /// Cola secuencial de tickets y tickets sin Negocio.
+    pub cola: ColaConfig,
+}
+
+/// Cola secuencial de `ticket.creation` y revisión de tickets sin Negocio asociado.
+#[derive(Clone, Debug)]
+pub struct ColaConfig {
+    /// Espera máxima a que el caso recién instanciado tenga su tarea humana (`ESPERA_ASIGNACION_SEG`).
+    pub espera_asignacion: Duration,
+    /// Cada cuánto se consulta Bonita mientras se espera la tarea (`SONDEO_ASIGNACION_MS`).
+    pub sondeo_asignacion: Duration,
+    /// Nombre de la tarea humana que marca «propietario ya escrito en HubSpot» (`TAREA_ASIGNACION`).
+    pub tarea_asignacion: String,
+    /// Periodo del job que revisa los tickets sin Negocio (`REINTENTO_SIN_NEGOCIO_MIN`).
+    pub reintento_sin_negocio: Duration,
+    /// Plazo para asociar un Negocio antes de descartar el ticket (`PLAZO_SIN_NEGOCIO_HORAS`).
+    pub plazo_sin_negocio: Duration,
+}
+
+impl Default for ColaConfig {
+    fn default() -> Self {
+        ColaConfig {
+            espera_asignacion: Duration::from_secs(120),
+            sondeo_asignacion: Duration::from_secs(2),
+            tarea_asignacion: "Validar la solicitud".to_string(),
+            reintento_sin_negocio: Duration::from_secs(15 * 60),
+            plazo_sin_negocio: Duration::from_secs(24 * 3600),
+        }
+    }
+}
+
+impl ColaConfig {
+    pub fn from_env() -> Self {
+        let d = ColaConfig::default();
+        let num = |k: &str| -> Option<u64> {
+            std::env::var(k)
+                .ok()?
+                .trim()
+                .parse()
+                .ok()
+                .filter(|n| *n > 0)
+        };
+        ColaConfig {
+            espera_asignacion: num("ESPERA_ASIGNACION_SEG")
+                .map(Duration::from_secs)
+                .unwrap_or(d.espera_asignacion),
+            sondeo_asignacion: num("SONDEO_ASIGNACION_MS")
+                .map(Duration::from_millis)
+                .unwrap_or(d.sondeo_asignacion),
+            tarea_asignacion: env_or("TAREA_ASIGNACION", &d.tarea_asignacion),
+            reintento_sin_negocio: num("REINTENTO_SIN_NEGOCIO_MIN")
+                .map(|m| Duration::from_secs(m * 60))
+                .unwrap_or(d.reintento_sin_negocio),
+            plazo_sin_negocio: num("PLAZO_SIN_NEGOCIO_HORAS")
+                .map(|h| Duration::from_secs(h * 3600))
+                .unwrap_or(d.plazo_sin_negocio),
+        }
+    }
 }
 
 /// SMTP del correo de restablecimiento (mismas variables que el conector `correo-tarea-asignada`).
@@ -66,7 +126,9 @@ pub fn lista(valor: &str) -> Vec<String> {
 /// `RESET_STORE_PATH` por defecto: `resets.json` junto a `STORE_PATH` (mismo volumen persistente).
 fn reset_store_por_defecto(store_path: &str) -> String {
     match std::path::Path::new(store_path).parent() {
-        Some(dir) if !dir.as_os_str().is_empty() => dir.join("resets.json").to_string_lossy().to_string(),
+        Some(dir) if !dir.as_os_str().is_empty() => {
+            dir.join("resets.json").to_string_lossy().to_string()
+        }
         _ => "resets.json".to_string(),
     }
 }
@@ -83,20 +145,30 @@ impl Config {
             bonita_user: env_or("BONITA_USER", "ofelia.bot"),
             bonita_password: env_or("BONITA_PASSWORD", ""),
             process_name: env_or("PROCESS_NAME", "GestionPreventa"),
-            process_version: env_or("PROCESS_VERSION", "1.7"),
+            process_version: env_or("PROCESS_VERSION", "1.8"),
             hs_base: trim_slash(env_or("HUBSPOT_BASE", "https://api.hubapi.com")),
             hs_token: env_or("HUBSPOT_PRIVATE_APP_TOKEN", ""),
             app_secret: env_or("HUBSPOT_APP_SECRET", ""),
             pipeline: env_or("HUBSPOT_PIPELINE", "0"),
-            reset_store_path: std::env::var("RESET_STORE_PATH").unwrap_or_else(|_| reset_store_por_defecto(&store_path)),
+            reset_store_path: std::env::var("RESET_STORE_PATH")
+                .unwrap_or_else(|_| reset_store_por_defecto(&store_path)),
             store_path,
-            reconcile_ms: env_or("RECONCILE_MS", "86400000").parse().unwrap_or(86_400_000),
+            reconcile_ms: env_or("RECONCILE_MS", "86400000")
+                .parse()
+                .unwrap_or(86_400_000),
             portal_origenes: lista(&env_or("PORTAL_ORIGEN", "")),
-            middleware_url_publica: trim_slash(env_or("MIDDLEWARE_URL_PUBLICA", &format!("http://localhost:{port}"))),
+            middleware_url_publica: trim_slash(env_or(
+                "MIDDLEWARE_URL_PUBLICA",
+                &format!("http://localhost:{port}"),
+            )),
             bonita_url_publica: trim_slash(env_or("BONITA_URL_PUBLICA", &bonita_url)),
             bonita_admin_user: env_or("BONITA_ADMIN_USER", ""),
             bonita_admin_password: env_or("BONITA_ADMIN_PASSWORD", ""),
-            reset_minutos: env_or("RESET_MINUTOS", "30").parse().ok().filter(|m| *m > 0).unwrap_or(30),
+            reset_minutos: env_or("RESET_MINUTOS", "30")
+                .parse()
+                .ok()
+                .filter(|m| *m > 0)
+                .unwrap_or(30),
             confiar_proxy: env_or("CONFIAR_PROXY", "false").eq_ignore_ascii_case("true"),
             smtp: SmtpConfig {
                 host: env_or("PREVENTA_SMTP_HOST", "smtp.gmail.com"),
@@ -105,6 +177,7 @@ impl Config {
                 contrasena: env_or("PREVENTA_SMTP_CONTRASENA", ""),
                 remitente: env_or("PREVENTA_SMTP_REMITENTE", "Preventa Trycore"),
             },
+            cola: ColaConfig::from_env(),
         }
     }
 }

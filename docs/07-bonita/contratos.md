@@ -1,5 +1,5 @@
 ---
-actualizado: 2026-12-01
+actualizado: 2026-12-07
 capa: 2
 motor: Bonita
 deriva_de: docs/07-bonita/bpmn.md, docs/07-bonita/bdm.md, docs/07-bonita/insumo-preventa/reunion-socializacion.md, docs/08-construccion/plan-v2-bonita-first.md
@@ -21,7 +21,7 @@ total_contratos: 4
 
 ## Contrato de instanciación — `ctr_instanciacion`
 
-### `GestionPreventa` 1.7
+### `GestionPreventa` 1.8
 
 Formulario asociado (capa 3): `frm_instanciacion` (`No form`). Fuente: el middleware instancia el caso por la API REST al recibir el webhook `ticket.creation` de HubSpot.
 

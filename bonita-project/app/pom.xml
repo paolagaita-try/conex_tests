@@ -194,7 +194,49 @@
           <plugin>
             <groupId>org.codehaus.gmavenplus</groupId>
             <artifactId>gmavenplus-plugin</artifactId>
-            <executions><execution><id>configure-bundle</id><goals><goal>execute</goal></goals></execution></executions>
+            <executions>
+              <execution><id>configure-bundle</id><goals><goal>execute</goal></goals></execution>
+              <!-- Caché del tema (2026-12-07): Bonita sirve /apps/* con CustomPageCacheFilter (Cache-Control
+                   max-age=36000, 10 h, sin ETag), así que tras desplegar un tema nuevo el navegador seguía con el
+                   viejo hasta 10 h. Se activa el excludePattern del filtro (comentado en el web.xml de Bonita) con su
+                   valor por defecto más el tema por sus dos rutas (apps/<app>/theme/... en el marco de la aplicación y
+                   portal/resource/app/<app>/<página>/theme/... dentro de cada página): el tema deja de cachearse; el resto sigue igual (los
+                   formularios ya llevan hash en el nombre). Mismo parche fuera del bundle:
+                   docs/08-construccion/despliegue-servidor.md. -->
+              <execution>
+                <id>cache-del-tema</id>
+                <phase>prepare-package</phase>
+                <goals><goal>execute</goal></goals>
+                <configuration>
+                  <scripts>
+                    <script><![CDATA[
+def webXml = new File(properties.project.build.directory, "bundle/BonitaCommunity-${properties['branding.version']}/server/webapps/bonita/WEB-INF/web.xml")
+if (!webXml.exists()) {
+    throw new IllegalStateException("cache-del-tema: no existe ${webXml}")
+}
+String patron = '^/(bonita/)?(?:(apps/.+/$)|(portal/resource/.+/content/$)|(portal/custom-page/.+/$)|(portal/custom-page/API/)|(apps/[^/]+/theme/.*)|(portal/resource/app/[^/]+/[^/]+/theme/.*))'
+String texto = webXml.getText('UTF-8')
+if (texto.contains('(portal/resource/app/[^/]+/[^/]+/theme/.*)')) {
+    println 'cache-del-tema: el web.xml ya excluye el tema'
+    return
+}
+int inicio = texto.indexOf('<filter-name>CustomPageCacheFilter</filter-name>')
+int fin = inicio < 0 ? -1 : texto.indexOf('</filter>', inicio)
+def m = (inicio < 0 || fin < 0) ? null :
+        (~/(?s)<!--\s*init-param>\s*<param-name>excludePattern<\/param-name>.*?<\/init-param\s*-->/).matcher(texto).region(inicio, fin)
+if (m == null || !m.find()) {
+    throw new IllegalStateException('cache-del-tema: no se encontró el excludePattern comentado de CustomPageCacheFilter en ' + webXml + '; revisa el web.xml de esta versión de Bonita')
+}
+String activo = '<init-param>\n            <param-name>excludePattern</param-name>\n            <param-value>' + patron + '</param-value>\n        </init-param>'
+webXml.write(texto.substring(0, m.start()) + activo + texto.substring(m.end()), 'UTF-8')
+println 'cache-del-tema: excludePattern activado en ' + webXml
+]]></script>
+                  </scripts>
+                  <bindAllProjectProperties>true</bindAllProjectProperties>
+                  <bindPropertiesToSeparateVariables>false</bindPropertiesToSeparateVariables>
+                </configuration>
+              </execution>
+            </executions>
           </plugin>
           <!-- La copia de permisos (abajo) apunta a la carpeta del bundle Community. Con otro bundle (p. ej. el de
                Subscription, otra carpeta) el build falla aquí en vez de empaquetar en silencio un bundle sin los

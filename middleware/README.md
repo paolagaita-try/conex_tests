@@ -4,13 +4,32 @@ Puente entre HubSpot y Bonita para la integración de preventa. Servicio **Rust*
 
 ## Qué hace
 
-1. **Entrada** — `POST /webhooks/ticket-created`: webhook de app `ticket.creation` → instancia el caso en Bonita (`POST /API/bpm/process/{id}/instantiation`). **Idempotente** por `ticketId` (store en `data/store.json`). **Blindaje de pipeline:** solo actúa sobre el pipeline de Preventa (`HUBSPOT_PIPELINE`); ignora otros (p. ej. «Comercio»).
+1. **Entrada** — `POST /webhooks/ticket-created`: webhook de app `ticket.creation` → **encola** el ticket y responde enseguida (`200 {"ok":true,"encolado":true,"ticketId":…}`); un único worker lo procesa después (ver [Cola secuencial](#cola-secuencial-y-tickets-sin-negocio)). **Idempotente** por `ticketId`. **Blindaje de pipeline:** solo abre casos del pipeline de Preventa (`HUBSPOT_PIPELINE`); ignora otros (p. ej. «Comercio»). **Todo ticket necesita un Negocio asociado** para abrir caso.
 2. **«¿Olvidaste tu contraseña?»** (Bonita Community no lo trae) — ver la sección [Recuperación de contraseña](#recuperación-de-contraseña).
-3. **Reconciliación** — barrido periódico (`RECONCILE_MS`) que compara casos activos de Bonita con tickets del pipeline y lo deja en el log; no actúa. `GET /health` → `{ok:true}`.
+3. **Tickets sin Negocio** — job periódico (`REINTENTO_SIN_NEGOCIO_MIN`) que revisa los pendientes y, al vencer el plazo, deja una nota en el ticket.
+4. **Reconciliación** — barrido periódico (`RECONCILE_MS`) que compara casos activos de Bonita con tickets del pipeline y lo deja en el log; no actúa. `GET /health` → `{ok:true}`.
 
 La entrada es lo **único** que el middleware hace sobre el caso: con la premisa v2 «Bonita-first» (`docs/08-construccion/plan-v2-bonita-first.md`) el caso avanza dentro de Bonita. La consultora valida la solicitud y diseña la propuesta en **formularios de Bonita**, y son los conectores de Bonita los que mueven el ticket de stage y escriben en el Negocio. Por eso no hay en el middleware avance a diseño, webhook de artefactos (`/webhooks/artifacts-loaded`), suscripción `deal.propertyChange` ni detector periódico: se retiraron.
 
-El middleware **no escribe** en HubSpot: solo lee el ticket (blindaje de pipeline y reconciliación). El aviso a la consultora de cada tarea nueva (desde la versión 1.5 del proceso) lo envía Bonita con su conector `correo-tarea-asignada`; el único correo del middleware es el de restablecer contraseña.
+En HubSpot el middleware lee el ticket y sus Negocios asociados, y **solo escribe** la nota de «ticket sin Negocio» al vencer el plazo. El aviso a la consultora de cada tarea nueva (desde la versión 1.5 del proceso) lo envía Bonita con su conector `correo-tarea-asignada`; el único correo del middleware es el de restablecer contraseña.
+
+## Cola secuencial y tickets sin Negocio
+
+**Por qué una cola.** El proceso de Bonita reparte por carga: cuenta en HubSpot los tickets de cada consultora y elige la de menor carga. Si dos casos se instanciaran a la vez, los dos leerían la misma carga antes de que ninguno escribiera el propietario y ambos irían a la misma consultora. Por eso:
+
+1. El webhook no llama ni a HubSpot ni a Bonita: guarda el ticket como encolado y responde en el acto. HubSpot da **5 segundos** para responder un lote de notificaciones y, si no, reintenta hasta 10 veces en 24 horas ([manejo de errores, apartado webhooks](https://developers.hubspot.com/docs/api-reference/legacy/error-handling)).
+2. Un **único worker** procesa los tickets de uno en uno, en orden de llegada: idempotencia → pipeline de Preventa → Negocio asociado → instanciar el caso → **esperar a que el caso tenga creada su tarea humana «Validar la solicitud»** (`TAREA_ASIGNACION`): en ese punto el propietario ya está escrito en HubSpot. Solo entonces pasa al siguiente.
+3. La espera consulta `GET /API/bpm/humanTask?f=caseId=<id>` cada `SONDEO_ASIGNACION_MS` con la sesión del usuario técnico, con un límite de `ESPERA_ASIGNACION_SEG` (120 por defecto). Si vence, o si el caso tiene un elemento en estado `failed` (`GET /API/bpm/flowNode?f=caseId=<id>&f=state=failed`), deja un **WARN** en el log y la cola sigue: nunca se queda bloqueada.
+
+**Negocio obligatorio.** Antes de instanciar, el worker comprueba en HubSpot que el ticket tiene al menos un Negocio (`GET /crm/v4/objects/tickets/{id}/associations/deals`, [API de asociaciones v4](https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/associate-records/get-associations)). Si no lo tiene, **no se abre el caso** y el ticket queda pendiente, con la fecha en que se vio por primera vez. Cada `REINTENTO_SIN_NEGOCIO_MIN` (15 por defecto) un job revisa los pendientes:
+- si ya tiene Negocio, vuelve a la cola y sale de pendientes al abrirse el caso;
+- si pasaron `PLAZO_SIN_NEGOCIO_HORAS` (24 por defecto) sin Negocio, crea **una** nota en el ticket con el texto «No se procesó: el ticket no tiene un Negocio asociado. Asocia un Negocio y crea un ticket nuevo.» (`POST /crm/v3/objects/notes` con `hs_note_body`, `hs_timestamp` y la asociación `HUBSPOT_DEFINED` 228 nota→ticket, [API de notas](https://developers.hubspot.com/docs/api-reference/legacy/crm/activities/notes/guide)) y lo marca **descartado**: no se vuelve a revisar.
+
+**Idempotencia.** Un webhook repetido no duplica nada: con caso responde `{"caseId":…,"idempotente":true}`; en cola, `{"encolado":true,"idempotente":true}`; pendiente, `{"pendiente":true,"idempotente":true}`; descartado, `{"descartado":true,"idempotente":true}`.
+
+**Persistencia.** El seguimiento de los tickets sin caso (encolado, sin Negocio, a reintentar, descartado) vive en `<STORE_PATH sin .json>.pendientes.json` (por defecto `data/store.pendientes.json`, mismo volumen), con escritura atómica; `store.json` no cambia de formato. Al arrancar, lo que quedó encolado vuelve a la cola. Si falla HubSpot o Bonita al procesar un ticket, queda «a reintentar» y el job siguiente lo vuelve a encolar.
+
+**Permisos de la app privada de HubSpot.** Además de leer tickets, hace falta leer Negocios (asociaciones ticket→deal) y crear notas. Los nombres exactos de los scopes están **[no verificado]**: compruébalos en la app al configurarla.
 
 ## Recuperación de contraseña
 
@@ -46,7 +65,7 @@ cargo run
 cargo test                 # tests de integración (wiremock) + unit (firma)
 ```
 
-Variables de entorno: ver [`.env.example`](.env.example). El caso se instancia en `GestionPreventa` versión `PROCESS_VERSION` (por defecto **1.7**, la del pool vigente; súbela con cada versión nueva del pool). Secretos (`HUBSPOT_PRIVATE_APP_TOKEN`, `HUBSPOT_APP_SECRET`, `BONITA_ADMIN_PASSWORD`, `PREVENTA_SMTP_CONTRASENA`) solo por entorno, nunca en el repo.
+Variables de entorno: ver [`.env.example`](.env.example). El caso se instancia en `GestionPreventa` versión `PROCESS_VERSION` (por defecto **1.8**, la del pool vigente; súbela con cada versión nueva del pool). Secretos (`HUBSPOT_PRIVATE_APP_TOKEN`, `HUBSPOT_APP_SECRET`, `BONITA_ADMIN_PASSWORD`, `PREVENTA_SMTP_CONTRASENA`) solo por entorno, nunca en el repo.
 
 ## Configurar en HubSpot (Free/Starter — sin costo)
 

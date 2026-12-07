@@ -3,7 +3,8 @@
 
 use preventa_middleware::{
     bonita::Bonita,
-    config::{Config, SmtpConfig},
+    cola::Cola,
+    config::{ColaConfig, Config, SmtpConfig},
     correo::{Correo, Enviador},
     hubspot::Hubspot,
     limite::Limitador,
@@ -89,6 +90,7 @@ fn cfg(bonita_url: String, store_path: String, reset_store_path: String) -> Conf
         reset_store_path,
         confiar_proxy: false,
         smtp: SmtpConfig::default(),
+        cola: ColaConfig::default(),
     }
 }
 
@@ -149,6 +151,7 @@ async fn entorno() -> Entorno {
             c.process_version.clone(),
         ),
         hubspot: Hubspot::new(c.hs_base.clone(), c.hs_token.clone()),
+        cola: Cola::nueva().0,
         recuperacion: Recuperacion {
             admin: Some(Bonita::new(
                 c.bonita_url.clone(),
@@ -301,6 +304,7 @@ async fn olvido_sin_configuracion_responde_202_sin_enviar() {
             "1".into(),
         ),
         hubspot: Hubspot::new(c.hs_base.clone(), c.hs_token.clone()),
+        cola: Cola::nueva().0,
         recuperacion: Recuperacion::desde_config(&c),
         cfg: c,
     });
@@ -597,6 +601,7 @@ async fn vivo_contra_bonita_local() {
             "1".into(),
         ),
         hubspot: Hubspot::new(c.hs_base.clone(), c.hs_token.clone()),
+        cola: Cola::nueva().0,
         recuperacion: Recuperacion {
             admin: Some(Bonita::new(
                 url_b.clone(),

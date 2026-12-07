@@ -162,10 +162,10 @@
         "GET|bpm/archivedHumanTask",
         "GET|bpm/comment",
         "GET|bpm/archivedComment",
-        "POST|bpm/comment",
-        "GET|bpm/process",
         "GET|bpm/caseDocument",
         "GET|bpm/archivedCaseDocument",
+        "POST|bpm/comment",
+        "GET|bpm/process",
         "POST|extension/preventa/fotoDePerfil"
       ]
     },

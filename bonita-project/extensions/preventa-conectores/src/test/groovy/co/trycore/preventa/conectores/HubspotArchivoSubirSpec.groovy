@@ -157,4 +157,47 @@ class HubspotArchivoSubirSpec extends Specification {
         'lista vacía'       | [urlBase: 'http://x', dealId: 'D-001', ticketId: 'T-001', documentos: []]
         'no es lista'       | [urlBase: 'http://x', dealId: 'D-001', ticketId: 'T-001', documentos: 'a.pdf']
     }
+
+    // --- Sin duplicados al reintentar (versión 1.8) ---
+
+    private HubspotArchivoSubir enTarea(String urlBase) {
+        def c = new HubspotArchivoSubir()
+        c.setExecutionContext(new org.bonitasoft.engine.connector.EngineExecutionContext(
+                rootProcessInstanceId: 10, processInstanceId: 10, activityInstanceId: 20))
+        c.setInputParameters([urlBase: urlBase, dealId: 'D-001', ticketId: 'T-001',
+                              documentos: [[nombre: 'a.pdf', mime: 'application/pdf', contenido: 'hola'.bytes]]])
+        return c
+    }
+
+    def "reintento: si la nota de adjuntos de la tarea ya existe, no vuelve a subir los archivos"() {
+        given:
+        hubspot.responder('GET /hubspot/crm/v4/objects/tickets/T-001/associations/notes', 200, '{"results":[{"toObjectId":"N-5"}]}')
+        hubspot.responder('POST /hubspot/crm/v3/objects/notes/batch/read', 200,
+                '{"results":[{"id":"N-5","properties":{"hs_note_body":"Adjuntos<p>Ref. Bonita: caso 10, tarea 20</p>"}}]}')
+        hubspot.responder('POST /hubspot/files/v3/files', 201, '{"id":"F-9"}')
+
+        when:
+        def out = enTarea(hubspot.iniciar()).execute()
+
+        then:
+        out.noteId == 'N-5'
+        !hubspot.peticiones.any { it.ruta == '/hubspot/files/v3/files' }
+        !hubspot.peticiones.any { it.metodo == 'POST' && it.ruta == '/hubspot/crm/v3/objects/notes' }
+    }
+
+    def "primer intento en el motor: sube los archivos y la nota lleva la referencia de la tarea"() {
+        given:
+        hubspot.responder('GET /hubspot/crm/v4/objects/tickets/T-001/associations/notes', 200, '{"results":[]}')
+        hubspot.responder('POST /hubspot/files/v3/files', 201, '{"id":"F-9"}')
+        hubspot.responder('POST /hubspot/crm/v3/objects/notes', 201, '{"id":"N-6"}')
+
+        when:
+        def out = enTarea(hubspot.iniciar()).execute()
+
+        then:
+        out.noteId == 'N-6'
+        out.fileIds == 'F-9'
+        def nota = hubspot.peticiones.find { it.metodo == 'POST' && it.ruta == '/hubspot/crm/v3/objects/notes' }
+        new groovy.json.JsonSlurper().parseText(nota.texto()).properties.hs_note_body.endsWith('<p>Ref. Bonita: caso 10, tarea 20</p>')
+    }
 }

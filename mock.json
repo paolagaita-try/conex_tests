@@ -705,5 +705,36 @@
         }
       ]
     }
+  },
+  "GET /hubspot/crm/v4/objects/tickets/T-001/associations/notes": {
+    "status": 200,
+    "json": {
+      "results": []
+    }
+  },
+  "GET /hubspot/crm/v4/objects/tickets/T-002/associations/notes": {
+    "status": 200,
+    "json": {
+      "results": []
+    }
+  },
+  "GET /hubspot/crm/v4/objects/tickets/T-003/associations/notes": {
+    "status": 200,
+    "json": {
+      "results": []
+    }
+  },
+  "GET /hubspot/crm/v4/objects/tickets/T-004/associations/notes": {
+    "status": 200,
+    "json": {
+      "results": []
+    }
+  },
+  "POST /hubspot/crm/v3/objects/notes/batch/read": {
+    "status": 200,
+    "json": {
+      "status": "COMPLETE",
+      "results": []
+    }
   }
 }
