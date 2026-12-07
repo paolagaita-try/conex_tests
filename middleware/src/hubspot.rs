@@ -3,6 +3,9 @@
 use crate::AppResult;
 use serde_json::{json, Value};
 
+/// Tipo de asociación HUBSPOT_DEFINED «Note to ticket».
+pub const NOTA_A_TICKET: u32 = 228;
+
 pub struct Hubspot {
     client: reqwest::Client,
     base: String,
@@ -49,6 +52,55 @@ impl Hubspot {
             "/crm/v3/objects/tickets/{id}?properties=hs_pipeline,hs_pipeline_stage,subject"
         );
         self.req(reqwest::Method::GET, &path, None).await
+    }
+
+    /// Ids de los Negocios (deals) asociados al ticket.
+    ///
+    /// `GET /crm/v4/objects/tickets/{id}/associations/deals` (API de asociaciones v4; `limit` hasta 500,
+    /// paginado con `after`; cada resultado trae `toObjectId` y `associationTypes`):
+    /// <https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/associate-records/get-associations>
+    /// Basta saber si hay al menos uno, así que se lee solo la primera página.
+    pub async fn negocios_asociados(&self, ticket_id: &str) -> AppResult<Vec<String>> {
+        let path = format!("/crm/v4/objects/tickets/{ticket_id}/associations/deals?limit=500");
+        let v = self.req(reqwest::Method::GET, &path, None).await?;
+        Ok(v.get("results")
+            .and_then(|r| r.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|r| r.get("toObjectId"))
+                    .map(|id| match id {
+                        Value::String(s) => s.clone(),
+                        otro => otro.to_string(),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+
+    /// Crea una nota asociada al ticket.
+    ///
+    /// `POST /crm/v3/objects/notes` con `hs_note_body` y `hs_timestamp` (Unix en milisegundos o UTC) y la
+    /// asociación `HUBSPOT_DEFINED` 228 (nota -> ticket):
+    /// <https://developers.hubspot.com/docs/api-reference/legacy/crm/activities/notes/guide>
+    /// (ids de tipo de asociación: <https://developers.hubspot.com/docs/api-reference/crm-associations-v4/guide>).
+    pub async fn crear_nota_en_ticket(
+        &self,
+        ticket_id: &str,
+        texto: &str,
+        ahora_ms: u64,
+    ) -> AppResult<Value> {
+        let body = json!({
+            "properties": {
+                "hs_note_body": texto,
+                "hs_timestamp": ahora_ms.to_string(),
+            },
+            "associations": [{
+                "to": { "id": ticket_id },
+                "types": [{ "associationCategory": "HUBSPOT_DEFINED", "associationTypeId": NOTA_A_TICKET }],
+            }],
+        });
+        self.req(reqwest::Method::POST, "/crm/v3/objects/notes", Some(body))
+            .await
     }
 
     pub async fn tickets_del_pipeline(&self, pipeline: &str) -> AppResult<Vec<Value>> {

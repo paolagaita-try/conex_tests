@@ -10,6 +10,7 @@ use axum::{
 };
 use preventa_middleware::{
     bonita::Bonita,
+    cola::{self, Cola},
     config::Config,
     handlers,
     hubspot::Hubspot,
@@ -37,6 +38,7 @@ async fn main() {
 
     let cfg = Config::from_env();
     let port = cfg.port;
+    let (cola_tickets, receptor) = Cola::nueva();
     let state: Shared = Arc::new(AppState {
         store: Store::new(cfg.store_path.clone()),
         bonita: Bonita::new(
@@ -47,11 +49,20 @@ async fn main() {
             cfg.process_version.clone(),
         ),
         hubspot: Hubspot::new(cfg.hs_base.clone(), cfg.hs_token.clone()),
+        cola: cola_tickets,
         recuperacion: Recuperacion::desde_config(&cfg),
         cfg,
     });
 
-    // job periódico: reconciliación. El avance del caso ocurre en Bonita: no hay más jobs.
+    // cola secuencial: un único worker; lo que quedó encolado antes de un reinicio vuelve a la cola
+    cola::lanzar_worker(state.clone(), receptor);
+    cola::reanudar(&state).await;
+    // job periódico: tickets sin Negocio (y reintentos)
+    let periodo_pendientes = state.cfg.cola.reintento_sin_negocio.as_millis() as u64;
+    spawn_cada(state.clone(), periodo_pendientes, |s| async move {
+        cola::revisar_pendientes(&s).await
+    });
+    // job periódico: reconciliación. El avance del caso ocurre en Bonita.
     spawn_cada(state.clone(), state.cfg.reconcile_ms, |s| async move {
         handlers::reconciliar(&s).await
     });

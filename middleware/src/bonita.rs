@@ -200,6 +200,33 @@ impl Bonita {
             .ok_or_else(|| "instanciación sin caseId".to_string())
     }
 
+    /// Nombres de las tareas humanas pendientes del caso.
+    ///
+    /// `GET /API/bpm/humanTask?p=0&c=50&f=caseId={id}` con la sesión del usuario técnico. El filtro `caseId`
+    /// de `humanTask` aparece en ejemplos de la comunidad de Bonitasoft y no en la lista oficial de filtros
+    /// de esa página: [no verificado] contra Bonita 2026.2 real (solo probado contra el doble de wiremock).
+    pub async fn tareas_humanas_del_caso(&self, case_id: i64) -> AppResult<Vec<String>> {
+        let path = format!("/bpm/humanTask?p=0&c=50&f=caseId={case_id}");
+        let r = self.api(reqwest::Method::GET, &path, None).await?;
+        Ok(r.as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|t| t.get("name").and_then(|n| n.as_str()))
+                    .map(|n| n.to_string())
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+
+    /// `true` si el caso tiene algún elemento en estado `failed` (conector o script que falló).
+    ///
+    /// `GET /API/bpm/flowNode?p=0&c=1&f=caseId={id}&f=state=failed`. [no verificado] contra Bonita 2026.2 real.
+    pub async fn caso_con_fallo(&self, case_id: i64) -> AppResult<bool> {
+        let path = format!("/bpm/flowNode?p=0&c=1&f=caseId={case_id}&f=state=failed");
+        let r = self.api(reqwest::Method::GET, &path, None).await?;
+        Ok(r.as_array().map(|a| !a.is_empty()).unwrap_or(false))
+    }
+
     pub async fn casos_activos(&self) -> AppResult<usize> {
         let pid = self.get_process_id().await?;
         let r = self

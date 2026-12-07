@@ -1,5 +1,7 @@
 //! Configuración desde variables de entorno (mismos nombres que el middleware Node).
 
+use std::time::Duration;
+
 fn env_or(key: &str, default: &str) -> String {
     std::env::var(key).unwrap_or_else(|_| default.to_string())
 }
@@ -35,6 +37,64 @@ pub struct Config {
     /// Confiar en `X-Forwarded-For` (solo detrás del reverse proxy propio) para el límite por IP.
     pub confiar_proxy: bool,
     pub smtp: SmtpConfig,
+    /// Cola secuencial de tickets y tickets sin Negocio.
+    pub cola: ColaConfig,
+}
+
+/// Cola secuencial de `ticket.creation` y revisión de tickets sin Negocio asociado.
+#[derive(Clone, Debug)]
+pub struct ColaConfig {
+    /// Espera máxima a que el caso recién instanciado tenga su tarea humana (`ESPERA_ASIGNACION_SEG`).
+    pub espera_asignacion: Duration,
+    /// Cada cuánto se consulta Bonita mientras se espera la tarea (`SONDEO_ASIGNACION_MS`).
+    pub sondeo_asignacion: Duration,
+    /// Nombre de la tarea humana que marca «propietario ya escrito en HubSpot» (`TAREA_ASIGNACION`).
+    pub tarea_asignacion: String,
+    /// Periodo del job que revisa los tickets sin Negocio (`REINTENTO_SIN_NEGOCIO_MIN`).
+    pub reintento_sin_negocio: Duration,
+    /// Plazo para asociar un Negocio antes de descartar el ticket (`PLAZO_SIN_NEGOCIO_HORAS`).
+    pub plazo_sin_negocio: Duration,
+}
+
+impl Default for ColaConfig {
+    fn default() -> Self {
+        ColaConfig {
+            espera_asignacion: Duration::from_secs(120),
+            sondeo_asignacion: Duration::from_secs(2),
+            tarea_asignacion: "Validar la solicitud".to_string(),
+            reintento_sin_negocio: Duration::from_secs(15 * 60),
+            plazo_sin_negocio: Duration::from_secs(24 * 3600),
+        }
+    }
+}
+
+impl ColaConfig {
+    pub fn from_env() -> Self {
+        let d = ColaConfig::default();
+        let num = |k: &str| -> Option<u64> {
+            std::env::var(k)
+                .ok()?
+                .trim()
+                .parse()
+                .ok()
+                .filter(|n| *n > 0)
+        };
+        ColaConfig {
+            espera_asignacion: num("ESPERA_ASIGNACION_SEG")
+                .map(Duration::from_secs)
+                .unwrap_or(d.espera_asignacion),
+            sondeo_asignacion: num("SONDEO_ASIGNACION_MS")
+                .map(Duration::from_millis)
+                .unwrap_or(d.sondeo_asignacion),
+            tarea_asignacion: env_or("TAREA_ASIGNACION", &d.tarea_asignacion),
+            reintento_sin_negocio: num("REINTENTO_SIN_NEGOCIO_MIN")
+                .map(|m| Duration::from_secs(m * 60))
+                .unwrap_or(d.reintento_sin_negocio),
+            plazo_sin_negocio: num("PLAZO_SIN_NEGOCIO_HORAS")
+                .map(|h| Duration::from_secs(h * 3600))
+                .unwrap_or(d.plazo_sin_negocio),
+        }
+    }
 }
 
 /// SMTP del correo de restablecimiento (mismas variables que el conector `correo-tarea-asignada`).
@@ -117,6 +177,7 @@ impl Config {
                 contrasena: env_or("PREVENTA_SMTP_CONTRASENA", ""),
                 remitente: env_or("PREVENTA_SMTP_REMITENTE", "Preventa Trycore"),
             },
+            cola: ColaConfig::from_env(),
         }
     }
 }

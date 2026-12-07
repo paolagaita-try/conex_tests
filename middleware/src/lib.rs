@@ -2,6 +2,7 @@
 //! El binario (`main.rs`) monta el servidor y los jobs periódicos sobre estos módulos.
 
 pub mod bonita;
+pub mod cola;
 pub mod config;
 pub mod correo;
 pub mod handlers;
@@ -25,6 +26,8 @@ pub struct AppState {
     pub store: store::Store,
     pub bonita: bonita::Bonita,
     pub hubspot: hubspot::Hubspot,
+    /// Cola secuencial de tickets nuevos (un único worker).
+    pub cola: cola::Cola,
     /// «¿Olvidaste tu contraseña?» (admin de Bonita, SMTP, tokens y límite de intentos).
     pub recuperacion: recuperacion::Recuperacion,
 }

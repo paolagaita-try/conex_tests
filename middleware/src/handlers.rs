@@ -1,6 +1,7 @@
 //! Lógica de negocio (paridad con el middleware Node). Operan sobre el estado compartido.
 
-use crate::hubspot::prop;
+use crate::cola::ahora_ms;
+use crate::store::Llegada;
 use crate::{AppResult, Shared};
 use serde_json::{json, Value};
 use tracing::info;
@@ -25,27 +26,44 @@ fn extraer_object_id(payload: &Value) -> Option<String> {
         .map(|s| s.to_string())
 }
 
-/// ticket.creation -> instanciar (idempotente, solo pipeline Preventa).
+/// ticket.creation -> encolar (idempotente). El trabajo real (pipeline, Negocio, instanciar y esperar la
+/// tarea de asignación) lo hace el worker secuencial de `cola.rs`.
+///
+/// Se responde sin llamar a HubSpot ni a Bonita porque HubSpot considera fallida la entrega si el servicio
+/// «takes longer than 5 seconds to send back a response to a batch of notifications» y la reintenta hasta
+/// 10 veces en las 24 horas siguientes:
+/// <https://developers.hubspot.com/docs/api-reference/legacy/error-handling> (apartado de webhooks).
 pub async fn on_ticket_created(st: &Shared, payload: &Value) -> AppResult<Value> {
     let ticket_id =
         extraer_object_id(payload).ok_or_else(|| "ticket-created: sin objectId".to_string())?;
-    if let Some(case) = st.store.caso_de(&ticket_id).await {
-        info!(%ticket_id, case, "ya tiene caso (idempotente)");
-        return Ok(json!({ "caseId": case, "idempotente": true }));
-    }
-    // blindaje pipeline: solo Preventa
-    let ticket = st.hubspot.get_ticket(&ticket_id).await?;
-    let pipeline = prop(&ticket, "hs_pipeline").unwrap_or_default();
-    if pipeline != st.cfg.pipeline {
-        info!(%ticket_id, %pipeline, "pipeline != Preventa; ignorado");
-        return Ok(
-            json!({ "ignorado": true, "motivo": "pipeline no Preventa", "pipeline": pipeline }),
-        );
-    }
-    let case_id = st.bonita.instanciar_caso(&ticket_id).await?;
-    st.store.recordar(&ticket_id, case_id).await;
-    info!(%ticket_id, case_id, "-> caso Bonita");
-    Ok(json!({ "caseId": case_id }))
+    Ok(
+        match st.store.registrar_llegada(&ticket_id, ahora_ms()).await {
+            Llegada::ConCaso(case) => {
+                info!(%ticket_id, case, "ya tiene caso (idempotente)");
+                json!({ "ticketId": ticket_id, "caseId": case, "idempotente": true })
+            }
+            Llegada::YaEncolado => {
+                info!(%ticket_id, "ya está en la cola (idempotente)");
+                json!({ "ticketId": ticket_id, "encolado": true, "idempotente": true })
+            }
+            Llegada::SinNegocio => {
+                info!(%ticket_id, "pendiente por falta de Negocio (idempotente)");
+                json!({ "ticketId": ticket_id, "pendiente": true, "motivo": "sin Negocio asociado", "idempotente": true })
+            }
+            Llegada::Descartado => {
+                info!(%ticket_id, "descartado por falta de Negocio (idempotente)");
+                json!({ "ticketId": ticket_id, "descartado": true, "motivo": "sin Negocio asociado", "idempotente": true })
+            }
+            Llegada::Nuevo => {
+                if !st.cola.enviar(&ticket_id) {
+                    // queda persistido como encolado: `reanudar` lo recupera al arrancar
+                    return Err("cola de tickets detenida".to_string());
+                }
+                info!(%ticket_id, "encolado");
+                json!({ "ticketId": ticket_id, "encolado": true })
+            }
+        },
+    )
 }
 
 // El paso «En validación» -> «Asignado/En diseño» no es del middleware: lo hace Bonita
