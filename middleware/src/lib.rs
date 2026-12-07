@@ -1,17 +1,18 @@
 //! Middleware HubSpot <-> Bonita (preventa). Librería: lógica reutilizable y testeable.
 //! El binario (`main.rs`) monta el servidor y los jobs periódicos sobre estos módulos.
 
-pub mod config;
-pub mod store;
-pub mod hubspot;
 pub mod bonita;
-pub mod signature;
-pub mod handlers;
-pub mod tokens;
-pub mod limite;
+pub mod cola;
+pub mod config;
 pub mod correo;
+pub mod handlers;
+pub mod hubspot;
+pub mod limite;
 pub mod pagina;
 pub mod recuperacion;
+pub mod signature;
+pub mod store;
+pub mod tokens;
 
 use std::sync::Arc;
 
@@ -25,6 +26,8 @@ pub struct AppState {
     pub store: store::Store,
     pub bonita: bonita::Bonita,
     pub hubspot: hubspot::Hubspot,
+    /// Cola secuencial de tickets nuevos (un único worker).
+    pub cola: cola::Cola,
     /// «¿Olvidaste tu contraseña?» (admin de Bonita, SMTP, tokens y límite de intentos).
     pub recuperacion: recuperacion::Recuperacion,
 }

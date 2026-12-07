@@ -58,12 +58,34 @@ mod tests {
     #[test]
     fn firma_correcta_pasa_e_incorrecta_falla() {
         let secret = "secreto-de-prueba";
-        let (method, host, uri, body, ts) = ("POST", "127.0.0.1:3000", "/webhooks/ticket-created", "{\"objectId\":\"T-1\"}", "123");
+        let (method, host, uri, body, ts) = (
+            "POST",
+            "127.0.0.1:3000",
+            "/webhooks/ticket-created",
+            "{\"objectId\":\"T-1\"}",
+            "123",
+        );
         let base = format!("{method}https://{host}{uri}{body}{ts}");
         let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).unwrap();
         mac.update(base.as_bytes());
         let firma = base64::engine::general_purpose::STANDARD.encode(mac.finalize().into_bytes());
-        assert!(firma_valida(secret, method, host, uri, body, Some(&firma), Some(ts)));
-        assert!(!firma_valida(secret, method, host, uri, body, Some("firma-mala"), Some(ts)));
+        assert!(firma_valida(
+            secret,
+            method,
+            host,
+            uri,
+            body,
+            Some(&firma),
+            Some(ts)
+        ));
+        assert!(!firma_valida(
+            secret,
+            method,
+            host,
+            uri,
+            body,
+            Some("firma-mala"),
+            Some(ts)
+        ));
     }
 }
