@@ -7,7 +7,10 @@ use tracing::info;
 
 /// id del objeto del evento (array de eventos de app, u objeto suelto).
 fn extraer_object_id(payload: &Value) -> Option<String> {
-    let ev = payload.as_array().and_then(|a| a.first()).unwrap_or(payload);
+    let ev = payload
+        .as_array()
+        .and_then(|a| a.first())
+        .unwrap_or(payload);
     for k in ["objectId", "ticketId"] {
         if let Some(v) = ev.get(k) {
             return Some(match v {
@@ -16,12 +19,16 @@ fn extraer_object_id(payload: &Value) -> Option<String> {
             });
         }
     }
-    ev.get("properties").and_then(|p| p.get("hs_object_id")).and_then(|v| v.as_str()).map(|s| s.to_string())
+    ev.get("properties")
+        .and_then(|p| p.get("hs_object_id"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
 }
 
 /// ticket.creation -> instanciar (idempotente, solo pipeline Preventa).
 pub async fn on_ticket_created(st: &Shared, payload: &Value) -> AppResult<Value> {
-    let ticket_id = extraer_object_id(payload).ok_or_else(|| "ticket-created: sin objectId".to_string())?;
+    let ticket_id =
+        extraer_object_id(payload).ok_or_else(|| "ticket-created: sin objectId".to_string())?;
     if let Some(case) = st.store.caso_de(&ticket_id).await {
         info!(%ticket_id, case, "ya tiene caso (idempotente)");
         return Ok(json!({ "caseId": case, "idempotente": true }));
@@ -31,7 +38,9 @@ pub async fn on_ticket_created(st: &Shared, payload: &Value) -> AppResult<Value>
     let pipeline = prop(&ticket, "hs_pipeline").unwrap_or_default();
     if pipeline != st.cfg.pipeline {
         info!(%ticket_id, %pipeline, "pipeline != Preventa; ignorado");
-        return Ok(json!({ "ignorado": true, "motivo": "pipeline no Preventa", "pipeline": pipeline }));
+        return Ok(
+            json!({ "ignorado": true, "motivo": "pipeline no Preventa", "pipeline": pipeline }),
+        );
     }
     let case_id = st.bonita.instanciar_caso(&ticket_id).await?;
     st.store.recordar(&ticket_id, case_id).await;
@@ -44,7 +53,10 @@ pub async fn on_ticket_created(st: &Shared, payload: &Value) -> AppResult<Value>
 
 /// Reconciliación: cuenta casos activos vs tickets del pipeline (log).
 pub async fn reconciliar(st: &Shared) {
-    match (st.bonita.casos_activos().await, st.hubspot.tickets_del_pipeline(&st.cfg.pipeline).await) {
+    match (
+        st.bonita.casos_activos().await,
+        st.hubspot.tickets_del_pipeline(&st.cfg.pipeline).await,
+    ) {
         (Ok(casos), Ok(tickets)) => info!(casos, tickets = tickets.len(), "reconciliación"),
         (a, b) => info!(?a, ?b, "reconciliación: fallo parcial"),
     }

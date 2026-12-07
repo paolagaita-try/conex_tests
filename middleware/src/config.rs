@@ -66,7 +66,9 @@ pub fn lista(valor: &str) -> Vec<String> {
 /// `RESET_STORE_PATH` por defecto: `resets.json` junto a `STORE_PATH` (mismo volumen persistente).
 fn reset_store_por_defecto(store_path: &str) -> String {
     match std::path::Path::new(store_path).parent() {
-        Some(dir) if !dir.as_os_str().is_empty() => dir.join("resets.json").to_string_lossy().to_string(),
+        Some(dir) if !dir.as_os_str().is_empty() => {
+            dir.join("resets.json").to_string_lossy().to_string()
+        }
         _ => "resets.json".to_string(),
     }
 }
@@ -88,15 +90,25 @@ impl Config {
             hs_token: env_or("HUBSPOT_PRIVATE_APP_TOKEN", ""),
             app_secret: env_or("HUBSPOT_APP_SECRET", ""),
             pipeline: env_or("HUBSPOT_PIPELINE", "0"),
-            reset_store_path: std::env::var("RESET_STORE_PATH").unwrap_or_else(|_| reset_store_por_defecto(&store_path)),
+            reset_store_path: std::env::var("RESET_STORE_PATH")
+                .unwrap_or_else(|_| reset_store_por_defecto(&store_path)),
             store_path,
-            reconcile_ms: env_or("RECONCILE_MS", "86400000").parse().unwrap_or(86_400_000),
+            reconcile_ms: env_or("RECONCILE_MS", "86400000")
+                .parse()
+                .unwrap_or(86_400_000),
             portal_origenes: lista(&env_or("PORTAL_ORIGEN", "")),
-            middleware_url_publica: trim_slash(env_or("MIDDLEWARE_URL_PUBLICA", &format!("http://localhost:{port}"))),
+            middleware_url_publica: trim_slash(env_or(
+                "MIDDLEWARE_URL_PUBLICA",
+                &format!("http://localhost:{port}"),
+            )),
             bonita_url_publica: trim_slash(env_or("BONITA_URL_PUBLICA", &bonita_url)),
             bonita_admin_user: env_or("BONITA_ADMIN_USER", ""),
             bonita_admin_password: env_or("BONITA_ADMIN_PASSWORD", ""),
-            reset_minutos: env_or("RESET_MINUTOS", "30").parse().ok().filter(|m| *m > 0).unwrap_or(30),
+            reset_minutos: env_or("RESET_MINUTOS", "30")
+                .parse()
+                .ok()
+                .filter(|m| *m > 0)
+                .unwrap_or(30),
             confiar_proxy: env_or("CONFIAR_PROXY", "false").eq_ignore_ascii_case("true"),
             smtp: SmtpConfig {
                 host: env_or("PREVENTA_SMTP_HOST", "smtp.gmail.com"),

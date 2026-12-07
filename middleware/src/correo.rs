@@ -229,7 +229,10 @@ mod tests {
 
     #[test]
     fn enmascara_el_correo() {
-        assert_eq!(enmascarar("ana.perez@empresa.example"), "an***@empresa.example");
+        assert_eq!(
+            enmascarar("ana.perez@empresa.example"),
+            "an***@empresa.example"
+        );
         assert_eq!(enmascarar("sin-arroba"), "***");
     }
 

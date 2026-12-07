@@ -22,7 +22,10 @@ pub struct Store {
 
 impl Store {
     pub fn new(path: String) -> Self {
-        Store { path, lock: Mutex::new(()) }
+        Store {
+            path,
+            lock: Mutex::new(()),
+        }
     }
 
     fn leer_sync(&self) -> Mapa {
@@ -57,10 +60,7 @@ impl Store {
     pub async fn recordar(&self, ticket: &str, case_id: i64) {
         let _g = self.lock.lock().await;
         let mut m = self.leer_sync();
-        m.insert(
-            ticket.to_string(),
-            Entry { case_id },
-        );
+        m.insert(ticket.to_string(), Entry { case_id });
         self.escribir_sync(&m);
     }
 }

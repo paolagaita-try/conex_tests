@@ -11,10 +11,19 @@ pub struct Hubspot {
 
 impl Hubspot {
     pub fn new(base: String, token: String) -> Self {
-        Hubspot { client: reqwest::Client::new(), base, token }
+        Hubspot {
+            client: reqwest::Client::new(),
+            base,
+            token,
+        }
     }
 
-    async fn req(&self, method: reqwest::Method, path: &str, body: Option<Value>) -> AppResult<Value> {
+    async fn req(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<Value>,
+    ) -> AppResult<Value> {
         let mut rb = self
             .client
             .request(method, format!("{}{}", self.base, path))
@@ -36,7 +45,9 @@ impl Hubspot {
     }
 
     pub async fn get_ticket(&self, id: &str) -> AppResult<Value> {
-        let path = format!("/crm/v3/objects/tickets/{id}?properties=hs_pipeline,hs_pipeline_stage,subject");
+        let path = format!(
+            "/crm/v3/objects/tickets/{id}?properties=hs_pipeline,hs_pipeline_stage,subject"
+        );
         self.req(reqwest::Method::GET, &path, None).await
     }
 
@@ -46,8 +57,17 @@ impl Hubspot {
             "properties": ["hs_pipeline_stage"],
             "limit": 100
         });
-        let v = self.req(reqwest::Method::POST, "/crm/v3/objects/tickets/search", Some(body)).await?;
-        Ok(v.get("results").and_then(|r| r.as_array()).cloned().unwrap_or_default())
+        let v = self
+            .req(
+                reqwest::Method::POST,
+                "/crm/v3/objects/tickets/search",
+                Some(body),
+            )
+            .await?;
+        Ok(v.get("results")
+            .and_then(|r| r.as_array())
+            .cloned()
+            .unwrap_or_default())
     }
 }
 
@@ -59,4 +79,3 @@ pub fn prop(obj: &Value, key: &str) -> Option<String> {
         .map(|s| s.to_string())
         .filter(|s| !s.is_empty())
 }
-
