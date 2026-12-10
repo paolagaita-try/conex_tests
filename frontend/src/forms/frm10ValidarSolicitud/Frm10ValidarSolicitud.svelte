@@ -8,6 +8,7 @@
    * ticket y el aviso verde «Enviado · <resultado>»; los campos quedan atenuados y sin uso.
    */
   import PantallaDeCarga from '$lib/preventa/PantallaDeCarga.svelte';
+  import Desplegable from '$lib/ui/Desplegable.svelte';
   import { leerContexto } from '$lib/bonita/contexto';
   import { ejecutarTarea } from '$lib/bonita/cliente';
   import CabeceraCaso from '$lib/preventa/CabeceraCaso.svelte';
@@ -310,19 +311,16 @@
                 <p class="ds-ayuda" id="ayuda-concepto">
                   Se escribe en el Negocio de HubSpot. «Aprobado con Condiciones» pide las condiciones más abajo.
                 </p>
-                <select
+                <Desplegable
                   id="campo-conceptoViabilidad"
-                  class="ds-control selector"
-                  bind:value={conceptoViabilidad}
-                  aria-required="true"
-                  aria-invalid={!!errores.conceptoViabilidad}
-                  aria-describedby={errores.conceptoViabilidad ? 'ayuda-concepto error-concepto' : 'ayuda-concepto'}
-                >
-                  <option value="">Elija un concepto…</option>
-                  {#each CONCEPTOS_VIABLE as c (c)}
-                    <option value={c}>{c}</option>
-                  {/each}
-                </select>
+                  clase="ds-control selector"
+                  bind:valor={conceptoViabilidad}
+                  vacio="Elija un concepto…"
+                  opciones={[{ valor: '', etiqueta: 'Elija un concepto…' }, ...CONCEPTOS_VIABLE.map((c) => ({ valor: c, etiqueta: c }))]}
+                  obligatorio
+                  invalido={!!errores.conceptoViabilidad}
+                  describidoPor={errores.conceptoViabilidad ? 'ayuda-concepto error-concepto' : 'ayuda-concepto'}
+                />
                 {#if errores.conceptoViabilidad}<p class="ds-error" id="error-concepto">{errores.conceptoViabilidad}</p>{/if}
               </div>
             {:else if conceptoFijado}

@@ -8,6 +8,12 @@ import { CASO_EJEMPLO, CONTEXTO_EJEMPLO } from '$lib/preventa/ejemplo';
 import { infraccionesAxe } from '$pruebas/axe';
 import { SinTarea, TareaCompletada } from '$lib/preventa/contexto';
 
+/** El concepto es un desplegable propio (botón + listbox, 2026-12-10): se elige como lo haría la persona. */
+async function elegirConcepto(valor: string): Promise<void> {
+  await fireEvent.click(await screen.findByRole('combobox', { name: /Concepto de viabilidad/ }));
+  await fireEvent.click(screen.getByRole('option', { name: valor || 'Elija un concepto…' }));
+}
+
 const cargar = vi.fn(async () => ({ caso: CASO_EJEMPLO, hubspot: CONTEXTO_EJEMPLO }));
 const BOTON = { name: 'Enviar validación' };
 
@@ -74,8 +80,11 @@ describe('pantalla frm_10_validarSolicitud', () => {
     await pintar();
     expect(screen.queryByRole('combobox', { name: /Concepto de viabilidad/ })).toBeNull();
     await fireEvent.click(screen.getByRole('radio', { name: /^Viable/ }));
-    const selector = (await screen.findByRole('combobox', { name: /Concepto de viabilidad/ })) as HTMLSelectElement;
-    const opciones = [...selector.options].map((o) => o.value).filter((v) => v !== '');
+    await fireEvent.click(await screen.findByRole('combobox', { name: /Concepto de viabilidad/ }));
+    const opciones = screen
+      .getAllByRole('option')
+      .map((o) => o.textContent?.trim() ?? '')
+      .filter((v) => v !== 'Elija un concepto…');
     expect(opciones).toEqual(['Aprobado (Viable)', 'Aprobado con Condiciones']);
     expect([...CONCEPTOS_VIABLE]).toEqual(opciones);
   });
@@ -83,9 +92,7 @@ describe('pantalla frm_10_validarSolicitud', () => {
   it('envía viable con «Aprobado (Viable)» y todas las entradas del contrato', async () => {
     const { enviar } = await pintar();
     await fireEvent.click(screen.getByRole('radio', { name: /^Viable/ }));
-    await fireEvent.change(await screen.findByRole('combobox', { name: /Concepto de viabilidad/ }), {
-      target: { value: 'Aprobado (Viable)' },
-    });
+    await elegirConcepto('Aprobado (Viable)');
     await fireEvent.input(screen.getByRole('textbox', { name: /Nota de validación/ }), { target: { value: 'Requerimiento claro' } });
     await fireEvent.click(screen.getByRole('button', BOTON));
     await waitFor(() => expect(enviar).toHaveBeenCalledOnce());
@@ -119,9 +126,7 @@ describe('pantalla frm_10_validarSolicitud', () => {
   it('«Aprobado con Condiciones» sin condiciones no se envía; con condiciones sí', async () => {
     const { enviar } = await pintar();
     await fireEvent.click(screen.getByRole('radio', { name: /^Viable/ }));
-    await fireEvent.change(await screen.findByRole('combobox', { name: /Concepto de viabilidad/ }), {
-      target: { value: 'Aprobado con Condiciones' },
-    });
+    await elegirConcepto('Aprobado con Condiciones');
     await fireEvent.input(screen.getByRole('textbox', { name: /Nota de validación/ }), { target: { value: 'Revisado con el comercial' } });
     const condiciones = await screen.findByRole('textbox', { name: /^Condiciones/ });
     expect(condiciones).toHaveAttribute('aria-required', 'true');
@@ -142,9 +147,7 @@ describe('pantalla frm_10_validarSolicitud', () => {
   it('«no viable» no muestra selector: el proceso fija «No Viable (Rechazado)» y se envía no_viable sin concepto', async () => {
     const { enviar } = await pintar();
     await fireEvent.click(screen.getByRole('radio', { name: /^Viable/ }));
-    await fireEvent.change(await screen.findByRole('combobox', { name: /Concepto de viabilidad/ }), {
-      target: { value: 'Aprobado (Viable)' },
-    });
+    await elegirConcepto('Aprobado (Viable)');
     await fireEvent.click(screen.getByRole('radio', { name: /^No viable/ }));
     expect(screen.queryByRole('combobox', { name: /Concepto de viabilidad/ })).toBeNull();
     expect(await screen.findByTestId('concepto-fijado')).toHaveTextContent('No Viable (Rechazado)');
@@ -183,9 +186,7 @@ describe('pantalla frm_10_validarSolicitud', () => {
     const { container } = await pintar();
     expect(await infraccionesAxe(container)).toEqual([]);
     await fireEvent.click(screen.getByRole('radio', { name: /^Viable/ }));
-    await fireEvent.change(await screen.findByRole('combobox', { name: /Concepto de viabilidad/ }), {
-      target: { value: 'Aprobado con Condiciones' },
-    });
+    await elegirConcepto('Aprobado con Condiciones');
     await fireEvent.click(screen.getByRole('button', BOTON));
     expect(await infraccionesAxe(container)).toEqual([]);
     await fireEvent.click(screen.getByRole('radio', { name: /^Bloqueado/ }));
@@ -407,9 +408,7 @@ describe('Frm10ValidarSolicitud: ajustes de la prueba en vivo de la 1.6', () => 
     await waitFor(() => expect(screen.getByTestId('estado-ticket')).toHaveTextContent('En validación'));
     await fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${resultado}`) }));
     if (resultado === 'Viable') {
-      await fireEvent.change(await screen.findByRole('combobox', { name: /Concepto de viabilidad/ }), {
-        target: { value: 'Aprobado (Viable)' },
-      });
+      await elegirConcepto('Aprobado (Viable)');
     }
     await fireEvent.input(screen.getByRole('textbox', { name: /Nota de validación/ }), { target: { value: 'ok' } });
     await fireEvent.click(screen.getByRole('button', BOTON));

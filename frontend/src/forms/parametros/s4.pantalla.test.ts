@@ -252,10 +252,12 @@ describe('traza', () => {
   it('el filtro por acción y por lista o parámetro combinan', async () => {
     await abrir({ vista: 'traza' });
     await screen.findByTestId('eventos');
-    await fireEvent.change(screen.getByLabelText(T.FILTRO_ACCION), { target: { value: 'aprobaciones' } });
+    await fireEvent.click(screen.getByRole('combobox', { name: T.FILTRO_ACCION }));
+    await fireEvent.click(screen.getByRole('option', { name: T.ACCIONES_DE_TRAZA.aprobaciones }));
     expect(screen.getByTestId('eventos').textContent).toContain('aprobó');
     expect(screen.getByTestId('eventos').textContent).not.toContain('desactivó');
-    await fireEvent.change(screen.getByLabelText(T.FILTRO_ACCION), { target: { value: 'todas' } });
+    await fireEvent.click(screen.getByRole('combobox', { name: T.FILTRO_ACCION }));
+    await fireEvent.click(screen.getByRole('option', { name: T.ACCIONES_DE_TRAZA.todas }));
     await fireEvent.input(screen.getByLabelText(T.FILTRO_QUE), { target: { value: 'pago' } });
     expect(screen.getByTestId('eventos').textContent).toContain('desactivó');
     expect(screen.getByTestId('eventos').textContent).not.toContain('aprobó');
