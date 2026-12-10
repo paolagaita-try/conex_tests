@@ -136,12 +136,12 @@ class ReintentosSpec extends Specification {
         hubspot.responder(NOTAS, 500, '{"message":"timeout interno"}')
         hubspot.responder(ASOC_NOTAS, 200, '{"results":[{"toObjectId":"N-77"}]}')
         hubspot.responder(LOTE, 200,
-                '{"results":[{"id":"N-77","properties":{"hs_note_body":"texto<p>Ref. Bonita: caso 1, tarea 6</p>"}}]}')
+                '{"results":[{"id":"N-77","properties":{"hs_note_body":"texto<p>Ref. Bonita: caso 1, tarea 6, despliegue 222</p>"}}]}')
         def urlBase = hubspot.iniciar()
 
         expect:
-        HubspotNotaCrear.crearSinDuplicar(urlBase, '/crm/v3/objects', 'texto<p>Ref. Bonita: caso 1, tarea 6</p>',
-                'T-001', null, null, 'caso 1, tarea 6') == 'N-77'
+        HubspotNotaCrear.crearSinDuplicar(urlBase, '/crm/v3/objects', 'texto<p>Ref. Bonita: caso 1, tarea 6, despliegue 222</p>',
+                'T-001', null, null, 'caso 1, tarea 6, despliegue 222') == 'N-77'
         llamadas(NOTAS) == 1
     }
 
@@ -153,7 +153,7 @@ class ReintentosSpec extends Specification {
 
         expect:
         HubspotNotaCrear.crearSinDuplicar(urlBase, '/crm/v3/objects', 'texto', 'T-001', null, null,
-                'caso 1, tarea 6') == 'N-2'
+                'caso 1, tarea 6, despliegue 222') == 'N-2'
         llamadas(NOTAS) == 2
         esperas == [1L]
     }
@@ -165,7 +165,7 @@ class ReintentosSpec extends Specification {
         def urlBase = hubspot.iniciar()
 
         when:
-        HubspotNotaCrear.crearSinDuplicar(urlBase, '/crm/v3/objects', 'texto', 'T-001', null, null, 'caso 1, tarea 6')
+        HubspotNotaCrear.crearSinDuplicar(urlBase, '/crm/v3/objects', 'texto', 'T-001', null, null, 'caso 1, tarea 6, despliegue 222')
 
         then:
         HubspotHttpException e = thrown()

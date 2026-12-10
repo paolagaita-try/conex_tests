@@ -163,7 +163,7 @@ class HubspotArchivoSubirSpec extends Specification {
     private HubspotArchivoSubir enTarea(String urlBase) {
         def c = new HubspotArchivoSubir()
         c.setExecutionContext(new org.bonitasoft.engine.connector.EngineExecutionContext(
-                rootProcessInstanceId: 10, processInstanceId: 10, activityInstanceId: 20))
+                rootProcessInstanceId: 10, processInstanceId: 10, activityInstanceId: 20, processDefinitionId: 555L))
         c.setInputParameters([urlBase: urlBase, dealId: 'D-001', ticketId: 'T-001',
                               documentos: [[nombre: 'a.pdf', mime: 'application/pdf', contenido: 'hola'.bytes]]])
         return c
@@ -173,7 +173,7 @@ class HubspotArchivoSubirSpec extends Specification {
         given:
         hubspot.responder('GET /hubspot/crm/v4/objects/tickets/T-001/associations/notes', 200, '{"results":[{"toObjectId":"N-5"}]}')
         hubspot.responder('POST /hubspot/crm/v3/objects/notes/batch/read', 200,
-                '{"results":[{"id":"N-5","properties":{"hs_note_body":"Adjuntos<p>Ref. Bonita: caso 10, tarea 20</p>"}}]}')
+                '{"results":[{"id":"N-5","properties":{"hs_note_body":"Adjuntos<p>Ref. Bonita: caso 10, tarea 20, despliegue 555</p>"}}]}')
         hubspot.responder('POST /hubspot/files/v3/files', 201, '{"id":"F-9"}')
 
         when:
@@ -198,6 +198,6 @@ class HubspotArchivoSubirSpec extends Specification {
         out.noteId == 'N-6'
         out.fileIds == 'F-9'
         def nota = hubspot.peticiones.find { it.metodo == 'POST' && it.ruta == '/hubspot/crm/v3/objects/notes' }
-        new groovy.json.JsonSlurper().parseText(nota.texto()).properties.hs_note_body.endsWith('<p>Ref. Bonita: caso 10, tarea 20</p>')
+        new groovy.json.JsonSlurper().parseText(nota.texto()).properties.hs_note_body.endsWith('<p>Ref. Bonita: caso 10, tarea 20, despliegue 555</p>')
     }
 }
