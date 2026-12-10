@@ -72,6 +72,10 @@
           <includes>
             <include>**/*.java</include>
           </includes>
+          <systemPropertyVariables>
+            <!-- reintentos automáticos de HubSpot: en las pruebas se espera 1 ms en lugar de 1 s, 2 s, 4 s -->
+            <preventa.hubspot.reintento.esperaMs>1</preventa.hubspot.reintento.esperaMs>
+          </systemPropertyVariables>
         </configuration>
       </plugin>
     </plugins>

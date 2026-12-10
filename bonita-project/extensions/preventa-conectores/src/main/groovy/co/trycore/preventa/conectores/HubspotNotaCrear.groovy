@@ -23,7 +23,9 @@ import java.time.temporal.ChronoUnit
  *    extension preventaContexto contra HubSpot real).
  *
  * Sin duplicados al reintentar (versión 1.8, decisión de la usuaria del 2026-12-07): la nota lleva al final la
- * referencia «Ref. Bonita: caso <caso raíz>, tarea <instancia de la tarea>». Antes de crearla se buscan las notas del
+ * referencia «Ref. Bonita: caso <caso raíz>, tarea <instancia de la tarea>, despliegue <id de la definición del proceso>»
+ * (el despliegue desde el 2026-12-10: los ids de caso y tarea vuelven a empezar si se reinstala o migra Bonita, y sin él
+ * una nota de otra instalación sobre el mismo ticket pasaba por la de esta tarea y la nota se perdía). Antes de crearla se buscan las notas del
  * ticket; si ya hay una con esa referencia (la creó un intento anterior que falló después), se devuelve su id y no se
  * crea otra. Un reintento de la misma tarea tiene la misma instancia, así que no duplica; una tarea nueva (p. ej. la
  * validación que vuelve tras «bloqueado») tiene otra instancia y sí deja su nota. Si la búsqueda falla, se crea la nota
@@ -87,16 +89,19 @@ class HubspotNotaCrear extends AbstractConnector {
     }
 
     /**
-     * Referencia de la tarea que crea la nota: «caso <caso raíz>, tarea <instancia de la tarea>», desde el contexto de
-     * ejecución del conector. Null si no hay contexto (fuera del motor, p. ej. en pruebas): entonces no se deduplica.
+     * Referencia de la tarea que crea la nota: «caso <caso raíz>, tarea <instancia de la tarea>, despliegue <id de la
+     * definición del proceso>», desde el contexto de ejecución del conector. El id de la definición lo genera Bonita en
+     * cada despliegue y no se repite entre instalaciones; un reintento de la misma tarea tiene el mismo. Null si no hay
+     * contexto completo (fuera del motor, p. ej. en pruebas): entonces no se deduplica.
      */
     static String referencia(Object contexto) {
         if (contexto == null) return null
         try {
             def caso = contexto.rootProcessInstanceId ?: contexto.processInstanceId
             def tarea = contexto.activityInstanceId
-            if (caso == null || tarea == null || tarea.toString() == '0' || tarea.toString() == '-1') return null
-            return "caso ${caso}, tarea ${tarea}".toString()
+            def despliegue = contexto.processDefinitionId
+            if ([caso, tarea, despliegue].any { it == null || it.toString() == '0' || it.toString() == '-1' }) return null
+            return "caso ${caso}, tarea ${tarea}, despliegue ${despliegue}".toString()
         } catch (MissingPropertyException ignored) {
             return null
         }
@@ -132,7 +137,8 @@ class HubspotNotaCrear extends AbstractConnector {
     /** Id de la nota del ticket que ya lleva esta referencia, o null si no hay ninguna. */
     static String notaConReferencia(String urlBase, String rutaObjetos, String ticketId, String referencia) {
         List<String> ids = notasDelTicket(urlBase, ticketId)
-        String buscada = PREFIJO_REFERENCIA + referencia
+        // con el «<» de cierre del párrafo: «tarea 6, …» no debe casar con «tarea 61, …» ni con un despliegue más largo
+        String buscada = PREFIJO_REFERENCIA + referencia + '<'
         for (List<String> lote : ids.collate(LOTE_LECTURA)) {
             String cuerpo = JsonOutput.toJson([properties: ['hs_note_body'], inputs: lote.collect { [id: it] }])
             def json = new JsonSlurper().parseText(Http.post(urlBase + rutaObjetos + '/notes/batch/read', cuerpo))
@@ -174,7 +180,46 @@ class HubspotNotaCrear extends AbstractConnector {
                         'se crea la nota igual')
             }
         }
-        return crear(urlBase, rutaObjetos, conReferencia(cuerpo, referencia), ticketId, dealId, adjuntos)
+        return crearSinDuplicar(urlBase, rutaObjetos, conReferencia(cuerpo, referencia), ticketId, dealId, adjuntos,
+                referencia)
+    }
+
+    /**
+     * Crea la nota (cuerpo ya con su referencia) y, si falla por un error temporal tras el que HubSpot pudo haberla
+     * creado (5xx o tiempo agotado), no la repite a ciegas: espera, busca la referencia en las notas del ticket y solo
+     * si no está la vuelve a crear; hasta 3 veces (Reintentos). Sin referencia o sin ticket no hay cómo comprobarlo y
+     * el error sale tal cual. Si la búsqueda también falla, sale el error original (la tarea queda en fallo y el
+     * reintento manual vuelve a deduplicar). Los fallos «seguro no procesados» (sin conexión, 429) ya los repite Http.
+     */
+    static String crearSinDuplicar(String urlBase, String rutaObjetos, String cuerpoConReferencia, String ticketId,
+                                   String dealId, String adjuntos, String referencia) {
+        int n = 0
+        while (true) {
+            try {
+                return crear(urlBase, rutaObjetos, cuerpoConReferencia, ticketId, dealId, adjuntos)
+            } catch (Exception e) {
+                boolean comprobable = referencia != null && ticketId != null && !ticketId.trim().isEmpty()
+                boolean dudoso = Reintentos.temporal(e, true) && !Reintentos.noProcesada(e)
+                if (!comprobable || !dudoso || n >= Reintentos.maximo()) {
+                    throw e
+                }
+                n++
+                long ms = Reintentos.espera(n, e)
+                LOG.warn("hubspot-nota-crear: la nota de «${referencia}» falló (${Reintentos.resumen(e)}); se comprueba " +
+                        "si se creó y se reintenta (${n} de ${Reintentos.maximo()}) en ${ms} ms")
+                Reintentos.dormir.call(ms)
+                String existente
+                try {
+                    existente = notaConReferencia(urlBase, rutaObjetos, ticketId, referencia)
+                } catch (Exception ignored) {
+                    throw e
+                }
+                if (existente != null) {
+                    LOG.info("hubspot-nota-crear: la nota de «${referencia}» sí se creó (id ${existente}); no se crea otra")
+                    return existente
+                }
+            }
+        }
     }
 
     static String texto(Object v) { v == null ? null : v.toString().trim() }

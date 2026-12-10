@@ -15,6 +15,9 @@ import java.util.function.Supplier
  *
  * Un código no 2xx lanza {@link HubspotHttpException} con el status y el cuerpo truncado; el mensaje nunca incluye
  * el token (solo método y URL, que no lo llevan).
+ *
+ * Cada llamada reintenta sola los fallos temporales ({@link Reintentos}): GET, PATCH y los POST de lectura
+ * (búsquedas y lecturas por lote) siempre; los POST que crean, solo cuando HubSpot seguro no los procesó.
  */
 class Http {
 
@@ -38,7 +41,20 @@ class Http {
 
     static String patch(String url, String cuerpoJson) { enviar('PATCH', url, cuerpoJson) }
 
+    /** POST que solo lee (búsqueda o lectura por lote): se puede repetir sin crear nada. */
+    static boolean esLectura(String url) {
+        String ruta = url.split('[?]')[0]
+        return ruta.endsWith('/search') || ruta.endsWith('/batch/read')
+    }
+
     private static String enviar(String metodo, String url, String cuerpoJson) {
+        boolean idempotente = metodo != 'POST' || esLectura(url)
+        return Reintentos.ejecutar("${metodo} ${url.split('[?]')[0]}".toString(), idempotente) {
+            enviarUnaVez(metodo, url, cuerpoJson)
+        }
+    }
+
+    private static String enviarUnaVez(String metodo, String url, String cuerpoJson) {
         def cuerpo = (cuerpoJson == null) ? HttpRequest.BodyPublishers.noBody()
                                           : HttpRequest.BodyPublishers.ofString(cuerpoJson)
         def b = base(url).method(metodo, cuerpo)
@@ -70,10 +86,14 @@ class Http {
             escribir('\r\n')
         }
         escribir("--${frontera}--\r\n")
-        def b = base(url)
-                .header('Content-Type', 'multipart/form-data; boundary=' + frontera)
-                .POST(HttpRequest.BodyPublishers.ofByteArray(salida.toByteArray()))
-        return ejecutar(b, 'POST', url)
+        byte[] datos = salida.toByteArray()
+        // subir un archivo crea: solo se repite si HubSpot seguro no lo recibió (ver Reintentos)
+        return Reintentos.ejecutar("POST ${url}".toString(), false) {
+            def b = base(url)
+                    .header('Content-Type', 'multipart/form-data; boundary=' + frontera)
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(datos))
+            ejecutar(b, 'POST', url)
+        }
     }
 
     private static HttpRequest.Builder base(String url) {
@@ -91,7 +111,9 @@ class Http {
         HttpResponse<String> resp = CLIENTE.send(b.build(), HttpResponse.BodyHandlers.ofString())
         int codigo = resp.statusCode()
         if (codigo < 200 || codigo >= 300) {
-            throw new HubspotHttpException(codigo, metodo, url, truncar(resp.body()))
+            Long retryAfterMs = resp.headers().firstValue('Retry-After')
+                    .map { String v -> v.trim().isLong() ? v.trim().toLong() * 1000L : null }.orElse(null)
+            throw new HubspotHttpException(codigo, metodo, url, truncar(resp.body()), retryAfterMs)
         }
         return resp.body()
     }
@@ -110,9 +132,12 @@ class Http {
 /** Respuesta no 2xx de HubSpot: status y cuerpo ya truncado y sin token. */
 class HubspotHttpException extends RuntimeException {
     final int status
+    /** «Retry-After» de la respuesta, en ms (HubSpot lo manda con el 429), o null. */
+    final Long retryAfterMs
 
-    HubspotHttpException(int status, String metodo, String url, String cuerpoTruncado) {
+    HubspotHttpException(int status, String metodo, String url, String cuerpoTruncado, Long retryAfterMs = null) {
         super("HTTP ${status} de ${metodo} ${url}: ${cuerpoTruncado}")
         this.status = status
+        this.retryAfterMs = retryAfterMs
     }
 }
