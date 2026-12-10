@@ -883,8 +883,12 @@ body {
   color: #14161f;
   background: transparent;
 }
-.ofelia .buscador input:focus-visible {
-  outline: 0;
+/* Un solo indicador de foco: el del contenedor (:focus-within). La regla global de foco de .ofelia, con
+   :is([tabindex]:not(...)), pesa 0,4,0 y ganaba a esta: de ahí el contorno rectangular dentro del marco
+   redondeado. El !important también cubre el outline del tema de Bonita. */
+.ofelia .buscador input:is(:focus, :focus-visible) {
+  outline: none !important;
+  box-shadow: none;
 }
 .ofelia .lista-cab {
   display: flex;
