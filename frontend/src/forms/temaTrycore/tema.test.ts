@@ -180,13 +180,46 @@ describe('tema Trycore: el portal de tareas va sin la barra de Bonita (1.7)', ()
   });
 });
 
+describe('tema Trycore: el anillo de carga no queda pegado en las páginas (2026-12-10)', () => {
+  // El tema se carga también DENTRO del iframe de cada página (portal, vista del caso). Allí el body nunca tiene
+  // el iframe del layout, así que un anillo condicionado solo a «no hay iframe» giraba para siempre en el centro.
+  function selectorDelAnillo(): string {
+    const m = CSS.match(/([^{}]*)::after\s*\{[^}]*tema-carga-girar/);
+    if (!m) throw new Error('no hay anillo de carga en tema.css');
+    return m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim();
+  }
+
+  it('no aplica al body de una página dentro del iframe (sin barra del layout)', () => {
+    try {
+      document.body.innerHTML = '<div class="portal"><main>Mis tareas</main></div>';
+      expect(document.body.matches(selectorDelAnillo())).toBe(false);
+    } finally {
+      document.body.innerHTML = '';
+    }
+  });
+
+  it('sí aplica al layout mientras aún no creó el iframe, y se apaga al crearlo', () => {
+    try {
+      document.body.innerHTML = '<div class="layout-header">barra</div><div class="living-application-iframe"></div>';
+      expect(document.body.matches(selectorDelAnillo())).toBe(true);
+      document.body.innerHTML =
+        '<div class="layout-header">barra</div><div class="living-application-iframe"><iframe src="x/portalTareas/content/"></iframe></div>';
+      expect(document.body.matches(selectorDelAnillo())).toBe(false);
+    } finally {
+      document.body.innerHTML = '';
+    }
+  });
+});
+
 describe('tema Trycore: al entrar no se ve la barra antes de saber qué página abre (2026-12-02)', () => {
   const SIN_PAGINA = 'body:not(:has(.living-application-iframe iframe[src]))';
 
   it('reserva la barra y la franja de menú y muestra un anillo de carga mientras no hay iframe', () => {
     expect(bloque(`${SIN_PAGINA} .layout-header`)).toMatch(/visibility:\s*hidden/);
     expect(bloque(`${SIN_PAGINA} .navbar-inverse`)).toMatch(/visibility:\s*hidden/);
-    expect(bloque(`${SIN_PAGINA}::after`)).toMatch(/animation:\s*tema-carga-girar/);
+    expect(bloque(`body:has(.layout-header):not(:has(.living-application-iframe iframe[src]))::after`)).toMatch(
+      /animation:\s*tema-carga-girar/,
+    );
   });
 
   it('la condición deja de cumplirse en cuanto el layout crea el iframe de la página', () => {
