@@ -5,6 +5,7 @@
    * exporta, pero no verifica (decisión pendiente: lo más conservador).
    */
   import Aviso from '$lib/ui/Aviso.svelte';
+  import Desplegable from '$lib/ui/Desplegable.svelte';
   import Boton from '$lib/ui/Boton.svelte';
   import EstadoVacio from '$lib/ui/EstadoVacio.svelte';
   import { recuentoDe } from '$lib/bonita/marcas';
@@ -72,9 +73,7 @@
     </div>
     <div class="campo-libre">
       <label for="f-accion">{T.FILTRO_ACCION}</label>
-      <select id="f-accion" class="control" value={props.filtros.accion} onchange={(e) => poner({ accion: e.currentTarget.value as FiltrosDeLaVista['accion'] })}>
-        {#each ACCIONES as [clave, rotulo] (clave)}<option value={clave}>{rotulo}</option>{/each}
-      </select>
+      <Desplegable id="f-accion" clase="control" valor={props.filtros.accion} opciones={ACCIONES.map(([clave, rotulo]) => ({ valor: clave, etiqueta: rotulo }))} alCambiar={(v) => poner({ accion: v as FiltrosDeLaVista['accion'] })} />
     </div>
     <div class="campo-libre">
       <label for="f-desde">{T.FILTRO_DESDE}</label>

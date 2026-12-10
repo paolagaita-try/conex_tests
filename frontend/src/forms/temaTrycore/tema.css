@@ -599,13 +599,16 @@ body:has(.living-application-iframe iframe[src*='/portalTareas/content']) .navba
  * vacía unos segundos y luego desaparecía. Mientras el layout no tenga iframe con `src` no se sabe qué página va a
  * mostrar: la barra y la franja de menú se reservan (visibility, sin mover nada) y se ve una carga limpia con el
  * anillo de la pantalla de carga de los formularios. Al llegar el iframe manda la regla de arriba: el portal sin
- * barra y los formularios abiertos desde el correo con ella. */
+ * barra y los formularios abiertos desde el correo con ella.
+ * (2026-12-10) El anillo se acota al body que tiene la barra del layout: este tema se carga también DENTRO del
+ * iframe de cada página (portal, vista del caso), cuyo body nunca contiene el iframe del layout, y sin esa condición
+ * el anillo quedaba girando fijo en el centro de la página aunque los datos ya hubieran cargado. */
 body:not(:has(.living-application-iframe iframe[src])) .layout-header,
 body:not(:has(.living-application-iframe iframe[src])) .navbar-inverse {
   visibility: hidden;
 }
 
-body:not(:has(.living-application-iframe iframe[src]))::after {
+body:has(.layout-header):not(:has(.living-application-iframe iframe[src]))::after {
   content: '';
   position: fixed;
   top: 50%;
@@ -626,7 +629,7 @@ body:not(:has(.living-application-iframe iframe[src]))::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body:not(:has(.living-application-iframe iframe[src]))::after {
+  body:has(.layout-header):not(:has(.living-application-iframe iframe[src]))::after {
     animation: none;
   }
 }

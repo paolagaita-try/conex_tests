@@ -7,6 +7,7 @@
    * escriben a mano en la pantalla, porque entonces habría dos verdades.
    */
   import Campo from './Campo.svelte';
+  import Desplegable from './Desplegable.svelte';
 
   export interface Opcion {
     valor: string;
@@ -48,43 +49,16 @@
 
 <Campo {id} {etiqueta} {ayuda} {error} {obligatorio}>
   {#snippet children({ describedBy, invalid })}
-    <select
-      data-testid={prueba}
+    <Desplegable
       {id}
-      bind:value={valor}
-      disabled={deshabilitado}
-      aria-describedby={describedBy}
-      aria-invalid={invalid}
-      aria-required={obligatorio}
-    >
-      <option value={null}>{vacio}</option>
-      {#each opciones as opcion (opcion.valor)}
-        <option value={opcion.valor}>{opcion.etiqueta}</option>
-      {/each}
-    </select>
+      bind:valor={() => valor ?? null, (v) => (valor = v)}
+      opciones={[{ valor: null, etiqueta: vacio }, ...opciones]}
+      {vacio}
+      describidoPor={describedBy}
+      invalido={!!invalid}
+      {obligatorio}
+      {deshabilitado}
+      {prueba}
+    />
   {/snippet}
 </Campo>
-
-<style>
-  select {
-    min-height: var(--objetivo-min, 44px);
-    padding: var(--esp-2, 0.5rem) var(--esp-3, 0.75rem);
-    font: inherit;
-    font-size: var(--texto-md, 1rem);
-    color: var(--color-texto, #1c1b1f);
-    background: var(--color-fondo, #fff);
-    border: 1px solid var(--color-borde-control, #79747e);
-    border-radius: var(--radio-md, 8px);
-  }
-  select:focus-visible {
-    outline: var(--ancho-foco, 2px) solid var(--color-foco, #6b21a8);
-    outline-offset: 1px;
-  }
-  select[aria-invalid='true'] {
-    border-color: var(--color-error, #b3261e);
-  }
-  select:disabled {
-    background: var(--color-superficie, #faf9fc);
-    cursor: not-allowed;
-  }
-</style>

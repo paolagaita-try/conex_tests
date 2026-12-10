@@ -55,12 +55,19 @@ function lectorDe(respuestas: Record<string, ValoresLeidos | Error | ((p: Petici
 
 afterEach(() => cleanup());
 
+/**
+ * El desplegable Trycore (6–15 opciones): un botón con papel combobox que abre una lista. Se distingue del
+ * autocompletar (más de 15), que también es combobox pero es una caja de texto (INPUT).
+ */
+const DESPLEGABLE = 'button[role="combobox"][aria-haspopup="listbox"]';
+const esDesplegable = (el: Element): boolean => el.matches(DESPLEGABLE);
+
 /** El control del campo YA con sus opciones (no el marcador deshabilitado «Cargando opciones…»). */
 async function controlCargado(porId: (id: string) => HTMLElement, testid: string): Promise<HTMLElement> {
   let el: HTMLElement | undefined;
   await waitFor(() => {
     el = porId(testid);
-    expect((el as HTMLSelectElement).disabled).not.toBe(true);
+    expect((el as HTMLButtonElement).disabled).not.toBe(true);
   });
   return el as HTMLElement;
 }
@@ -71,9 +78,9 @@ describe('el widget lo dicta la regla por defecto, con las opciones del módulo'
     const { findByRole, container } = render(CamposDeContrato, { props: { campos: [ACTIVIDAD], valores: {}, tarea: '77', lector } });
 
     const select = await findByRole('combobox');
-    expect(select.tagName).toBe('SELECT');
+    expect(esDesplegable(select)).toBe(true);
     // 6 opciones → desplegable; las opciones son exactamente las del módulo (más la vacía).
-    const textos = [...container.querySelectorAll('option')].map((o) => o.textContent?.trim());
+    const textos = [...container.querySelectorAll('[role="option"]')].map((o) => o.textContent?.trim());
     expect(textos).toEqual(['Seleccione una opción', 'Descanso', 'Viaje', 'Familia', 'Otro', 'Estudios', 'Salud']);
     expect(llamadas).toEqual([{ definicion: 'motivo_ausencia', tarea: '77', padre: undefined }]);
   });
@@ -81,8 +88,8 @@ describe('el widget lo dicta la regla por defecto, con las opciones del módulo'
   it.each([
     [2, 'radiogroup'],
     [5, 'radiogroup'],
-    [6, 'select'],
-    [15, 'select'],
+    [6, 'desplegable'],
+    [15, 'desplegable'],
     [16, 'combobox-texto'],
     [40, 'combobox-texto'],
   ])('con %i opciones el control es %s (2–5 fichas, 6–15 desplegable, más de 15 autocompletar)', async (n, esperado) => {
@@ -90,7 +97,7 @@ describe('el widget lo dicta la regla por defecto, con las opciones del módulo'
     const { getByTestId } = render(CamposDeContrato, { props: { campos: [ACTIVIDAD], valores: {}, tarea: '1', lector } });
     const control = await controlCargado(getByTestId, 'campo-solicitud-motivoAusencia');
     if (esperado === 'radiogroup') expect(control.getAttribute('role')).toBe('radiogroup');
-    else if (esperado === 'select') expect(control.tagName).toBe('SELECT');
+    else if (esperado === 'desplegable') expect(esDesplegable(control)).toBe(true);
     else {
       expect(control.getAttribute('role')).toBe('combobox');
       expect(control.tagName).toBe('INPUT');
@@ -101,7 +108,7 @@ describe('el widget lo dicta la regla por defecto, con las opciones del módulo'
     const { lector } = lectorDe({ motivo_ausencia: muchas(3) });
     const declarado = { ...ACTIVIDAD, widget: 'desplegable' as const };
     const { getByTestId } = render(CamposDeContrato, { props: { campos: [declarado], valores: {}, tarea: '1', lector } });
-    expect((await controlCargado(getByTestId, 'campo-solicitud-motivoAusencia')).tagName).toBe('SELECT');
+    expect(esDesplegable(await controlCargado(getByTestId, 'campo-solicitud-motivoAusencia'))).toBe(true);
   });
 
   it.each(['afijo', 'calendario', 'interruptor', 'no_existe'])(
@@ -111,7 +118,7 @@ describe('el widget lo dicta la regla por defecto, con las opciones del módulo'
       const mal = { ...ACTIVIDAD, widget } as unknown as Campo;
       const { findByRole, container } = render(CamposDeContrato, { props: { campos: [mal], valores: {}, tarea: '1', lector } });
       expect((await findByRole('alert')).textContent).toContain('no se puede mostrar');
-      expect(container.querySelector('select, input, [role="radiogroup"]')).toBeNull();
+      expect(container.querySelector(`select, input, [role="radiogroup"], ${DESPLEGABLE}`)).toBeNull();
     },
   );
 
@@ -119,11 +126,11 @@ describe('el widget lo dicta la regla por defecto, con las opciones del módulo'
     let resolver!: (v: ValoresLeidos) => void;
     const lector: LectorDeValores = () => new Promise((r) => (resolver = r));
     const { getByTestId, findByText } = render(CamposDeContrato, { props: { campos: [ACTIVIDAD], valores: {}, tarea: '1', lector } });
-    const select = getByTestId('campo-solicitud-motivoAusencia') as HTMLSelectElement;
+    const select = getByTestId('campo-solicitud-motivoAusencia') as HTMLButtonElement;
     expect(select.disabled).toBe(true);
     expect(select.textContent).toContain('Cargando opciones');
     resolver(muchas(7));
-    await waitFor(() => expect((getByTestId('campo-solicitud-motivoAusencia') as HTMLSelectElement).disabled).toBe(false));
+    await waitFor(() => expect((getByTestId('campo-solicitud-motivoAusencia') as HTMLButtonElement).disabled).toBe(false));
     expect(await findByText('Op 01')).toBeTruthy();
   });
 });
@@ -162,7 +169,7 @@ describe('la lectura falla y el campo NO se vuelve texto libre', () => {
     const { findByRole } = render(CamposDeContrato, {
       props: { campos: [ACTIVIDAD, sinDepender], valores: {}, instanciacion: '6152430123456789012', lector },
     });
-    expect((await findByRole('combobox')).tagName).toBe('SELECT');
+    expect(esDesplegable(await findByRole('combobox'))).toBe(true);
     await waitFor(() => expect(llamadas).toHaveLength(2));
     expect(llamadas).toEqual([
       { definicion: 'motivo_ausencia', tarea: undefined, instanciacion: '6152430123456789012', padre: undefined },
@@ -188,7 +195,7 @@ describe('la lectura falla y el campo NO se vuelve texto libre', () => {
     });
     await findByRole('alert');
     (getByTestId('campo-solicitud-motivoAusencia-reintentar') as HTMLButtonElement).click();
-    expect((await findByTestId('campo-solicitud-motivoAusencia')).tagName).toBe('SELECT');
+    expect(esDesplegable(await findByTestId('campo-solicitud-motivoAusencia'))).toBe(true);
     expect(intentos).toBe(2);
   });
 });
@@ -242,7 +249,7 @@ describe('la cascada cambia plazo y tope con el tipo', () => {
   it('sin tipo elegido ni dato del caso la cascada espera: no pide nada y lo dice', async () => {
     const { lector, llamadas } = lectorDe(respuestas);
     const { getByTestId } = render(CamposDeContrato, { props: { campos: [PLAZO], valores: {}, tarea: '9', lector } });
-    const select = getByTestId('campo-solicitud-plazoSolicitado') as HTMLSelectElement;
+    const select = getByTestId('campo-solicitud-plazoSolicitado') as HTMLButtonElement;
     expect(select.disabled).toBe(true);
     expect(select.textContent).toContain('Elija primero');
     expect(llamadas).toEqual([]);
@@ -389,7 +396,7 @@ describe('la anotación no se cuela en la ayuda que lee la persona', () => {
     const { container } = render(CamposDeContrato, {
       props: { campos: [ACTIVIDAD, MONTO], valores: { 'solicitud.anticipoSolicitado': tecleadoDeEjemplo(1) }, tarea: '9', lector, contexto: { 'solicitud.tipo': 'anual' } },
     });
-    await waitFor(() => expect(container.querySelector('select')).not.toBeNull());
+    await waitFor(() => expect(container.querySelector(DESPLEGABLE)).not.toBeNull());
     const texto = container.textContent ?? '';
     expect(texto).not.toMatch(/catálogo|tope:|depende:|widget:|motivo_ausencia|tope_importe_por_tipo/i);
   });
@@ -411,13 +418,13 @@ describe('el motivo por el que el servidor devolvió la tarea, junto al campo', 
 
   it('un motivo de otro campo no se pinta aquí', async () => {
     const { container } = montar({ 'solicitud.otroCampo': 'no-vigente' }, { 'solicitud.plazoSolicitado': '36' });
-    await waitFor(() => expect(container.querySelector('select, [role="radiogroup"]')).not.toBeNull());
+    await waitFor(() => expect(container.querySelector(`[role="radiogroup"], ${DESPLEGABLE}`)).not.toBeNull());
     expect(container.textContent).not.toMatch(/ya no está disponible/);
   });
 
   it('sin motivos no hay frase (el defecto de siempre no cambia)', async () => {
     const { container } = montar({}, { 'solicitud.plazoSolicitado': '36' });
-    await waitFor(() => expect(container.querySelector('select, [role="radiogroup"]')).not.toBeNull());
+    await waitFor(() => expect(container.querySelector(`[role="radiogroup"], ${DESPLEGABLE}`)).not.toBeNull());
     expect(container.textContent).not.toMatch(/ya no está disponible|Elija otra/);
   });
 });

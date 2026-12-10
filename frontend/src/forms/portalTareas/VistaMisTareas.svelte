@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Desplegable from '../../lib/ui/Desplegable.svelte';
   /**
    * «Mis tareas» del diseño: a la izquierda (máx. 460 px) los filtros (proceso y nombre) y la lista ordenable por
    * nombre; a la derecha, «Selecciona una tarea» o el panel de la tarea elegida (formulario, comentarios, vista global).
@@ -84,13 +85,15 @@
     <section class="tarjeta compacta" aria-labelledby="t-filtros">
       <h2 class="titulo-chico" id="t-filtros">Filtros</h2>
       <div class="filtros">
-        <label class="campo">
-          <span>Proceso</span>
-          <select bind:value={proceso}>
-            <option value="Todos">Todos</option>
-            {#each procesos as p (p)}<option value={p}>{p}</option>{/each}
-          </select>
-        </label>
+        <div class="campo">
+          <span id="filtro-proceso-etiqueta">Proceso</span>
+          <Desplegable
+            id="filtro-proceso"
+            etiquetadoPor="filtro-proceso-etiqueta"
+            bind:valor={proceso}
+            opciones={[{ valor: 'Todos', etiqueta: 'Todos' }, ...procesos.map((p) => ({ valor: p, etiqueta: p }))]}
+          />
+        </div>
       </div>
       <label class="buscador">
         <Iconos nombre="buscar" tam={15} grosor={1.8} />
