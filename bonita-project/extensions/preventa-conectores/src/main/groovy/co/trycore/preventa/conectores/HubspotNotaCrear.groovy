@@ -174,7 +174,46 @@ class HubspotNotaCrear extends AbstractConnector {
                         'se crea la nota igual')
             }
         }
-        return crear(urlBase, rutaObjetos, conReferencia(cuerpo, referencia), ticketId, dealId, adjuntos)
+        return crearSinDuplicar(urlBase, rutaObjetos, conReferencia(cuerpo, referencia), ticketId, dealId, adjuntos,
+                referencia)
+    }
+
+    /**
+     * Crea la nota (cuerpo ya con su referencia) y, si falla por un error temporal tras el que HubSpot pudo haberla
+     * creado (5xx o tiempo agotado), no la repite a ciegas: espera, busca la referencia en las notas del ticket y solo
+     * si no está la vuelve a crear; hasta 3 veces (Reintentos). Sin referencia o sin ticket no hay cómo comprobarlo y
+     * el error sale tal cual. Si la búsqueda también falla, sale el error original (la tarea queda en fallo y el
+     * reintento manual vuelve a deduplicar). Los fallos «seguro no procesados» (sin conexión, 429) ya los repite Http.
+     */
+    static String crearSinDuplicar(String urlBase, String rutaObjetos, String cuerpoConReferencia, String ticketId,
+                                   String dealId, String adjuntos, String referencia) {
+        int n = 0
+        while (true) {
+            try {
+                return crear(urlBase, rutaObjetos, cuerpoConReferencia, ticketId, dealId, adjuntos)
+            } catch (Exception e) {
+                boolean comprobable = referencia != null && ticketId != null && !ticketId.trim().isEmpty()
+                boolean dudoso = Reintentos.temporal(e, true) && !Reintentos.noProcesada(e)
+                if (!comprobable || !dudoso || n >= Reintentos.maximo()) {
+                    throw e
+                }
+                n++
+                long ms = Reintentos.espera(n, e)
+                LOG.warn("hubspot-nota-crear: la nota de «${referencia}» falló (${Reintentos.resumen(e)}); se comprueba " +
+                        "si se creó y se reintenta (${n} de ${Reintentos.maximo()}) en ${ms} ms")
+                Reintentos.dormir.call(ms)
+                String existente
+                try {
+                    existente = notaConReferencia(urlBase, rutaObjetos, ticketId, referencia)
+                } catch (Exception ignored) {
+                    throw e
+                }
+                if (existente != null) {
+                    LOG.info("hubspot-nota-crear: la nota de «${referencia}» sí se creó (id ${existente}); no se crea otra")
+                    return existente
+                }
+            }
+        }
     }
 
     static String texto(Object v) { v == null ? null : v.toString().trim() }

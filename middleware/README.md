@@ -65,6 +65,8 @@ cargo run
 cargo test                 # tests de integración (wiremock) + unit (firma)
 ```
 
+**Reintento automático** (decisión de la usuaria del 2026-12-10): cada llamada a HubSpot reintenta sola los fallos temporales (sin conexión, tiempo agotado, 429 con su `Retry-After`, 500/502/503/504) hasta `HUBSPOT_REINTENTOS` veces (3), esperando 1 s, 2 s y 4 s (`HUBSPOT_REINTENTO_ESPERA_MS`, tope 10 s); un 4xx distinto de 429 sale al primer intento. Las lecturas (GET, búsquedas) se repiten siempre; la creación de la nota «sin Negocio» solo si HubSpot seguro no la recibió (sin conexión o 429), para no duplicarla. Cada reintento deja un WARN con la ruta y el motivo (nunca el token). Pruebas: `tests/reintentos.rs`.
+
 Variables de entorno: ver [`.env.example`](.env.example). El caso se instancia en `GestionPreventa` versión `PROCESS_VERSION` (por defecto **1.8**, la del pool vigente; súbela con cada versión nueva del pool). Secretos (`HUBSPOT_PRIVATE_APP_TOKEN`, `HUBSPOT_APP_SECRET`, `BONITA_ADMIN_PASSWORD`, `PREVENTA_SMTP_CONTRASENA`) solo por entorno, nunca en el repo.
 
 ## Configurar en HubSpot (Free/Starter — sin costo)

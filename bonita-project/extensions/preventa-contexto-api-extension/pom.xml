@@ -89,6 +89,8 @@
           </includes>
           <systemPropertyVariables>
             <contexto.hubspotUrlBase.esperado>${contexto.hubspotUrlBase}</contexto.hubspotUrlBase.esperado>
+            <!-- reintentos automáticos de HubSpot: en las pruebas se espera 1 ms -->
+            <preventa.hubspot.reintento.esperaMs>1</preventa.hubspot.reintento.esperaMs>
           </systemPropertyVariables>
         </configuration>
       </plugin>

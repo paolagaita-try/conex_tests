@@ -11,6 +11,7 @@ class ClienteHubspotHttpSpec extends Specification {
     List<String> rutas = []
 
     boolean detenido
+    int temporales = 0
 
     def cleanup() { if (!detenido) servidor.stop(0) }
 
@@ -19,7 +20,8 @@ class ClienteHubspotHttpSpec extends Specification {
             autorizaciones << ex.requestHeaders.getFirst("Authorization")
             rutas << ex.requestURI.toString()
             String p = ex.requestURI.path
-            int codigo = p.endsWith("/404") ? 404 : (p.endsWith("/500") ? 500 : 200)
+            int codigo = p.endsWith("/404") ? 404 : (p.endsWith("/500") ? 500 : (p.endsWith("/400") ? 400 : 200))
+            if (p.endsWith("/temporal") && temporales++ < 2) codigo = 503
             byte[] cuerpo = (codigo == 200 ? '{"id":"7","properties":{"subject":"á"}}' : '{"message":"detalle interno largo"}').getBytes("UTF-8")
             ex.sendResponseHeaders(codigo, cuerpo.length)
             ex.responseBody.withCloseable { it.write(cuerpo) }
@@ -64,5 +66,36 @@ class ClienteHubspotHttpSpec extends Specification {
         then:
         FalloHubspot f = thrown()
         f.estado == null
+    }
+
+    def "reintento automático: dos 503 seguidos y al tercero responde; el formulario no se entera"() {
+        expect:
+        cliente().leer("/crm/v3/objects/tickets/temporal") == [id: "7", properties: [subject: "á"]]
+        rutas.size() == 3
+    }
+
+    def "reintento automático también en el PATCH (fijar el stage dos veces deja lo mismo)"() {
+        expect:
+        cliente().actualizar("/crm/v3/objects/tickets/temporal", [properties: [hs_pipeline_stage: "2"]]) != null
+        rutas.size() == 3
+    }
+
+    def "un 500 que no se arregla: 1 intento + 3 reintentos y sale FalloHubspot"() {
+        when:
+        cliente().leer("/crm/v3/objects/tickets/500")
+
+        then:
+        thrown(FalloHubspot)
+        rutas.size() == 4
+    }
+
+    def "un 400 no se reintenta"() {
+        when:
+        cliente().leer("/crm/v3/objects/tickets/400")
+
+        then:
+        FalloHubspot f = thrown()
+        f.estado == 400
+        rutas.size() == 1
     }
 }
