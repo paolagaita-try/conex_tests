@@ -63,13 +63,14 @@ fallo, hay que reintentarla a mano, y **en Community el portal no tiene el botó
 (verificado el 2026-12-07 contra Bonita 2026.2: `PUT /API/bpm/activityReplay/{id}` responde 405 y
 `PUT /API/bpm/activity/{id}` con `state` `replay` se rechaza). Funciona `ProcessAPI.retryTask` por la API HTTP del
 motor (`/bonita/serverAPI`), que en 2026.2 ya viene declarada en el `web.xml` y protegida con autenticación básica de
-Tomcat (rol `bonita-http-api`), sin ningún usuario con ese rol.
+Tomcat (rol `bonita-http-api`).
 
-**Preparar (una vez):**
+**Preparar (una vez, obligatorio aunque no se vaya a reintentar nada):**
 
-1. En `server/conf/tomcat-users.xml`, añadir un usuario con el rol, con una contraseña larga y aleatoria que se guarda
-   en el gestor de secretos (nunca en el repo):
-   `<user username="http-api" password="…" roles="bonita-http-api"/>`. Reiniciar Bonita.
+1. **Seguridad:** el bundle de Bonita 2026.2 trae en `server/conf/tomcat-users.xml` un usuario `http-api` **activo y con
+   una contraseña por defecto** (comprobado el 2026-12-10 en el bundle del proyecto). Hay que cambiar esa contraseña
+   por una larga y aleatoria, guardada en el gestor de secretos (nunca en el repo), o borrar la línea si no se va a usar
+   la herramienta. No añadir otro usuario con el mismo nombre: Tomcat usa el primero. Reiniciar Bonita.
 2. `/bonita/serverAPI` da acceso a toda la API del motor: no debe quedar expuesto fuera de la red interna. Si el
    servidor está detrás de un reverse proxy, bloquear esa ruta en el proxy y ejecutar la herramienta desde el propio
    servidor o la red interna. `[no verificado]` la configuración concreta del proxy de la empresa.
