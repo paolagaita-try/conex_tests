@@ -176,9 +176,28 @@ describe('Seleccion', () => {
     const { getByLabelText } = render(Seleccion, {
       props: { id: 'res', etiqueta: 'Resultado', valor: null, opciones },
     });
-    const control = getByLabelText(/Resultado/) as HTMLSelectElement;
-    expect(control).toBeInstanceOf(HTMLSelectElement);
-    expect(control.options.length).toBe(3);
+    const control = getByLabelText(/Resultado/);
+    // Desplegable Trycore: botón con papel combobox nombrado por la etiqueta, que controla su lista.
+    expect(control.tagName).toBe('BUTTON');
+    expect(control.getAttribute('role')).toBe('combobox');
+    const lista = document.getElementById(control.getAttribute('aria-controls') ?? '');
+    expect(lista?.getAttribute('role')).toBe('listbox');
+    const opcionesPintadas = [...(lista?.querySelectorAll('[role="option"]') ?? [])].map((o) => o.textContent?.trim());
+    expect(opcionesPintadas).toEqual(['Seleccione…', 'Aprobar', 'Declinar']);
+    // Sin valor, queda elegida la opción vacía (no la primera real «por descuido»).
+    expect(control.textContent?.trim()).toBe('Seleccione…');
+  });
+
+  it('se elige con clic en el combobox y en la opción, y queda elegida esa opción', async () => {
+    const { getByRole } = render(Seleccion, { props: { id: 'res', etiqueta: 'Resultado', valor: null, opciones } });
+    const control = getByRole('combobox', { name: /Resultado/ });
+    await fireEvent.click(control);
+    await fireEvent.click(getByRole('option', { name: 'Declinar' }));
+    expect(control.textContent?.trim()).toBe('Declinar');
+    expect(control.getAttribute('aria-expanded')).toBe('false');
+    await fireEvent.click(control);
+    expect(getByRole('option', { name: 'Declinar' }).getAttribute('aria-selected')).toBe('true');
+    expect(getByRole('option', { name: 'Seleccione…' }).getAttribute('aria-selected')).toBe('false');
   });
 
   it('no tiene infracciones de accesibilidad', async () => {

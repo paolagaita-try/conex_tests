@@ -203,13 +203,16 @@
     justify-content: space-between;
     gap: 8px;
     width: 100%;
-    min-height: 38px;
+    min-height: 40px;
+    margin: 0;
     padding: 0 12px;
     font: inherit;
     font-size: 14px;
+    line-height: 1.3;
     text-align: left;
-    color: var(--tc-texto, #141a33);
+    color: #14161f;
     background: var(--tc-tarjeta, #fff);
+    box-shadow: none;
     border: 1px solid #dcdce2;
     border-radius: 10px;
     cursor: pointer;
@@ -221,6 +224,7 @@
   .desplegable-boton:focus-visible,
   .abierto .desplegable-boton {
     outline: none;
+    outline-offset: 0;
     border-color: var(--tc-marino, #000c4c);
     box-shadow: 0 0 0 3px rgba(0, 12, 76, 0.15);
   }
@@ -275,19 +279,25 @@
     padding: 8px 10px;
     font-size: 14px;
     color: var(--tc-texto, #141a33);
+    background: transparent;
     border-radius: 8px;
     cursor: pointer;
   }
-  .desplegable-lista li.activa {
-    background: var(--tc-fondo, #f4f6f9);
-  }
+  /* Elegida: ya en reposo, relleno turquesa suave con texto marino y ✓ (sin aro ni doble borde). */
   .desplegable-lista li[aria-selected='true'] {
     font-weight: 600;
+    color: var(--tc-marino, #000c4c);
+    background: #cdf4f0;
+  }
+  .desplegable-lista li[aria-selected='true'] svg {
     color: var(--tc-turquesa-texto, #006b65);
-    background: var(--tc-turquesa-suave, #e3faf8);
+  }
+  /* Activa (ratón encima o teclado): gris azulado, distinto del elegido; sobre la elegida, el turquesa se intensifica. */
+  .desplegable-lista li.activa {
+    background: #e9ecf4;
   }
   .desplegable-lista li[aria-selected='true'].activa {
-    box-shadow: inset 0 0 0 2px var(--tc-turquesa, #00ccc0);
+    background: #b5ede7;
   }
   @media (prefers-reduced-motion: reduce) {
     .desplegable-boton,
