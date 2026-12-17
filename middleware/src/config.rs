@@ -181,3 +181,20 @@ impl Config {
         }
     }
 }
+
+/// Reintento automático de las llamadas a HubSpot: `HUBSPOT_REINTENTOS` (3; 0 lo desactiva) y
+/// `HUBSPOT_REINTENTO_ESPERA_MS` (1000; se duplica en cada reintento, con tope de 10 s).
+pub fn reintentos_hubspot() -> crate::hubspot::Reintentos {
+    let d = crate::hubspot::Reintentos::default();
+    let leer = |k: &str| -> Option<u64> { std::env::var(k).ok()?.trim().parse().ok() };
+    crate::hubspot::Reintentos {
+        maximo: leer("HUBSPOT_REINTENTOS")
+            .map(|n| n.min(10) as u32)
+            .unwrap_or(d.maximo),
+        espera_base: leer("HUBSPOT_REINTENTO_ESPERA_MS")
+            .filter(|ms| *ms > 0)
+            .map(Duration::from_millis)
+            .unwrap_or(d.espera_base),
+        espera_maxima: d.espera_maxima,
+    }
+}

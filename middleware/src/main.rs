@@ -48,7 +48,11 @@ async fn main() {
             cfg.process_name.clone(),
             cfg.process_version.clone(),
         ),
-        hubspot: Hubspot::new(cfg.hs_base.clone(), cfg.hs_token.clone()),
+        hubspot: Hubspot::con_reintentos(
+            cfg.hs_base.clone(),
+            cfg.hs_token.clone(),
+            preventa_middleware::config::reintentos_hubspot(),
+        ),
         cola: cola_tickets,
         recuperacion: Recuperacion::desde_config(&cfg),
         cfg,

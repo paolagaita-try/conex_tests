@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Solo trae el cliente del motor de Bonita para Reintentar.java; no forma parte del bundle. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>co.trycore.preventa</groupId>
+  <artifactId>reintentar-tarea</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+  <properties>
+    <!-- Misma versión que el motor del servidor (Bonita 2026.2 = motor 11.1.0). -->
+    <bonita.engine.version>11.1.0</bonita.engine.version>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.bonitasoft.engine</groupId>
+      <artifactId>bonita-client</artifactId>
+      <version>${bonita.engine.version}</version>
+    </dependency>
+  </dependencies>
+</project>

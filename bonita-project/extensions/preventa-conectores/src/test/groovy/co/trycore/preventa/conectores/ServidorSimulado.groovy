@@ -47,6 +47,9 @@ class ServidorSimulado {
             }
             byte[] datos = r[1].toString().getBytes('UTF-8')
             ex.responseHeaders.add('Content-Type', 'application/json')
+            if (r.size() > 2 && r[2] instanceof Map) {   // cabeceras extra, p. ej. Retry-After
+                ((Map) r[2]).each { k, v -> ex.responseHeaders.add(k.toString(), v.toString()) }
+            }
             ex.sendResponseHeaders((int) r[0], datos.length)
             ex.responseBody.withStream { it.write(datos) }
         }

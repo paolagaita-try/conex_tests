@@ -113,18 +113,36 @@ class HubspotNotaCrearSpec extends Specification {
     private Map ejecutarEnTarea(Map entradas, long caso, long tarea) {
         def c = new HubspotNotaCrear()
         c.setExecutionContext(new org.bonitasoft.engine.connector.EngineExecutionContext(
-                rootProcessInstanceId: caso, processInstanceId: caso, activityInstanceId: tarea))
+                rootProcessInstanceId: caso, processInstanceId: caso, activityInstanceId: tarea, processDefinitionId: 555L))
         c.setInputParameters(entradas)
         c.validateInputParameters()
         return c.execute()
     }
 
-    def "la referencia sale del contexto: caso raíz y tarea"() {
+    def "la referencia sale del contexto: caso raíz, tarea y despliegue"() {
         expect:
         HubspotNotaCrear.referencia(new org.bonitasoft.engine.connector.EngineExecutionContext(
-                rootProcessInstanceId: 7, processInstanceId: 8, activityInstanceId: 9)) == 'caso 7, tarea 9'
+                rootProcessInstanceId: 7, processInstanceId: 8, activityInstanceId: 9,
+                processDefinitionId: 8322896265030330820L)) == 'caso 7, tarea 9, despliegue 8322896265030330820'
         HubspotNotaCrear.referencia(null) == null
         HubspotNotaCrear.referencia(new org.bonitasoft.engine.connector.EngineExecutionContext()) == null
+        HubspotNotaCrear.referencia(new org.bonitasoft.engine.connector.EngineExecutionContext(
+                rootProcessInstanceId: 7, activityInstanceId: 9)) == null
+    }
+
+    def "otra instalación de Bonita (mismo caso y tarea, otro despliegue) no cuenta como la nota de esta tarea"() {
+        given: 'el ticket tiene la nota «caso 1, tarea 6» de otra instalación (formato anterior y formato nuevo)'
+        hubspot.responder('GET /hubspot/crm/v4/objects/tickets/T-001/associations/notes', 200,
+                '{"results":[{"toObjectId":"N-1"},{"toObjectId":"N-2"},{"toObjectId":"N-3"}]}')
+        hubspot.responder('POST /hubspot/crm/v3/objects/notes/batch/read', 200, '''{"results":[
+            {"id":"N-1","properties":{"hs_note_body":"vieja<p>Ref. Bonita: caso 1, tarea 6</p>"}},
+            {"id":"N-2","properties":{"hs_note_body":"otra<p>Ref. Bonita: caso 1, tarea 6, despliegue 111</p>"}},
+            {"id":"N-3","properties":{"hs_note_body":"prefijo<p>Ref. Bonita: caso 1, tarea 6, despliegue 2220</p>"}}]}''')
+        def urlBase = hubspot.iniciar()
+
+        expect:
+        HubspotNotaCrear.notaConReferencia(urlBase, '/crm/v3/objects', 'T-001', 'caso 1, tarea 6, despliegue 222') == null
+        HubspotNotaCrear.notaConReferencia(urlBase, '/crm/v3/objects', 'T-001', 'caso 1, tarea 6, despliegue 111') == 'N-2'
     }
 
     def "reintento: si el ticket ya tiene la nota con la referencia de la tarea, no se crea otra"() {
@@ -132,8 +150,8 @@ class HubspotNotaCrearSpec extends Specification {
         hubspot.responder('GET /hubspot/crm/v4/objects/tickets/T-001/associations/notes', 200,
                 '{"results":[{"toObjectId":"N-7"},{"toObjectId":"N-9"}]}')
         hubspot.responder('POST /hubspot/crm/v3/objects/notes/batch/read', 200,
-                '{"results":[{"id":"N-7","properties":{"hs_note_body":"<p>otra</p><p>Ref. Bonita: caso 1001, tarea 1</p>"}},' +
-                '{"id":"N-9","properties":{"hs_note_body":"<p>Validación</p><p>Ref. Bonita: caso 1001, tarea 2002</p>"}}]}')
+                '{"results":[{"id":"N-7","properties":{"hs_note_body":"<p>otra</p><p>Ref. Bonita: caso 1001, tarea 1, despliegue 555</p>"}},' +
+                '{"id":"N-9","properties":{"hs_note_body":"<p>Validación</p><p>Ref. Bonita: caso 1001, tarea 2002, despliegue 555</p>"}}]}')
         hubspot.responder('POST /hubspot/crm/v3/objects/notes', 201, '{"id":"N-NUEVA"}')
         def urlBase = hubspot.iniciar()
 
@@ -151,7 +169,7 @@ class HubspotNotaCrearSpec extends Specification {
         hubspot.responder('GET /hubspot/crm/v4/objects/tickets/T-001/associations/notes', 200,
                 '{"results":[{"toObjectId":"N-7"}]}')
         hubspot.responder('POST /hubspot/crm/v3/objects/notes/batch/read', 200,
-                '{"results":[{"id":"N-7","properties":{"hs_note_body":"<p>Ref. Bonita: caso 1001, tarea 1</p>"}}]}')
+                '{"results":[{"id":"N-7","properties":{"hs_note_body":"<p>Ref. Bonita: caso 1001, tarea 1, despliegue 555</p>"}}]}')
         hubspot.responder('POST /hubspot/crm/v3/objects/notes', 201, '{"id":"N-NUEVA"}')
         def urlBase = hubspot.iniciar()
 
@@ -162,7 +180,7 @@ class HubspotNotaCrearSpec extends Specification {
         out.noteId == 'N-NUEVA'
         def crear = hubspot.peticiones.find { it.metodo == 'POST' && it.ruta == '/hubspot/crm/v3/objects/notes' }
         new JsonSlurper().parseText(crear.texto()).properties.hs_note_body ==
-                '<p>Validación</p><p>Ref. Bonita: caso 1001, tarea 2002</p>'
+                '<p>Validación</p><p>Ref. Bonita: caso 1001, tarea 2002, despliegue 555</p>'
     }
 
     def "ticket sin notas: no hace la lectura por lote y crea la nota"() {

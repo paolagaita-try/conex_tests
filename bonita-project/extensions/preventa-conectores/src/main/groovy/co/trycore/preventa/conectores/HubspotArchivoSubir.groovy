@@ -134,8 +134,8 @@ class HubspotArchivoSubir extends AbstractConnector {
             if (cuerpo == null) {
                 cuerpo = 'Adjuntos de preventa: ' + ids.size() + ' archivo(s).'
             }
-            String noteId = HubspotNotaCrear.crear(urlBase, rutaObjetos, HubspotNotaCrear.conReferencia(cuerpo, referencia),
-                    ticketId, dealId, fileIds)
+            String noteId = HubspotNotaCrear.crearSinDuplicar(urlBase, rutaObjetos,
+                    HubspotNotaCrear.conReferencia(cuerpo, referencia), ticketId, dealId, fileIds, referencia)
             setOutputParameter('fileIds', fileIds)
             setOutputParameter('noteId', noteId)
         } catch (Exception e) {
